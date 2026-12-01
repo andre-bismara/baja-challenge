@@ -12,7 +12,7 @@
 #define AI(o)   UNC(0x04500000u + (o))
 #define SI(o)   UNC(0x04800000u + (o))
 #define FB_PHYS 0x00200000u
-#define ROM(o)  (*(volatile uint32_t *)(0xB0000000u + (o)))
+#define ROM(o)  (*(volatile uint32_t *)(0xB0001000u + (o)))
 
 void *memcpy(void *d, const void *s, unsigned n) { uint8_t *a = d; const uint8_t *b = s; while (n--) *a++ = *b++; return d; }
 void *memset(void *d, int c, unsigned n) { uint8_t *a = d; while (n--) *a++ = (uint8_t)c; return d; }

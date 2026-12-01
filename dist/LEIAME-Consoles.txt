@@ -51,4 +51,4 @@ CAMERAS (4 vistas: traseira, mais perto, dentro do carro, so pista)
 
 NINTENDO 64 - BajaChallenge-1.1.7-N64.z64 (mesmo nucleo do PS1, desenho por software)
   Emuladores com plugin RDP preciso (ares, simple64, Project64 com angrylion). A acelera, B freia, L/R freio de mao,
-  C-cima camera, Z volta, Start pausa. Ainda nao testada em emulador.
+  C-cima camera, Z volta, Start pausa. Testada no mupen64plus com plugin angrylion (boot de teste); hardware real nao verificado.

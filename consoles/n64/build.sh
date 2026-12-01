@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LIBDRAGON:?set LIBDRAGON to a git clone of DragonMinded/libdragon}"
+(cd ../ps1 && python3 gen_dados.py)
 bash gen_music.sh
 S=../ps1/src; B=build; CC=mips-linux-gnu-gcc
 gcc -O2 -w -o $B/n64tool $LIBDRAGON/tools/n64tool.c
