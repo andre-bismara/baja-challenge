@@ -58,7 +58,9 @@ Builds compiled does not mean emulator tested. Say which systems were actually r
 - `build.sh` runs `ps1/gen_dados.py` first (generated headers are not in git).
 
 ## Dreamcast (not done)
-- Needs KallistiOS (toolchain build takes about an hour), IP.BIN tools and a GDI/CDI to CHD step (`chdman createcd`), plus an emulator such as flycast (not in apt). None was available, so no build was attempted. The game core and `soft.c` can be reused as for the N64: framebuffer through the video registers, maple pad, AICA audio.
+- Tried to fetch the toolchain on 2026-12-01: gnu.org mirrors (binutils/gcc/newlib tarballs for KallistiOS `utils/dc-chain`) are NOT reachable from the sandbox, and GitHub release downloads (flycast, KOS releases) return 403. What works: anonymous `git clone https://github.com/KallistiOS/kallistios` (sources, makeip/scramble utils) and `apt install gcc-sh4-linux-gnu` (a Linux-ABI SH4 compiler, usable only for freestanding code).
+- Options for next time: (a) ask the owner to attach or provide an `sh-elf` toolchain and a flycast build; (b) build gcc and binutils from the GitHub mirrors (`gcc-mirror/gcc`, `bminor/binutils-gdb`, `bminor/newlib`) in the background (about an hour), then KOS, then a GDI/CDI to CHD step with `chdman createcd`; (c) freestanding port with apt's SH4 gcc and a hand-made IP.BIN. Without flycast the result cannot be verified, so do not ship it as working.
+- Reuse the game core and `soft.c` as for the N64: video registers framebuffer, maple pad, AICA audio.
 
 ## Emulators for screenshots (Linux, xvfb)
 - Mednafen (apt) runs SNES, Mega Drive, Game Boy, Game Gear: `/usr/games/mednafen -video.driver softfb -sound 0`, use `xdotool keydown/keyup` with 0.25 s. Keys: Return = Start, W/S = up/down, Tab = SNES Select. PS1 and Neo Geo need a BIOS (not available).
