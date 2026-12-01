@@ -28,25 +28,25 @@ Off-road 3D racing game written in **Python** with the
 
 ![Car and track selection menu](docs/menu.png)
 
-## Downloads (version 1.2.1, all systems)
+## Downloads (version 1.2.1; SNES, Game Boy, Game Gear and the PC/Mac installers are still the older builds and will be rebuilt)
 
 
 | System | File |
 |---|---|
-| Windows 64-bit (installer) | [BajaChallenge-1.2.1-Setup.exe](dist/BajaChallenge-1.2.1-Setup.exe) |
-| Windows 64-bit (MSI) | [BajaChallenge-1.2.1-x64.msi](dist/BajaChallenge-1.2.1-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.2.1-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.2.1-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.2.1-macOS-Intel.dmg](dist/BajaChallenge-1.2.1-macOS-Intel.dmg) |
+| Windows 64-bit (installer) | [BajaChallenge-1.1.7-Setup.exe](dist/BajaChallenge-1.1.7-Setup.exe) |
+| Windows 64-bit (MSI) | [BajaChallenge-1.1.7-x64.msi](dist/BajaChallenge-1.1.7-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.1.7-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.1.7-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.1.7-macOS-Intel.dmg](dist/BajaChallenge-1.1.7-macOS-Intel.dmg) |
 | Android 7.0 or later | [BajaChallenge-1.2.1-Android.apk](dist/BajaChallenge-1.2.1-Android.apk) |
 | PlayStation (emulator) | [BajaChallenge-1.2.1-PS1.chd](dist/BajaChallenge-1.2.1-PS1.chd) |
 | Mega Drive (emulator) | [BajaChallenge-1.2.1-MegaDrive.md](dist/BajaChallenge-1.2.1-MegaDrive.md) |
-| Super Nintendo (emulator) | [BajaChallenge-1.2.1-SNES.sfc](dist/BajaChallenge-1.2.1-SNES.sfc) |
+| Super Nintendo (emulator) | [BajaChallenge-1.1.5-SNES.sfc](dist/BajaChallenge-1.1.5-SNES.sfc) |
 | Neo Geo (.neo) | [BajaChallenge-1.2.1-NeoGeo.neo](dist/BajaChallenge-1.2.1-NeoGeo.neo) |
 | Neo Geo (MAME) | [BajaChallenge-1.2.1-NeoGeo-MAME.zip](dist/BajaChallenge-1.2.1-NeoGeo-MAME.zip) |
 | Nintendo 64 (emulator) | [BajaChallenge-1.2.1-N64.z64](dist/BajaChallenge-1.2.1-N64.z64) |
 | Dreamcast (emulator) | [BajaChallenge-1.2.1-Dreamcast.chd](dist/BajaChallenge-1.2.1-Dreamcast.chd) |
-| Game Boy | [BajaChallenge-1.2.1-GameBoy.gb](dist/BajaChallenge-1.2.1-GameBoy.gb) |
-| Game Gear | [BajaChallenge-1.2.1-GameGear.gg](dist/BajaChallenge-1.2.1-GameGear.gg) |
+| Game Boy | [BajaChallenge-1.1.5-GameBoy.gb](dist/BajaChallenge-1.1.5-GameBoy.gb) |
+| Game Gear | [BajaChallenge-1.1.5-GameGear.gg](dist/BajaChallenge-1.1.5-GameGear.gg) |
 
 To download, open the file on GitHub and click **Download raw file**.
 Instructions (in Portuguese): [PC and Mac](dist/LEIAME-PC-Mac.txt) ·
@@ -294,25 +294,25 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 
 ![Menu de escolha de carro e pista](docs/menu.png)
 
-## Downloads (versão 1.2.1, todos os sistemas)
+## Downloads (versão 1.2.1; SNES, Game Boy, Game Gear e os instaladores de PC/Mac ainda são as versões anteriores e serão recompilados)
 
 
 | Sistema | Arquivo |
 |---|---|
-| Windows 64 bits (instalador) | [BajaChallenge-1.2.1-Setup.exe](dist/BajaChallenge-1.2.1-Setup.exe) |
-| Windows 64 bits (MSI) | [BajaChallenge-1.2.1-x64.msi](dist/BajaChallenge-1.2.1-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.2.1-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.2.1-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.2.1-macOS-Intel.dmg](dist/BajaChallenge-1.2.1-macOS-Intel.dmg) |
+| Windows 64 bits (instalador) | [BajaChallenge-1.1.7-Setup.exe](dist/BajaChallenge-1.1.7-Setup.exe) |
+| Windows 64 bits (MSI) | [BajaChallenge-1.1.7-x64.msi](dist/BajaChallenge-1.1.7-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.1.7-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.1.7-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.1.7-macOS-Intel.dmg](dist/BajaChallenge-1.1.7-macOS-Intel.dmg) |
 | Android 7.0 ou superior | [BajaChallenge-1.2.1-Android.apk](dist/BajaChallenge-1.2.1-Android.apk) |
 | PlayStation (emulador) | [BajaChallenge-1.2.1-PS1.chd](dist/BajaChallenge-1.2.1-PS1.chd) |
 | Mega Drive (emulador) | [BajaChallenge-1.2.1-MegaDrive.md](dist/BajaChallenge-1.2.1-MegaDrive.md) |
-| Super Nintendo (emulador) | [BajaChallenge-1.2.1-SNES.sfc](dist/BajaChallenge-1.2.1-SNES.sfc) |
+| Super Nintendo (emulador) | [BajaChallenge-1.1.5-SNES.sfc](dist/BajaChallenge-1.1.5-SNES.sfc) |
 | Neo Geo (.neo) | [BajaChallenge-1.2.1-NeoGeo.neo](dist/BajaChallenge-1.2.1-NeoGeo.neo) |
 | Neo Geo (MAME) | [BajaChallenge-1.2.1-NeoGeo-MAME.zip](dist/BajaChallenge-1.2.1-NeoGeo-MAME.zip) |
 | Nintendo 64 (emulador) | [BajaChallenge-1.2.1-N64.z64](dist/BajaChallenge-1.2.1-N64.z64) |
 | Dreamcast (emulador) | [BajaChallenge-1.2.1-Dreamcast.chd](dist/BajaChallenge-1.2.1-Dreamcast.chd) |
-| Game Boy | [BajaChallenge-1.2.1-GameBoy.gb](dist/BajaChallenge-1.2.1-GameBoy.gb) |
-| Game Gear | [BajaChallenge-1.2.1-GameGear.gg](dist/BajaChallenge-1.2.1-GameGear.gg) |
+| Game Boy | [BajaChallenge-1.1.5-GameBoy.gb](dist/BajaChallenge-1.1.5-GameBoy.gb) |
+| Game Gear | [BajaChallenge-1.1.5-GameGear.gg](dist/BajaChallenge-1.1.5-GameGear.gg) |
 
 Para baixar, abra o arquivo no GitHub e clique em **Download raw file**.
 Instruções: [PC e Mac](dist/LEIAME-PC-Mac.txt) · [consoles](dist/LEIAME-Consoles.txt).

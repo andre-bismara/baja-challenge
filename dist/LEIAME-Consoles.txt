@@ -17,7 +17,7 @@ MEGA DRIVE - BajaChallenge-1.2.1-MegaDrive.md (pseudo-3D)
   Na pausa: B ou C confirma, A volta ao menu.
   Menu: esquerda/direita = pista, cima/baixo = carro.
 
-SUPER NINTENDO - BajaChallenge-1.2.1-SNES.sfc (pseudo-3D em Mode 7)
+SUPER NINTENDO - BajaChallenge-1.1.5-SNES.sfc (pseudo-3D em Mode 7)
   Emuladores: Snes9x, bsnes, Mesen.
   B acelera, Y freia, A ou R freio de mao, Start pausa,
   Na pausa: A ou B confirma, Select volta ao menu.
@@ -31,7 +31,7 @@ NEO GEO - BajaChallenge-1.2.1-NeoGeo.neo / -MAME.zip (pseudo-3D com sprites)
   Para a BIOS original, copie antes a rotina de verificacao dela com
   consoles/neogeo/copiar_verificacao.py (veja o README).
 
-GAME BOY - BajaChallenge-1.2.1-GameBoy.gb      GAME GEAR - BajaChallenge-1.2.1-GameGear.gg
+GAME BOY - BajaChallenge-1.1.5-GameBoy.gb      GAME GEAR - BajaChallenge-1.1.5-GameGear.gg
   Game Boy: A acelera, B freia. Game Gear: botao 2 acelera, 1 freia.
   baixo = freio de mao, Start pausa.
   Na pausa: cima/baixo escolhem, esquerda/direita ajustam,
