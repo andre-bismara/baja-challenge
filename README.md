@@ -59,6 +59,7 @@ in [`packaging/`](packaging). The in-game text is in Portuguese.
 
 - **Fix: invisible collisions.** On PlayStation, Android, Nintendo 64 and Dreamcast (shared game core) the car could spin out when a tree or rock was still 300 to 500 units ahead, and also right after passing one. A hit now only happens when the car really reaches the object (it stops just in front of it). PC, Mega Drive, SNES, Neo Geo, Game Boy and Game Gear already tested the exact path and are unchanged in behaviour.
 - All systems share version 1.2.1.
+- **Toolchains to rebuild (Dreamcast, PS1, N64):** pre-built compilers, KallistiOS and the angrylion plugin are in the Release [`dreamcast-toolchain-v1`](https://github.com/andre-bismara/baja-challenge/releases/tag/dreamcast-toolchain-v1) (checksums in `SHA256SUMS-toolchain.txt`); scripts in [`tools/dreamcast/`](tools/dreamcast/).
 
 ## What was new in 1.1.7 / 1.1.5
 
@@ -323,6 +324,7 @@ e Android são adaptações; o código está em [`consoles/`](consoles) e [`andr
 
 - **Correção: colisões invisíveis.** No PlayStation, Android, Nintendo 64 e Dreamcast (núcleo compartilhado) o carro podia rodar quando uma árvore ou pedra ainda estava de 300 a 500 unidades à frente, e também logo depois de passar por uma. Agora a batida só ocorre quando o carro realmente alcança o objeto (ele para logo antes). PC, Mega Drive, SNES, Neo Geo, Game Boy e Game Gear já testavam o trajeto exato; o comportamento deles não muda.
 - Todos os sistemas passam a usar a versão 1.2.1.
+- **Toolchains para recompilar (Dreamcast, PS1, N64):** compiladores já prontos, KallistiOS e o plugin angrylion estão na Release [`dreamcast-toolchain-v1`](https://github.com/andre-bismara/baja-challenge/releases/tag/dreamcast-toolchain-v1) (checksums em `SHA256SUMS-toolchain.txt`); scripts em [`tools/dreamcast/`](tools/dreamcast/).
 
 ## Novidades das versões 1.1.7 / 1.1.5
 
