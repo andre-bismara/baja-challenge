@@ -15,3 +15,4 @@
 
 ## Pre-built toolchain (Release)
 See the first bullet of the Dreamcast section in `docs/README-DEV.md`: release `dreamcast-toolchain-v1` has the compiled sh-elf toolchain and KallistiOS 2.2.2 (`gh release download dreamcast-toolchain-v1 -R andre-bismara/baja-challenge`). Use it instead of `build_toolchain.sh`.
+The same release also has the PS1 SDK (`psn00bsdk-0.24-and-gcc-mipsel-12.3.tar.xz`) and the N64 angrylion plugin (`angrylion-plus-mupen64plus-plugin.tar.xz`); see `docs/README-DEV.md`.
