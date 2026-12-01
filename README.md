@@ -28,25 +28,25 @@ Off-road 3D racing game written in **Python** with the
 
 ![Car and track selection menu](docs/menu.png)
 
-## Downloads (version 1.2.1; SNES, Game Boy, Game Gear and the PC/Mac installers are still the older builds and will be rebuilt)
+## Downloads (version 1.2.1, all systems)
 
 
 | System | File |
 |---|---|
-| Windows 64-bit (installer) | [BajaChallenge-1.1.7-Setup.exe](dist/BajaChallenge-1.1.7-Setup.exe) |
-| Windows 64-bit (MSI) | [BajaChallenge-1.1.7-x64.msi](dist/BajaChallenge-1.1.7-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.1.7-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.1.7-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.1.7-macOS-Intel.dmg](dist/BajaChallenge-1.1.7-macOS-Intel.dmg) |
+| Windows 64-bit (installer) | [BajaChallenge-1.2.1-Setup.exe](dist/BajaChallenge-1.2.1-Setup.exe) |
+| Windows 64-bit (MSI) | [BajaChallenge-1.2.1-x64.msi](dist/BajaChallenge-1.2.1-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.2.1-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.2.1-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.2.1-macOS-Intel.dmg](dist/BajaChallenge-1.2.1-macOS-Intel.dmg) |
 | Android 7.0 or later | [BajaChallenge-1.2.1-Android.apk](dist/BajaChallenge-1.2.1-Android.apk) |
 | PlayStation (emulator) | [BajaChallenge-1.2.1-PS1.chd](dist/BajaChallenge-1.2.1-PS1.chd) |
 | Mega Drive (emulator) | [BajaChallenge-1.2.1-MegaDrive.md](dist/BajaChallenge-1.2.1-MegaDrive.md) |
-| Super Nintendo (emulator) | [BajaChallenge-1.1.5-SNES.sfc](dist/BajaChallenge-1.1.5-SNES.sfc) |
+| Super Nintendo (emulator) | [BajaChallenge-1.2.1-SNES.sfc](dist/BajaChallenge-1.2.1-SNES.sfc) |
 | Neo Geo (.neo) | [BajaChallenge-1.2.1-NeoGeo.neo](dist/BajaChallenge-1.2.1-NeoGeo.neo) |
 | Neo Geo (MAME) | [BajaChallenge-1.2.1-NeoGeo-MAME.zip](dist/BajaChallenge-1.2.1-NeoGeo-MAME.zip) |
 | Nintendo 64 (emulator) | [BajaChallenge-1.2.1-N64.z64](dist/BajaChallenge-1.2.1-N64.z64) |
 | Dreamcast (emulator) | [BajaChallenge-1.2.1-Dreamcast.chd](dist/BajaChallenge-1.2.1-Dreamcast.chd) |
-| Game Boy | [BajaChallenge-1.1.5-GameBoy.gb](dist/BajaChallenge-1.1.5-GameBoy.gb) |
-| Game Gear | [BajaChallenge-1.1.5-GameGear.gg](dist/BajaChallenge-1.1.5-GameGear.gg) |
+| Game Boy | [BajaChallenge-1.2.1-GameBoy.gb](dist/BajaChallenge-1.2.1-GameBoy.gb) |
+| Game Gear | [BajaChallenge-1.2.1-GameGear.gg](dist/BajaChallenge-1.2.1-GameGear.gg) |
 
 To download, open the file on GitHub and click **Download raw file**.
 Instructions (in Portuguese): [PC and Mac](dist/LEIAME-PC-Mac.txt) ·
@@ -58,7 +58,8 @@ in [`packaging/`](packaging). The in-game text is in Portuguese.
 ## What is new in 1.2.1
 
 - **Fix: invisible collisions.** On PlayStation, Android, Nintendo 64 and Dreamcast (shared game core) the car could spin out when a tree or rock was still 300 to 500 units ahead, and also right after passing one. A hit now only happens when the car really reaches the object (it stops just in front of it). PC, Mega Drive, SNES, Neo Geo, Game Boy and Game Gear already tested the exact path and are unchanged in behaviour.
-- All systems share version 1.2.1.
+- All systems share version 1.2.1 and every binary in [`dist/`](dist/) was rebuilt (SNES: its header title had 28 instead of 21 characters, which broke the link).
+- **Offline build tools:** [`tools/cache/`](tools/cache/) keeps GBDK-2020 and the PC/Mac packaging downloads in git (`bash tools/cache/preparar.sh`); only the large PS1/N64/Dreamcast compilers are fetched from the Release (see [`docs/README-DEV.md`](docs/README-DEV.md)).
 - **Toolchains to rebuild (Dreamcast, PS1, N64):** pre-built compilers, KallistiOS and the angrylion plugin are in the Release [`dreamcast-toolchain-v1`](https://github.com/andre-bismara/baja-challenge/releases/tag/dreamcast-toolchain-v1) (checksums in `SHA256SUMS-toolchain.txt`); scripts in [`tools/dreamcast/`](tools/dreamcast/).
 
 ## What was new in 1.1.7 / 1.1.5
@@ -294,25 +295,25 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 
 ![Menu de escolha de carro e pista](docs/menu.png)
 
-## Downloads (versão 1.2.1; SNES, Game Boy, Game Gear e os instaladores de PC/Mac ainda são as versões anteriores e serão recompilados)
+## Downloads (versão 1.2.1, todos os sistemas)
 
 
 | Sistema | Arquivo |
 |---|---|
-| Windows 64 bits (instalador) | [BajaChallenge-1.1.7-Setup.exe](dist/BajaChallenge-1.1.7-Setup.exe) |
-| Windows 64 bits (MSI) | [BajaChallenge-1.1.7-x64.msi](dist/BajaChallenge-1.1.7-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.1.7-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.1.7-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.1.7-macOS-Intel.dmg](dist/BajaChallenge-1.1.7-macOS-Intel.dmg) |
+| Windows 64 bits (instalador) | [BajaChallenge-1.2.1-Setup.exe](dist/BajaChallenge-1.2.1-Setup.exe) |
+| Windows 64 bits (MSI) | [BajaChallenge-1.2.1-x64.msi](dist/BajaChallenge-1.2.1-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.2.1-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.2.1-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.2.1-macOS-Intel.dmg](dist/BajaChallenge-1.2.1-macOS-Intel.dmg) |
 | Android 7.0 ou superior | [BajaChallenge-1.2.1-Android.apk](dist/BajaChallenge-1.2.1-Android.apk) |
 | PlayStation (emulador) | [BajaChallenge-1.2.1-PS1.chd](dist/BajaChallenge-1.2.1-PS1.chd) |
 | Mega Drive (emulador) | [BajaChallenge-1.2.1-MegaDrive.md](dist/BajaChallenge-1.2.1-MegaDrive.md) |
-| Super Nintendo (emulador) | [BajaChallenge-1.1.5-SNES.sfc](dist/BajaChallenge-1.1.5-SNES.sfc) |
+| Super Nintendo (emulador) | [BajaChallenge-1.2.1-SNES.sfc](dist/BajaChallenge-1.2.1-SNES.sfc) |
 | Neo Geo (.neo) | [BajaChallenge-1.2.1-NeoGeo.neo](dist/BajaChallenge-1.2.1-NeoGeo.neo) |
 | Neo Geo (MAME) | [BajaChallenge-1.2.1-NeoGeo-MAME.zip](dist/BajaChallenge-1.2.1-NeoGeo-MAME.zip) |
 | Nintendo 64 (emulador) | [BajaChallenge-1.2.1-N64.z64](dist/BajaChallenge-1.2.1-N64.z64) |
 | Dreamcast (emulador) | [BajaChallenge-1.2.1-Dreamcast.chd](dist/BajaChallenge-1.2.1-Dreamcast.chd) |
-| Game Boy | [BajaChallenge-1.1.5-GameBoy.gb](dist/BajaChallenge-1.1.5-GameBoy.gb) |
-| Game Gear | [BajaChallenge-1.1.5-GameGear.gg](dist/BajaChallenge-1.1.5-GameGear.gg) |
+| Game Boy | [BajaChallenge-1.2.1-GameBoy.gb](dist/BajaChallenge-1.2.1-GameBoy.gb) |
+| Game Gear | [BajaChallenge-1.2.1-GameGear.gg](dist/BajaChallenge-1.2.1-GameGear.gg) |
 
 Para baixar, abra o arquivo no GitHub e clique em **Download raw file**.
 Instruções: [PC e Mac](dist/LEIAME-PC-Mac.txt) · [consoles](dist/LEIAME-Consoles.txt).
@@ -323,7 +324,8 @@ e Android são adaptações; o código está em [`consoles/`](consoles) e [`andr
 ## Novidades da versão 1.2.1
 
 - **Correção: colisões invisíveis.** No PlayStation, Android, Nintendo 64 e Dreamcast (núcleo compartilhado) o carro podia rodar quando uma árvore ou pedra ainda estava de 300 a 500 unidades à frente, e também logo depois de passar por uma. Agora a batida só ocorre quando o carro realmente alcança o objeto (ele para logo antes). PC, Mega Drive, SNES, Neo Geo, Game Boy e Game Gear já testavam o trajeto exato; o comportamento deles não muda.
-- Todos os sistemas passam a usar a versão 1.2.1.
+- Todos os sistemas passam a usar a versão 1.2.1 e todos os binários de [`dist/`](dist/) foram recompilados (SNES: o título do cabeçalho tinha 28 em vez de 21 caracteres, o que quebrava a ligação).
+- **Ferramentas offline:** [`tools/cache/`](tools/cache/) guarda no git o GBDK-2020 e os downloads do empacotamento PC/Mac (`bash tools/cache/preparar.sh`); só os compiladores grandes de PS1/N64/Dreamcast vêm da Release (veja [`docs/README-DEV.md`](docs/README-DEV.md)).
 - **Toolchains para recompilar (Dreamcast, PS1, N64):** compiladores já prontos, KallistiOS e o plugin angrylion estão na Release [`dreamcast-toolchain-v1`](https://github.com/andre-bismara/baja-challenge/releases/tag/dreamcast-toolchain-v1) (checksums em `SHA256SUMS-toolchain.txt`); scripts em [`tools/dreamcast/`](tools/dreamcast/).
 
 ## Novidades das versões 1.1.7 / 1.1.5

@@ -3,6 +3,14 @@
 Compact map for humans and for the AI skill. Read this instead of exploring the repo.
 Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerly "Baja HD").
 
+## Offline tool cache (check here BEFORE downloading anything)
+- `tools/cache/` is in git. Run `bash tools/cache/preparar.sh` first: it verifies `SHA256SUMS-cache.txt`, joins the split Panda3D wheel and unpacks GBDK-2020 to `/opt/gbdk` (Game Boy / Game Gear: `bash consoles/portatil/build.sh`).
+- `tools/cache/desktop/` is the downloads folder of `packaging/build_desktop.py` (CPython 3.12.16 standalone for Windows/macOS arm64/x64 in `py/`, wheels in `win/`, `arm/`, `x64/`): `python3 packaging/build_desktop.py tools/cache/desktop` makes Setup.exe, MSI and both DMGs. Needs apt `nsis wixl mingw-w64 genisoimage` and `pip install ziglang pillow numpy`. `obra/` is the scratch folder (git-ignored).
+- NOT in the cache (too big for git): the PS1/N64/Dreamcast compilers. They come from Release `dreamcast-toolchain-v1` (see the Dreamcast section); download once with curl, check with `sha256sum -c SHA256SUMS-toolchain.txt`.
+- Android: apt `aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless clang lld`, then `bash android/build.sh`. Other consoles: apt `cc65 gcc-m68k-linux-gnu z80asm gcc-mips-linux-gnu cmake ninja-build ffmpeg mame-tools zip` (N64 also needs `git clone https://github.com/DragonMinded/libdragon`).
+- SNES header: the title in `main.s` (HEADER segment) must be exactly 21 characters, else `ld65` overflows bank 0.
+- The PS1 `.chd` is about 50.5 MB (4 CD-audio tracks); GitHub only warns above 50 MB, the push works.
+
 ## Versions and bump rule
 | Group | Systems | Current |
 |---|---|---|
