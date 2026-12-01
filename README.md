@@ -46,6 +46,7 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 | Super Nintendo (emulador) | [BajaChallenge-1.1.5-SNES.sfc](dist/BajaChallenge-1.1.5-SNES.sfc) |
 | Neo Geo (.neo) | [BajaChallenge-1.1.5-NeoGeo.neo](dist/BajaChallenge-1.1.5-NeoGeo.neo) |
 | Neo Geo (MAME) | [BajaChallenge-1.1.5-NeoGeo-MAME.zip](dist/BajaChallenge-1.1.5-NeoGeo-MAME.zip) |
+| Nintendo 64 (emulador) | [BajaChallenge-1.1.7-N64.z64](dist/BajaChallenge-1.1.7-N64.z64) |
 | Game Boy | [BajaChallenge-1.1.5-GameBoy.gb](dist/BajaChallenge-1.1.5-GameBoy.gb) |
 | Game Gear | [BajaChallenge-1.1.5-GameGear.gg](dist/BajaChallenge-1.1.5-GameGear.gg) |
 
@@ -63,6 +64,7 @@ Código-fonte de todos os sistemas (PC, Mac, Android e PlayStation em 1.1.7; dem
 - **Tela de abertura** em todos os sistemas: nome do jogo, carro girando, "copyright 2026" e "aperte start", com uma das músicas do jogo; Start leva à tela inicial.
 - **4 câmeras** (tecla C / Triângulo / Select): traseira, traseira mais perto, dentro do carro (volante que gira, conta-giros e velocímetro) e só a pista, sem carro.
 - **Transição suave entre câmeras** (a câmera desliza); nos consoles de 8/16 bits é uma aproximação.
+- **Nintendo 64 (novo, 1.1.7):** ROM `.z64` de 8 MB com o mesmo núcleo do PS1 desenhado por software; música do jogo na ROM. Compilada, mas ainda não testada em emulador/console. Sem som do motor. Dreamcast: ainda não feito.
 - Limites: nos consoles de 8/16 bits o painel interno é feito de texto/sprites; no SNES, por falta de espaço no banco 0, o painel mostra só o título "RPM" e o volante. Os consoles foram compilados mas não testados em emulador.
 
 ## Novidades da versão 1.1.2
@@ -323,6 +325,7 @@ Off-road 3D racing game written in **Python** with the
 | Super Nintendo (emulator) | [BajaChallenge-1.1.5-SNES.sfc](dist/BajaChallenge-1.1.5-SNES.sfc) |
 | Neo Geo (.neo) | [BajaChallenge-1.1.5-NeoGeo.neo](dist/BajaChallenge-1.1.5-NeoGeo.neo) |
 | Neo Geo (MAME) | [BajaChallenge-1.1.5-NeoGeo-MAME.zip](dist/BajaChallenge-1.1.5-NeoGeo-MAME.zip) |
+| Nintendo 64 (emulator) | [BajaChallenge-1.1.7-N64.z64](dist/BajaChallenge-1.1.7-N64.z64) |
 | Game Boy | [BajaChallenge-1.1.5-GameBoy.gb](dist/BajaChallenge-1.1.5-GameBoy.gb) |
 | Game Gear | [BajaChallenge-1.1.5-GameGear.gg](dist/BajaChallenge-1.1.5-GameGear.gg) |
 
@@ -341,6 +344,7 @@ Source for every system (PC, Mac, Android and PlayStation at 1.1.7; other consol
 - **Start screen** on every system: game name, spinning car, "copyright 2026" and "aperte start", with one of the game's songs; Start goes to the initial screen.
 - **4 camera views** (C key / Triangle / Select): rear, rear closer, inside the car (turning wheel, RPM and speedometer) and track only with no car.
 - **Gliding transitions between views**; on the 8/16-bit consoles this is an approximation.
+- **Nintendo 64 (new, 1.1.7):** 8 MB `.z64` ROM using the PS1 game core with the software renderer; game music is stored in the ROM. Compiled but not yet tested in an emulator or on hardware. No engine sound. Dreamcast: not done yet.
 - Limits: on 8/16-bit consoles the cockpit is built from text/sprites; on the SNES, because bank 0 is full, it only shows an "RPM" label and the wheel. Console builds compile but were not tested in an emulator.
 
 ## What is new in 1.1.2

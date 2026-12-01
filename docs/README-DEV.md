@@ -6,7 +6,7 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 ## Versions and bump rule
 | Group | Systems | Current |
 |---|---|---|
-| A | PC (Win/Mac), Android, PS1 | 1.1.7 |
+| A | PC (Win/Mac), Android, PS1, Nintendo 64 | 1.1.7 |
 | B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.1.5 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
@@ -17,6 +17,7 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 | PC | `jogo/__init__.py` (`VERSAO`), `packaging/build_desktop.py` (`VER`), `packaging/Info.plist`, `packaging/instalador.nsi` |
 | Android | `android/AndroidManifest.xml` (versionName, raise versionCode), `android/build.sh` |
 | PS1 | `consoles/ps1/CMakeLists.txt`, `consoles/ps1/build.sh` |
+| N64 | `consoles/n64/build.sh` (output name) |
 | Consoles | output names in each `consoles/<sys>/build.sh` (`BajaChallenge-<ver>-<Sys>.<ext>`); Neo Geo also `empacotar.py`, `copiar_verificacao.py` |
 | Docs | `README.md` (EN and PT sections), `dist/LEIAME-*.txt` |
 
@@ -25,6 +26,7 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 - `consoles/ps1/src/game.c`: integer-only C core shared by PS1 and Android. `platform.h` = button bits (BTN_CAM = 512), `main_psx.c` = PS1 front end, `simtest.c` = host test.
 - `android/`: `src/gfx_wasm.c` + `web/template.html` (WebAssembly front end), `build.sh` (no Gradle).
 - `consoles/megadrive`, `neogeo`, `portatil` (Game Boy and Game Gear): C. `consoles/snes/main.s`: 65816 assembly.
+- `consoles/n64`: bare-metal MIPS. `boot.S`, `n64.ld`, `main_n64.c` (VI frame buffer, PIF pad, AI audio + music streamed from ROM), `gen_music.sh`, `build.sh`. Reuses `ps1/src/game.c` and `soft.c` unchanged.
 - `consoles/font.h`: shared 5x7 font (ASCII 32-95 only; no `|` or `\`).
 - `packaging/`: desktop installers. `ferramentas/`: asset converters. `sons_gerados`: generated audio. `dist/`: binaries.
 
@@ -46,3 +48,16 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 
 ## Verification status
 Builds compiled does not mean emulator tested. Say which systems were actually run.
+
+## Nintendo 64 (added in 1.1.7)
+- Tools: `apt install gcc-mips-linux-gnu`, ffmpeg, and `git clone https://github.com/DragonMinded/libdragon` (only `tools/n64tool.c` and its built-in open IPL3 are used). Build: `LIBDRAGON=/path/libdragon bash consoles/n64/build.sh`.
+- Gotchas: compile with `-march=mips2 -mabi=32 -mno-abicalls -G0 -ffreestanding`, link with `-Wl,-N` so the load segment starts at 0x80000400, give n64tool the ELF (not a .bin), enable the FPU in `boot.S` (Status CU1). `soft.c` stubs `snd_track/snd_options` are renamed with `-D` so `main_n64.c` can define them.
+- Controls: A accelerate, B brake, L/R handbrake, C-up camera, Z back/menu, Start. Engine sound not ported.
+- Verification: NOT run in an emulator. `mupen64plus` (apt: mupen64plus-ui-console + plugins, binary in /usr/games) opens the ROM but its Rice and Glide64 plugins do not show CPU-written frame buffers (black screen). An RDP plugin such as angrylion is needed; compiling third-party plugin sources was blocked in the last session, so ask the owner first. Screenshots in the PR come from the host simulation of the same game core (`consoles/ps1/simtest.c`).
+
+## Dreamcast (not done)
+- Needs KallistiOS (toolchain build takes about an hour), IP.BIN tools and a GDI/CDI to CHD step (`chdman createcd`), plus an emulator such as flycast (not in apt). None was available, so no build was attempted. The game core and `soft.c` can be reused as for the N64: framebuffer through the video registers, maple pad, AICA audio.
+
+## Emulators for screenshots (Linux, xvfb)
+- Mednafen (apt) runs SNES, Mega Drive, Game Boy, Game Gear: `/usr/games/mednafen -video.driver softfb -sound 0`, use `xdotool keydown/keyup` with 0.25 s. Keys: Return = Start, W/S = up/down, Tab = SNES Select. PS1 and Neo Geo need a BIOS (not available).
+- Android: unzip `assets/index.html` from the APK and open it in headless Chromium (Playwright). PC: Ursina under xvfb.
