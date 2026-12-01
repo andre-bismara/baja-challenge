@@ -44,3 +44,7 @@ No Mega Drive musica e motor sao mono (so as batidas usam estereo).
 No Game Boy a corrida roda a cerca de 16 quadros por segundo.
 No Super Nintendo a imagem pode atualizar a 30 quadros por segundo.
 O turbo do carro "Lobo" existe nas versoes PC, Mac e PS1.
+
+CAMERAS (4 vistas: traseira, mais perto, dentro do carro, so pista)
+  PS1: Triangulo. SNES: Select. Mega Drive, Game Boy, Game Gear: Cima (na contagem e na corrida).
+  Neo Geo: veja o README. Android: botao CAM (tecla C). PC/Mac: tecla C.

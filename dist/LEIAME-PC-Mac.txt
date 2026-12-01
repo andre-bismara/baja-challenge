@@ -20,5 +20,5 @@ CONTROLES
   M som   N musica   Enter comeca
   Esc ou P pausa (mono/estereo, volumes, voltar ao menu)
 
-Problemas: veja log.txt em %LOCALAPPDATA%\BajaHD (Windows) ou
-~/Library/Application Support/BajaHD (macOS).
+Problemas: veja log.txt em %LOCALAPPDATA%\BajaChallenge (Windows) ou
+~/Library/Application Support/BajaChallenge (macOS).

@@ -33,16 +33,15 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 
 ## Downloads (versão 1.1.7 para PC, Mac, Android e PlayStation; 1.1.5 para os demais consoles)
 
-> Os instaladores de Windows/macOS e o CHD do PlayStation ainda estão na versão 1.1.2 (nome antigo "Baja HD"): o código-fonte já é a 1.1.7, mas esses binários precisam ser recompilados com as ferramentas completas.
 
 | Sistema | Arquivo |
 |---|---|
-| Windows 64 bits (instalador) | [BajaHD-1.1.2-Setup.exe](dist/BajaHD-1.1.2-Setup.exe) |
-| Windows 64 bits (MSI) | [BajaHD-1.1.2-x64.msi](dist/BajaHD-1.1.2-x64.msi) |
-| macOS Apple Silicon | [BajaHD-1.1.2-macOS-AppleSilicon.dmg](dist/BajaHD-1.1.2-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaHD-1.1.2-macOS-Intel.dmg](dist/BajaHD-1.1.2-macOS-Intel.dmg) |
+| Windows 64 bits (instalador) | [BajaChallenge-1.1.7-Setup.exe](dist/BajaChallenge-1.1.7-Setup.exe) |
+| Windows 64 bits (MSI) | [BajaChallenge-1.1.7-x64.msi](dist/BajaChallenge-1.1.7-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.1.7-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.1.7-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.1.7-macOS-Intel.dmg](dist/BajaChallenge-1.1.7-macOS-Intel.dmg) |
 | Android 7.0 ou superior | [BajaChallenge-1.1.7-Android.apk](dist/BajaChallenge-1.1.7-Android.apk) |
-| PlayStation (emulador) | [BajaHD-1.1.2-PS1.chd](dist/BajaHD-1.1.2-PS1.chd) |
+| PlayStation (emulador) | [BajaChallenge-1.1.7-PS1.chd](dist/BajaChallenge-1.1.7-PS1.chd) |
 | Mega Drive (emulador) | [BajaChallenge-1.1.5-MegaDrive.md](dist/BajaChallenge-1.1.5-MegaDrive.md) |
 | Super Nintendo (emulador) | [BajaChallenge-1.1.5-SNES.sfc](dist/BajaChallenge-1.1.5-SNES.sfc) |
 | Neo Geo (.neo) | [BajaChallenge-1.1.5-NeoGeo.neo](dist/BajaChallenge-1.1.5-NeoGeo.neo) |
@@ -311,16 +310,15 @@ Off-road 3D racing game written in **Python** with the
 
 ## Downloads (version 1.1.7 for PC, Mac, Android and PlayStation; 1.1.5 for the other consoles)
 
-> The Windows/macOS installers and the PlayStation CHD are still version 1.1.2 (old "Baja HD" name): the source is already 1.1.7, but those binaries must be rebuilt with the full toolchains.
 
 | System | File |
 |---|---|
-| Windows 64-bit (installer) | [BajaHD-1.1.2-Setup.exe](dist/BajaHD-1.1.2-Setup.exe) |
-| Windows 64-bit (MSI) | [BajaHD-1.1.2-x64.msi](dist/BajaHD-1.1.2-x64.msi) |
-| macOS Apple Silicon | [BajaHD-1.1.2-macOS-AppleSilicon.dmg](dist/BajaHD-1.1.2-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaHD-1.1.2-macOS-Intel.dmg](dist/BajaHD-1.1.2-macOS-Intel.dmg) |
+| Windows 64-bit (installer) | [BajaChallenge-1.1.7-Setup.exe](dist/BajaChallenge-1.1.7-Setup.exe) |
+| Windows 64-bit (MSI) | [BajaChallenge-1.1.7-x64.msi](dist/BajaChallenge-1.1.7-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.1.7-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.1.7-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.1.7-macOS-Intel.dmg](dist/BajaChallenge-1.1.7-macOS-Intel.dmg) |
 | Android 7.0 or later | [BajaChallenge-1.1.7-Android.apk](dist/BajaChallenge-1.1.7-Android.apk) |
-| PlayStation (emulator) | [BajaHD-1.1.2-PS1.chd](dist/BajaHD-1.1.2-PS1.chd) |
+| PlayStation (emulator) | [BajaChallenge-1.1.7-PS1.chd](dist/BajaChallenge-1.1.7-PS1.chd) |
 | Mega Drive (emulator) | [BajaChallenge-1.1.5-MegaDrive.md](dist/BajaChallenge-1.1.5-MegaDrive.md) |
 | Super Nintendo (emulator) | [BajaChallenge-1.1.5-SNES.sfc](dist/BajaChallenge-1.1.5-SNES.sfc) |
 | Neo Geo (.neo) | [BajaChallenge-1.1.5-NeoGeo.neo](dist/BajaChallenge-1.1.5-NeoGeo.neo) |
