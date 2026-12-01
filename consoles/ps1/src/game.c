@@ -331,11 +331,12 @@ static void hit_obstacles(Car *c, int before, int oldX)
     for (i = 0; i < NOBST[trackNo]; i++) {
         const Obst *o = &OBSTS[trackNo][i];
         int d = obst_s(o) - a, ox = obst_x(o), reach = obst_r(o) + 70;
-        if (d < -260 || d > moved + 260) continue;
+        if (d < -TRACK_LEN / 2) d += TRACK_LEN; else if (d > TRACK_LEN / 2) d -= TRACK_LEN;   /* lap wrap */
+        if (d < -60 || d > moved + 60) continue;       /* only what the car really touches (car half length 60) */
         if (iabs(c->x - ox) >= reach) continue;
         c->dir = (oldX < ox) ? -1 : 1;                 /* which flank was hit */
         c->spin = SPIN_FRAMES; c->speed = 0; c->air = 0; c->vair = 0;
-        c->s = before + (d > 200 ? d - 200 : 0);        /* stop against the object */
+        c->s = before + (d > 60 ? d - 60 : 0);          /* stop against the object */
         c->x = ox + c->dir * (reach + 4);
         if (c == &player) { snd_pan(-c->dir * 200); snd_hit(); accFrac = 0; boost = 0; }
         return;
