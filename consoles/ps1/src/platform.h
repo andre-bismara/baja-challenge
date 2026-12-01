@@ -1,0 +1,37 @@
+/* BAJA CHALLENGE - platform interface shared by the desktop test, PlayStation and Android builds. */
+#ifndef PLATFORM_H
+#define PLATFORM_H
+
+#define SCREEN_W 320
+#define SCREEN_H 240
+
+enum {
+    BTN_LEFT = 1, BTN_RIGHT = 2, BTN_UP = 4, BTN_DOWN = 8,
+    BTN_ACCEL = 16, BTN_BRAKE = 32, BTN_BOOST = 64,
+    BTN_START = 128, BTN_BACK = 256, BTN_CAM = 512
+};
+
+typedef struct { int x, y; } Point;
+
+/* Drawing happens in submission order (painter's algorithm). */
+void gfx_poly(const Point *p, int n, int r, int g, int b); /* convex, already on screen */
+void gfx_rect(int x, int y, int w, int h, int r, int g, int b);
+
+/* Engine recording: rate is the playback speed (256 = as recorded). */
+void snd_engine(int rate, int boosting, int on);
+void snd_beep(int high);
+void snd_drum(int kind); /* 1 bass drum, 2 snare, 3 gravel */
+void snd_hit(void);
+/* Options of the pause menu: stereo 0/1, volumes 0..10. */
+void snd_options(int stereo, int sfx, int music);
+/* Where the next effect comes from: -256 (left) .. 256 (right). */
+void snd_pan(int pan);
+/* Music: 0 = menu, 1..3 = race track of each scenery, -1 = paused.
+   Called every frame; the platform only acts when the value changes. */
+void snd_track(int track);
+
+void game_init(void);
+void game_update(int buttons); /* fixed 30 Hz step */
+void game_render(void);
+
+#endif

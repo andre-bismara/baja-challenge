@@ -1,0 +1,50 @@
+BAJA CHALLENGE - versoes para emuladores
+
+As versoes de console sao ADAPTACOES do jogo (o original em Python nao roda
+nesses aparelhos). Todas tem as 3 pistas, os 4 carros, 3 adversarios, 3 voltas,
+saltos, os novos carros, o motor gravado e as musicas (adaptados a cada
+aparelho). Creditos e licencas no README do projeto (uso nao comercial).
+
+PS1 - BajaChallenge-1.1.5-PS1.chd (3D com poligonos)
+  Emuladores: DuckStation, SwanStation, Beetle PSX (estes exigem uma BIOS sua).
+  X acelera, Quadrado freia, Circulo ou R1 freio de mao, setas viram,
+  Start pausa; na pausa X confirma e Select volta ao menu.
+  Menu: esquerda/direita = pista, cima/baixo = carro.
+
+MEGA DRIVE - BajaChallenge-1.1.5-MegaDrive.md (pseudo-3D)
+  Emuladores: BlastEm, Genesis Plus GX, Kega Fusion.
+  B acelera, A freia, C freio de mao, Start pausa.
+  Na pausa: B ou C confirma, A volta ao menu.
+  Menu: esquerda/direita = pista, cima/baixo = carro.
+
+SUPER NINTENDO - BajaChallenge-1.1.5-SNES.sfc (pseudo-3D em Mode 7)
+  Emuladores: Snes9x, bsnes, Mesen.
+  B acelera, Y freia, A ou R freio de mao, Start pausa,
+  Na pausa: A ou B confirma, Select volta ao menu.
+  Menu: esquerda/direita = pista, cima/baixo = carro.
+
+NEO GEO - BajaChallenge-1.1.5-NeoGeo.neo / -MAME.zip (pseudo-3D com sprites)
+  A acelera, B freia, C freio de mao, Start pausa.
+  Na pausa: A confirma, B volta ao menu.
+  Menu: esquerda/direita = pista, cima/baixo = carro.
+  Testado so no MAME com um substituto de BIOS. A BIOS nao acompanha o jogo.
+  Para a BIOS original, copie antes a rotina de verificacao dela com
+  consoles/neogeo/copiar_verificacao.py (veja o README).
+
+GAME BOY - BajaChallenge-1.1.5-GameBoy.gb      GAME GEAR - BajaChallenge-1.1.5-GameGear.gg
+  Game Boy: A acelera, B freia. Game Gear: botao 2 acelera, 1 freia.
+  baixo = freio de mao, Start pausa.
+  Na pausa: cima/baixo escolhem, esquerda/direita ajustam,
+  acelerar confirma, frear volta ao menu.
+  Menu: esquerda/direita = pista, cima/baixo = carro.
+
+PAUSA (todas as versoes): saida mono/estereo, volume dos efeitos e da musica.
+
+No Mega Drive musica e motor sao mono (so as batidas usam estereo).
+No Game Boy a corrida roda a cerca de 16 quadros por segundo.
+No Super Nintendo a imagem pode atualizar a 30 quadros por segundo.
+O turbo do carro "Lobo" existe nas versoes PC, Mac e PS1.
+
+CAMERAS (4 vistas: traseira, mais perto, dentro do carro, so pista)
+  PS1: Triangulo. SNES: Select. Mega Drive, Game Boy, Game Gear: Cima (na contagem e na corrida).
+  Neo Geo: Cima/Baixo. Android: botao CAM (tecla C). PC/Mac: tecla C.

@@ -1,0 +1,12 @@
+fe8759dbd50e3a94ba32a0c85f7542eab51dc6a165bc23f2d014fe84d11bf731  BajaChallenge-1.1.5-GameBoy.gb
+0f8c2d7fef43e07f7c750b6bf156cc8f07d58f59010c59679785757c39c5acf3  BajaChallenge-1.1.5-GameGear.gg
+337cb5f6f09f3ff03bbbd41d3fa47e15f01080a371526b125c88ba72c25d42d5  BajaChallenge-1.1.5-MegaDrive.md
+4eb4219c19be534f3a91540d725c0ee4ada1f85de395d34054ca1dccc0654263  BajaChallenge-1.1.5-NeoGeo-MAME.zip
+aa46e0de279d6808a8e48db68a160d61b0e777f47e6cc283e6a0dff93906e925  BajaChallenge-1.1.5-NeoGeo.neo
+ec285956630f8b4d5744daf9aca20f3e6ea4e939ee7b4f1368dd5207738993c4  BajaChallenge-1.1.5-SNES.sfc
+56af72980eabad4320b50a8f5eaa784d6ac53e1bc461171bbd863d5b532f6f75  BajaChallenge-1.1.7-Android.apk
+66e0d02eb8926f122754dc22ae3072595129879327a0d20b3b84edb5c2e1391a  BajaChallenge-1.1.7-PS1.chd
+f7ccaa1788e4772658a3aa0e225d24fe4b6e1a34af14659dbb1623d0620847d6  BajaChallenge-1.1.7-Setup.exe
+19ae1a26a040feecc68ed90874e992f36d39a7164a98cc6a877f032110b4227a  BajaChallenge-1.1.7-macOS-AppleSilicon.dmg
+cd4676c987810b00da44a0c3741c0b25188d19b5ca6ae43a28dfd308918e6319  BajaChallenge-1.1.7-macOS-Intel.dmg
+7b49548c22f3657b06ae1ae71d16f85eedd461e107c66b962a5e3020c204da81  BajaChallenge-1.1.7-x64.msi

@@ -1,0 +1,348 @@
+"""Track generation: layout, terrain, 3D mesh, scenery and queries."""
+
+import math
+import random
+
+import numpy as np
+from ursina import Entity, Mesh, Vec3, color, Cylinder, Cone, destroy
+
+from .dados import ORDEM_PISTAS, PISTAS
+from . import props
+from .obstaculos import obstaculos, ARVORE
+
+ESPACO = 2.0        # metres between track samples
+BARRANCO = 11.0     # width of the off-track area up to the barrier
+
+
+def _catmull_rom_fechada(pontos, passos=40):
+    p = np.array(pontos, dtype=float)
+    n = len(p)
+    saida = []
+    for i in range(n):
+        p0, p1, p2, p3 = p[i - 1], p[i], p[(i + 1) % n], p[(i + 2) % n]
+        for t in np.linspace(0, 1, passos, endpoint=False):
+            t2, t3 = t * t, t * t * t
+            saida.append(0.5 * ((2 * p1) + (-p0 + p2) * t +
+                                (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+                                (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+    return np.array(saida)
+
+
+def _reamostrar(denso, espaco):
+    seg = np.linalg.norm(np.diff(np.vstack([denso, denso[:1]]), axis=0), axis=1)
+    acum = np.concatenate([[0], np.cumsum(seg)])
+    total = acum[-1]
+    n = int(total // espaco)
+    alvos = np.linspace(0, total, n, endpoint=False)
+    fechado = np.vstack([denso, denso[:1]])
+    x = np.interp(alvos, acum, fechado[:, 0])
+    z = np.interp(alvos, acum, fechado[:, 1])
+    return np.stack([x, z], axis=1), total
+
+
+class Pista:
+    def __init__(self, dados, semente=42):
+        self.dados = dados
+        self.meia = dados["largura"] / 2.0
+        self.limite = self.meia + BARRANCO
+        denso = _catmull_rom_fechada(dados["pontos"])
+        self.p, self.comprimento = _reamostrar(denso, ESPACO)
+        self.n = len(self.p)
+
+        # direction and (right) normal of each sample
+        prox = np.roll(self.p, -1, axis=0)
+        ant = np.roll(self.p, 1, axis=0)
+        t = prox - ant
+        t /= np.linalg.norm(t, axis=1)[:, None]
+        self.t = t
+        self.dir = np.stack([t[:, 1], -t[:, 0]], axis=1)
+
+        # curvature (rad/m) so the AI can choose its cornering speed
+        ang = np.arctan2(t[:, 0], t[:, 1])
+        d = np.diff(np.concatenate([ang, ang[:1]]))
+        d = (d + np.pi) % (2 * np.pi) - np.pi
+        self.curvatura = np.abs(d) / ESPACO
+        # smooth
+        k = np.ones(7) / 7
+        self.curvatura = np.convolve(np.concatenate([self.curvatura[-3:], self.curvatura, self.curvatura[:3]]), k, "valid")
+
+        # terrain height
+        u = np.arange(self.n) / self.n
+        s = u * self.comprimento
+        y = np.zeros(self.n)
+        for amp, ondas, fase in dados["relevo"]:
+            y += amp * np.sin(2 * np.pi * ondas * u + fase)
+        for pos, alt, larg in dados["saltos"]:
+            dist = (s - pos * self.comprimento + self.comprimento / 2) % self.comprimento - self.comprimento / 2
+            # ramp: rises slowly and drops suddenly -> the car takes off
+            rampa = np.where(dist < 0, np.exp(-(dist / larg) ** 2), np.exp(-(dist / (larg * 0.25)) ** 2))
+            y += alt * rampa
+        # flat start area
+        dist0 = np.minimum(s, self.comprimento - s)
+        plano = np.clip((dist0 - 20) / 40, 0, 1)
+        y0 = y[0]
+        y = y0 + (y - y0) * plano
+        self.y = y - y.min() + 0.05
+
+        self.rng = random.Random(semente)
+        self.raiz = Entity()
+        self._construir_malha()
+        self._construir_cerca()
+        self._construir_largada()
+        self._construir_cenario()
+        self._construir_obstaculos()
+
+    # ------------------------------------------------------------ queries
+    def ponto(self, i):
+        i %= self.n
+        return Vec3(self.p[i, 0], self.y[i], self.p[i, 1])
+
+    def direcao_graus(self, i):
+        t = self.t[i % self.n]
+        return math.degrees(math.atan2(t[0], t[1]))
+
+    def altura_lateral(self, yc, d):
+        ad = abs(d)
+        if ad <= self.meia:
+            return yc
+        f = min(1.0, (ad - self.meia) / BARRANCO)
+        return yc * (1 - f)
+
+    def consultar(self, x, z, dica):
+        """Returns (index, lateral offset, ground height, fraction within segment)."""
+        janela = np.arange(dica - 30, dica + 31) % self.n
+        pts = self.p[janela]
+        d2 = (pts[:, 0] - x) ** 2 + (pts[:, 1] - z) ** 2
+        i = int(janela[int(np.argmin(d2))])
+        return self._projetar(i, x, z)
+
+    def consultar_global(self, x, z):
+        d2 = (self.p[:, 0] - x) ** 2 + (self.p[:, 1] - z) ** 2
+        return self._projetar(int(np.argmin(d2)), x, z)
+
+    def _projetar(self, i, x, z):
+        # pick segment (i-1,i) or (i,i+1) containing the projection
+        rel = np.array([x - self.p[i, 0], z - self.p[i, 1]])
+        ao_longo = float(rel @ self.t[i])
+        if ao_longo < 0:
+            i = (i - 1) % self.n
+            rel = np.array([x - self.p[i, 0], z - self.p[i, 1]])
+            ao_longo = float(rel @ self.t[i])
+        frac = max(0.0, min(1.0, ao_longo / ESPACO))
+        j = (i + 1) % self.n
+        lateral = float(rel @ self.dir[i])
+        yc = self.y[i] * (1 - frac) + self.y[j] * frac
+        return i, lateral, self.altura_lateral(yc, lateral), frac
+
+    # ------------------------------------------------------------ mesh
+    def _construir_malha(self):
+        d = self.dados
+        m = self.meia
+        W = self.limite
+        cortes = [-W, -m, -m + 0.9, m - 0.9, m, W]
+        verts, tris, cores, normais = [], [], [], []
+        rng = np.random.default_rng(3)
+
+        def quad(a, b, c, e, cor):
+            base = len(verts)
+            verts.extend([a, b, c, e])
+            n = np.cross(np.array(c) - np.array(a), np.array(b) - np.array(a))
+            n = n / (np.linalg.norm(n) or 1)
+            if n[1] < 0:
+                n = -n
+            normais.extend([tuple(n)] * 4)
+            cores.extend([cor] * 4)
+            tris.extend([base, base + 1, base + 2, base, base + 2, base + 3])
+
+        def vert(i, off):
+            i %= self.n
+            x = self.p[i, 0] + self.dir[i, 0] * off
+            z = self.p[i, 1] + self.dir[i, 1] * off
+            return (float(x), float(self.altura_lateral(self.y[i], off)), float(z))
+
+        for i in range(self.n):
+            for k in range(len(cortes) - 1):
+                o1, o2 = cortes[k], cortes[k + 1]
+                a, b = vert(i, o1), vert(i + 1, o1)
+                c, e = vert(i + 1, o2), vert(i, o2)
+                var = float(rng.uniform(-0.05, 0.05))
+                if k in (0, 4):
+                    cor = d["cor_barranco"].tint(var)
+                elif k in (1, 3):
+                    cor = color.rgb32(200, 40, 35) if (i // 2) % 2 == 0 else color.rgb32(240, 240, 240)
+                else:
+                    cor = d["cor_pista"].tint(var)
+                quad(a, e, c, b, cor)
+        malha = Mesh(vertices=verts, triangles=tris, colors=cores, normals=normais)
+        self.chao_pista = Entity(parent=self.raiz, model=malha, double_sided=True)
+
+        self.chao = Entity(parent=self.raiz, model=self._malha_chao(d["cor_chao"]), y=-0.03,
+                           double_sided=True)
+
+    def _malha_chao(self, cor, tamanho=1800, ladrilho=30):
+        """Tiled ground with slight colour variation (looks like natural terrain)."""
+        cx, cz = self.p.mean(axis=0)
+        n = int(tamanho // ladrilho)
+        rng = np.random.default_rng(9)
+        verts, tris, cores = [], [], []
+        x0, z0 = cx - tamanho / 2, cz - tamanho / 2
+        for i in range(n):
+            for j in range(n):
+                x, z = x0 + i * ladrilho, z0 + j * ladrilho
+                b = len(verts)
+                verts += [(x, 0, z), (x, 0, z + ladrilho), (x + ladrilho, 0, z + ladrilho), (x + ladrilho, 0, z)]
+                c = cor.tint(float(rng.uniform(-0.06, 0.06)))
+                cores += [c] * 4
+                tris += [b, b + 1, b + 2, b, b + 2, b + 3]
+        return Mesh(vertices=verts, triangles=tris, colors=cores)
+
+    def _construir_cerca(self):
+        cerca = Entity(parent=self.raiz)
+        pneu = Cylinder(resolution=10, radius=0.45, height=0.35)
+        for i in range(0, self.n, 3):
+            for lado in (-1, 1):
+                off = lado * (self.limite - 0.4)
+                x = self.p[i, 0] + self.dir[i, 0] * off
+                z = self.p[i, 1] + self.dir[i, 1] * off
+                for h in range(2):
+                    Entity(parent=cerca, model=pneu, position=(x, h * 0.36, z),
+                           color=color.rgb32(25, 25, 25) if h == 0 else color.rgb32(230, 230, 230))
+        cerca.combine()
+        self.cerca = cerca
+
+    def _construir_largada(self):
+        larg = Entity(parent=self.raiz)
+        y = self.y[0] + 0.03
+        cx, cz = self.p[0]
+        dx, dz = self.dir[0]
+        tx, tz = self.t[0]
+        quad = 1.0
+        nq = int(self.dados["largura"] / quad)
+        for a in range(nq):
+            for b in range(2):
+                off = -self.meia + (a + 0.5) * quad
+                al = (b - 0.5) * quad
+                Entity(parent=larg, model="cube",
+                       position=(cx + dx * off + tx * al, y, cz + dz * off + tz * al),
+                       rotation_y=self.direcao_graus(0), scale=(quad, 0.02, quad),
+                       color=color.white if (a + b) % 2 == 0 else color.black)
+        # gantry
+        for lado in (-1, 1):
+            off = lado * (self.meia + 1.2)
+            Entity(parent=larg, model="cube", position=(cx + dx * off, y + 3, cz + dz * off),
+                   scale=(0.6, 6, 0.6), color=color.rgb32(40, 40, 40))
+        Entity(parent=larg, model="cube", position=(cx, y + 6.2, cz),
+               rotation_y=self.direcao_graus(0),
+               scale=(self.dados["largura"] + 3, 1.2, 0.3), color=color.rgb32(220, 30, 30))
+        larg.combine()
+
+    # ------------------------------------------------------------ scenery
+    def _lugar_livre(self, x, z, folga):
+        d2 = (self.p[:, 0] - x) ** 2 + (self.p[:, 1] - z) ** 2
+        return d2.min() > (self.limite + folga) ** 2
+
+    def _posicoes(self, qtd, folga, alcance):
+        pos = []
+        tent = 0
+        xmin, zmin = self.p.min(axis=0) - alcance
+        xmax, zmax = self.p.max(axis=0) + alcance
+        while len(pos) < qtd and tent < qtd * 30:
+            tent += 1
+            x = self.rng.uniform(xmin, xmax)
+            z = self.rng.uniform(zmin, zmax)
+            if self._lugar_livre(x, z, folga):
+                pos.append((x, z))
+        return pos
+
+    def _construir_cenario(self):
+        tipo = self.dados["decoracao"]
+        cen = Entity(parent=self.raiz)
+        r = self.rng
+        if tipo == "deserto":
+            tronco = Cylinder(resolution=8, radius=0.35, height=1)
+            for x, z in self._posicoes(140, 3, 90):
+                h = r.uniform(2, 4.5)
+                verde = color.rgb32(60, 120, 60).tint(r.uniform(-0.1, 0.1))
+                Entity(parent=cen, model=tronco, position=(x, 0, z), scale=(1, h, 1), color=verde)
+                for lado in (-1, 1):
+                    if r.random() < 0.7:
+                        ah = r.uniform(0.4, 0.7) * h
+                        Entity(parent=cen, model="cube", position=(x + lado * 0.6, ah, z),
+                               scale=(0.9, 0.4, 0.4), color=verde)
+                        Entity(parent=cen, model=tronco, position=(x + lado * 1.0, ah, z),
+                               scale=(0.8, r.uniform(0.8, 1.5), 0.8), color=verde)
+            for x, z in self._posicoes(90, 2, 120):
+                s = r.uniform(1, 5)
+                Entity(parent=cen, model="sphere", position=(x, 0, z),
+                       scale=(s * 1.4, s * 0.7, s), rotation_y=r.uniform(0, 360),
+                       color=color.rgb32(170, 130, 90).tint(r.uniform(-0.1, 0.05)))
+        elif tipo == "floresta":
+            tronco = Cylinder(resolution=6, radius=0.3, height=1)
+            copa = Cone(resolution=8, radius=1, height=1)
+            for x, z in self._posicoes(320, 2, 80):
+                h = r.uniform(5, 11)
+                Entity(parent=cen, model=tronco, position=(x, 0, z), scale=(1, h * 0.4, 1),
+                       color=color.rgb32(90, 60, 35))
+                verde = color.rgb32(30, 95, 40).tint(r.uniform(-0.08, 0.1))
+                for k in range(3):
+                    Entity(parent=cen, model=copa, position=(x, h * (0.3 + 0.2 * k), z),
+                           scale=(h * (0.35 - 0.08 * k), h * 0.35, h * (0.35 - 0.08 * k)), color=verde)
+            for x, z in self._posicoes(120, 1, 60):
+                s = r.uniform(0.8, 2.2)
+                Entity(parent=cen, model="sphere", position=(x, 0.2, z), scale=(s * 1.3, s, s * 1.3),
+                       color=color.rgb32(50, 110, 45).tint(r.uniform(-0.1, 0.1)))
+        else:  # canyon
+            for x, z in self._posicoes(70, 6, 140):
+                h = r.uniform(12, 45)
+                w = r.uniform(8, 22)
+                Entity(parent=cen, model="cube", position=(x, h / 2, z), scale=(w, h, w * r.uniform(0.6, 1.4)),
+                       rotation_y=r.uniform(0, 90), color=color.rgb32(165, 75, 45).tint(r.uniform(-0.12, 0.05)))
+                Entity(parent=cen, model="cube", position=(x, h + 0.8, z), scale=(w * 1.1, 1.6, w * 1.1),
+                       rotation_y=r.uniform(0, 90), color=color.rgb32(190, 110, 70))
+            for x, z in self._posicoes(110, 2, 90):
+                s = r.uniform(1, 4)
+                Entity(parent=cen, model="sphere", position=(x, 0, z), scale=(s * 1.3, s * 0.8, s),
+                       color=color.rgb32(140, 70, 45).tint(r.uniform(-0.1, 0.05)))
+        cen.combine()
+        self.cenario = cen
+
+    # ------------------------------------------------------------ solid objects
+    def _construir_obstaculos(self):
+        """Places the trees and rocks that cars can hit; self.obstaculos holds
+        (x, z, radius, lap index, lateral position) for the physics."""
+        indice = next(i for i, k in enumerate(ORDEM_PISTAS) if PISTAS[k] is self.dados)
+        tipo_cen = self.dados["decoracao"]
+        grupo = Entity(parent=self.raiz)
+        r = random.Random(100 + indice)
+        cactos, rochas = props.nomes("cacto"), props.nomes("rocha")
+        self.obstaculos = []
+        for u, lat, tipo in obstaculos(indice, [s[0] for s in self.dados["saltos"]]):
+            i = int(u * self.n) % self.n
+            d = lat * self.meia
+            if abs(lat) > 1:
+                d = (1 if lat > 0 else -1) * min(self.limite - 2.5, abs(d) + 0.8)
+            x = float(self.p[i, 0] + self.dir[i, 0] * d)
+            z = float(self.p[i, 1] + self.dir[i, 1] * d)
+            # never let a roadside object land on another stretch of the road
+            if abs(lat) > 1 and ((self.p[:, 0] - x) ** 2 + (self.p[:, 1] - z) ** 2).min() < (self.meia + 0.8) ** 2:
+                continue
+            y = float(self.altura_lateral(self.y[i], d))
+            giro = r.uniform(0, 360)
+            if tipo == ARVORE:
+                if tipo_cen == "floresta":                      # maple
+                    esc = r.uniform(0.8, 1.15)
+                    raio = 0.55
+                    props.colocar(grupo, "arvore0", (x, y, z), esc, giro)
+                else:                                           # cactus
+                    esc = r.uniform(0.85, 1.2)
+                    raio = 0.65
+                    props.colocar(grupo, r.choice(cactos), (x, y, z), esc, giro)
+            else:
+                esc = r.uniform(0.5, 0.75)
+                raio = 0.55 + 1.0 * esc
+                props.colocar(grupo, r.choice(rochas), (x, y - 0.1, z), esc, giro)
+            self.obstaculos.append((x, z, raio, i, d))
+        grupo.combine()
+
+    def destruir(self):
+        destroy(self.raiz)
