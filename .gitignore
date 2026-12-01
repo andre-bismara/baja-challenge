@@ -16,3 +16,4 @@ consoles/snes/musica.bin
 consoles/megadrive/musica.bin
 consoles/portatil/assets.h
 consoles/neogeo/assets.h
+*.o
