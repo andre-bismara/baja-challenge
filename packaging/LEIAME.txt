@@ -1,0 +1,24 @@
+BAJA CHALLENGE - corrida off-road 3D
+
+WINDOWS (64 bits, Windows 10 ou mais novo)
+  Execute o instalador .exe ou .msi. Como ele nao tem assinatura digital, o
+  SmartScreen pode avisar: clique em "Mais informacoes" > "Executar assim mesmo".
+
+macOS (DMG AppleSilicon para M1 ou mais novo; DMG Intel para os demais)
+  Abra o DMG e arraste "BAJA CHALLENGE" para Applications. O app nao e notarizado:
+  na primeira vez, libere em Ajustes do Sistema > Privacidade e Seguranca
+  ("Abrir assim mesmo"). Se disser que esta danificado, rode no Terminal:
+  xattr -cr "/Applications/BAJA CHALLENGE.app"
+
+Na primeira abertura o jogo gera os efeitos sonoros (alguns segundos).
+Motor gravado, musicas e modelos 3D dos carros ja vem junto: veja os
+creditos e licencas no README do projeto (uso nao comercial).
+
+CONTROLES
+  W/seta cima acelera   S/seta baixo freia e re   A/D viram
+  Espaco freio de mao   C camera   R volta para a pista
+  M som   N musica   Enter comeca
+  Esc ou P pausa (mono/estereo, volumes, voltar ao menu)
+
+Problemas: veja log.txt em %LOCALAPPDATA%\BajaChallenge (Windows) ou
+~/Library/Application Support/BajaChallenge (macOS).

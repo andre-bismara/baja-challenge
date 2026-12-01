@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<!-- BAJA CHALLENGE - Android front end: canvas, touch buttons, audio and main loop. -->
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;
+  -webkit-user-select:none;user-select:none;font:bold 14px sans-serif}
+canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(100vw,133.333vh);height:min(100vh,75vw)}
+.b{position:absolute;display:flex;align-items:center;justify-content:center;color:#fff;
+  background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.4);border-radius:50%;
+  width:17vh;height:17vh}
+.b.on{background:rgba(255,160,40,.6)}
+.s{width:12vh;height:12vh;font-size:11px}
+</style></head><body>
+<canvas id="c" width="960" height="720"></canvas>
+<!-- data-k is the button bit defined in platform.h -->
+<div class="b" data-k="1"   style="left:2vw;bottom:8vh">&#9664;</div>
+<div class="b" data-k="2"   style="left:calc(2vw + 19vh);bottom:8vh">&#9654;</div>
+<div class="b s" data-k="4" style="left:calc(2vw + 12vh);bottom:44vh">&#9650;</div>
+<div class="b s" data-k="8" style="left:calc(2vw + 12vh);bottom:29vh">&#9660;</div>
+<div class="b" data-k="16"  style="right:2vw;bottom:8vh">ACEL</div>
+<div class="b" data-k="32"  style="right:calc(2vw + 19vh);bottom:8vh">FREIO</div>
+<div class="b" data-k="64"  style="right:2vw;bottom:28vh">M&Atilde;O</div>
+<div class="b s" data-k="128" style="right:2vw;top:30vh">START</div>
+<div class="b s" data-k="256" style="left:2vw;top:20vh">MENU</div>
+<div class="b s" data-k="512" style="right:2vw;top:48vh">CAM</div>
+<script>
+"use strict";
+const bytes = Uint8Array.from(atob("@WASM@"), c => c.charCodeAt(0));
+const ctx = document.getElementById("c").getContext("2d");
+const buttons = [...document.querySelectorAll(".b")];
+let touch = 0, keys = 0, pulse = 0, audioCtx = null, running = true;
+let music = [], lastTrack = -1;
+
+// Rebuild the touch mask from every finger on screen, so a thumb can slide between buttons.
+function readTouches(e) {
+  e.preventDefault();
+  touch = 0;
+  for (const t of e.touches) {
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    if (el && el.dataset.k) touch |= +el.dataset.k;
+  }
+  pulse |= touch;   // keeps very short taps until the next game step
+  for (const b of buttons) b.classList.toggle("on", !!(touch & +b.dataset.k));
+  if (audioCtx && running) audioCtx.resume();
+}
+for (const n of ["touchstart", "touchmove", "touchend", "touchcancel"])
+  addEventListener(n, readTouches, {passive: false});
+
+// Keyboards and gamepads that report key events.
+const KEYS = {ArrowLeft:1, ArrowRight:2, ArrowUp:4, ArrowDown:8, KeyW:16, KeyZ:16,
+              KeyS:32, KeyX:32, Space:64, Enter:128, Escape:256, KeyC:512};
+addEventListener("keydown", e => { keys |= KEYS[e.code] || 0; pulse |= KEYS[e.code] || 0; });
+addEventListener("keyup",   e => { keys &= ~(KEYS[e.code] || 0); });
+
+// Standard-mapping gamepads.
+function padMask() {
+  let m = 0;
+  for (const p of (navigator.getGamepads ? navigator.getGamepads() : [])) {
+    if (!p) continue;
+    const d = i => p.buttons[i] && p.buttons[i].pressed;
+    if (d(14) || p.axes[0] < -0.4) m |= 1;
+    if (d(15) || p.axes[0] > 0.4) m |= 2;
+    if (d(12)) m |= 4;
+    if (d(13)) m |= 8;
+    if (d(0) || d(7)) m |= 16;
+    if (d(2) || d(6)) m |= 32;
+    if (d(1) || d(5)) m |= 64;
+    if (d(3)) m |= 512;
+    if (d(9)) m |= 128;
+    if (d(8)) m |= 256;
+  }
+  return m;
+}
+
+WebAssembly.instantiate(bytes, {}).then(({instance}) => {
+  const game = instance.exports;
+  game.init();
+
+  // The synthesizer runs inside the WebAssembly module at 44100 Hz.
+  audioCtx = new AudioContext({sampleRate: 44100});
+  const node = audioCtx.createScriptProcessor(1024, 0, 2);
+  node.onaudioprocess = e => {
+    const l = e.outputBuffer.getChannelData(0), r = e.outputBuffer.getChannelData(1);
+    const pcm = new Int16Array(game.memory.buffer, game.audio(l.length), l.length * 2);
+    for (let i = 0; i < l.length; i++) { l[i] = pcm[i * 2] / 32768; r[i] = pcm[i * 2 + 1] / 32768; }
+  };
+  node.connect(audioCtx.destination);
+
+  // Engine: the recorded loop, decoded once and replayed at a speed set by the game.
+  const engine = audioCtx.createGain();
+  engine.gain.value = 0;
+  engine.connect(audioCtx.destination);
+  let engineSrc = null;
+  const wav = Uint8Array.from(atob("@ENGINE@"), c => c.charCodeAt(0));
+  audioCtx.decodeAudioData(wav.buffer).then(buffer => {
+    engineSrc = audioCtx.createBufferSource();
+    engineSrc.buffer = buffer;
+    engineSrc.loop = true;
+    engineSrc.connect(engine);
+    engineSrc.start();
+  });
+
+  // Music: one file for the menu and one per scenery (same order as snd_track).
+  // Each song is bundled twice: stereo and a mono mix for the "mono" option.
+  const song = (n, stereo) => "musica_" + n + (stereo ? "" : "_mono") + ".ogg";
+  const NAMES = ["menu", "dunas", "mata", "canion"];
+  music = NAMES.map(n => { const a = new Audio(song(n, true)); a.loop = true; return a; });
+  let current = -1, stereo = 1;
+  function updateSound() {
+    const wantStereo = game.stereo();
+    if (wantStereo !== stereo) {               // swap files, keeping the position
+      stereo = wantStereo;
+      music.forEach((a, i) => {
+        const at = a.currentTime;
+        a.pause();
+        a.src = song(NAMES[i], stereo);
+        a.addEventListener("loadedmetadata", () => { a.currentTime = at; }, {once: true});
+      });
+    }
+    const t = game.track();
+    if (t !== current) {
+      if (current >= 0) music[current].pause();
+      if (t >= 0) { if (t !== lastTrack) music[t].currentTime = 0; lastTrack = t; }
+      current = t;
+    }
+    if (t >= 0) {
+      music[t].volume = Math.min(1, 0.5 * game.musicVolume() / 8);
+      if (music[t].paused && running) music[t].play().catch(() => {});
+    }
+    const rate = game.engineRate();
+    engine.gain.value = rate && current >= 0 ? 0.5 * game.sfxVolume() / 8 : 0;
+    if (rate && engineSrc) engineSrc.playbackRate.value = rate / 256;
+  }
+
+  // Fixed 30 Hz game steps, independent of the screen refresh rate.
+  const STEP = 1000 / 30;
+  let last = performance.now(), acc = STEP;
+  function frame(now) {
+    acc = Math.min(acc + now - last, STEP * 4);
+    last = now;
+    if (!running) acc = 0;
+    if (acc >= STEP) {
+      while (acc >= STEP) { game.update(touch | keys | pulse | padMask()); pulse = 0; acc -= STEP; }
+      updateSound();
+      const ptr = game.render();
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(game.memory.buffer, ptr, 960 * 720 * 4), 960, 720), 0, 0);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+});
+
+// Called by the Activity.
+function appPause()  { running = false; touch = keys = pulse = 0; if (audioCtx) audioCtx.suspend(); music.forEach(a => a.pause()); }
+function appResume() { running = true;  if (audioCtx) audioCtx.resume(); }
+function appBack()   { pulse |= 128; }   // Back key: pause / resume
+</script></body></html>
