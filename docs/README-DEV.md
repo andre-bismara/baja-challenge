@@ -57,10 +57,16 @@ Builds compiled does not mean emulator tested. Say which systems were actually r
 - The libdragon IPL3 (default of n64tool) does NOT boot in mupen64plus (black screen, even for a tiny test ROM). So `mktest.py` builds an emulator-only ROM with its own 4 KB boot that DMAs the game to RAM; that is what the screenshots come from. The shipped ROM keeps the libdragon IPL3 for real hardware, which is unverified here. Music is read at ROM address 0x1000 + offset (header is 4 KB).
 - `build.sh` runs `ps1/gen_dados.py` first (generated headers are not in git).
 
-## Dreamcast (not done)
-- Tried to fetch the toolchain on 2026-12-01: gnu.org mirrors (binutils/gcc/newlib tarballs for KallistiOS `utils/dc-chain`) are NOT reachable from the sandbox, and GitHub release downloads (flycast, KOS releases) return 403. What works: anonymous `git clone https://github.com/KallistiOS/kallistios` (sources, makeip/scramble utils) and `apt install gcc-sh4-linux-gnu` (a Linux-ABI SH4 compiler, usable only for freestanding code).
-- Options for next time: (a) ask the owner to attach or provide an `sh-elf` toolchain and a flycast build; (b) build gcc and binutils from the GitHub mirrors (`gcc-mirror/gcc`, `bminor/binutils-gdb`, `bminor/newlib`) in the background (about an hour), then KOS, then a GDI/CDI to CHD step with `chdman createcd`; (c) freestanding port with apt's SH4 gcc and a hand-made IP.BIN. Without flycast the result cannot be verified, so do not ship it as working.
-- Reuse the game core and `soft.c` as for the N64: video registers framebuffer, maple pad, AICA audio.
+## Dreamcast (added in 1.1.7)
+- Toolchain: `bash tools/dreamcast/build_toolchain.sh` builds sh-elf gcc 13.2 / binutils 2.42 / newlib from GitHub mirrors (gnu.org, sourceware, AUR and GitHub archive URLs are blocked; `git clone` of public repos, release assets and apt work). KOS: `git clone https://github.com/KallistiOS/kallistios` (2.2.2). Build: `KOS=/path/kallistios bash consoles/dreamcast/build.sh` (copies `doc/environ.sh.sample` to `environ.sh`, builds libkallisti, makeip, genisoimage, 3-track GDI, `chdman createcd`) -> `dist/BajaChallenge-1.1.7-Dreamcast.chd`. Needs apt: libjpeg/libpng/libelf dev, genisoimage, mame-tools (chdman), ffmpeg.
+- Gotchas: `rm IP.BIN` before makeip; use `EXTRA=` (not KOS_CFLAGS on the make line); `snd_track/snd_options` renamed with -D; controls: A/R-trig accelerate, X brake, B boost, Y camera, L-trig back, Start.
+- Emulator: `tools/dreamcast/fetch_flycast.sh` / the AppImage in `tools/dreamcast/` (2.7; extract with `--appimage-extract`). Run under xvfb with `SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1`. Without BIOS files in `~/.local/share/flycast/data` flycast uses REIOS (HLE), which boots only an UNSCRAMBLED `1ST_READ.BIN` (the default in build.sh; `SCRAMBLE=1` scrambles). With the real BIOS the disc just shows the BIOS menu (unresolved). Keys in flycast: Return = Start, x = A, d = Y-like camera (worked in shots).
+- BIOS (`dc_boot.bin`, `dc_flash.bin`) is never committed; the owner attaches it when needed (`tools/dreamcast/.gitignore` ignores `*.bin`).
+- Real hardware and the real-BIOS boot are unverified.
+
+## Compiled files and PRs
+- All compiled binaries are in `dist/` (checksums in `dist/SHA256SUMS.txt`). Screenshots: `docs/screenshots/`.
+- `gh pr create` fails (GraphQL blocked); use `gh api repos/andre-bismara/baja-challenge/pulls -f title=... -f head=... -f base=main -f body=...`. Deleting repos via the proxy is blocked; the owner deletes jogo-baja-hd-demo manually (Settings > Danger Zone).
 
 ## Emulators for screenshots (Linux, xvfb)
 - Mednafen (apt) runs SNES, Mega Drive, Game Boy, Game Gear: `/usr/games/mednafen -video.driver softfb -sound 0`, use `xdotool keydown/keyup` with 0.25 s. Keys: Return = Start, W/S = up/down, Tab = SNES Select. PS1 and Neo Geo need a BIOS (not available).

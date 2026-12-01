@@ -11,3 +11,4 @@ f7ccaa1788e4772658a3aa0e225d24fe4b6e1a34af14659dbb1623d0620847d6  BajaChallenge-
 19ae1a26a040feecc68ed90874e992f36d39a7164a98cc6a877f032110b4227a  BajaChallenge-1.1.7-macOS-AppleSilicon.dmg
 cd4676c987810b00da44a0c3741c0b25188d19b5ca6ae43a28dfd308918e6319  BajaChallenge-1.1.7-macOS-Intel.dmg
 7b49548c22f3657b06ae1ae71d16f85eedd461e107c66b962a5e3020c204da81  BajaChallenge-1.1.7-x64.msi
+6c13eef57cb1171d580776ef3e01c022e2b84b868e0ac89dec8de493866b6aac  BajaChallenge-1.1.7-Dreamcast.chd
