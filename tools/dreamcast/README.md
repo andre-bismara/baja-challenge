@@ -11,3 +11,7 @@
 2. Toolchain: `KOS=/path/kallistios bash tools/dreamcast/build_toolchain.sh` (installs into `/opt/toolchains/dc/sh-elf`; not stored in git, it is hundreds of MB and the build is repeatable).
 3. BIOS: `dc_boot.bin` (2 MB) and `dc_flash.bin` (128 KB) from the owner's console. They are copyrighted, so they are NOT in this repo: the owner attaches them to the chat each time (or keeps them in Google Drive) and they go in flycast's data folder (`~/.local/share/flycast/` or `$XDG_DATA_HOME/flycast/data/`).
 4. Blocked in the sandbox: AUR, gnu.org, sourceware.org, github.com archive/zip URLs. Allowed: git clone of public repos, GitHub release assets, apt.
+
+
+## Pre-built toolchain (Release)
+See the first bullet of the Dreamcast section in `docs/README-DEV.md`: release `dreamcast-toolchain-v1` has the compiled sh-elf toolchain and KallistiOS 2.2.2 (`gh release download dreamcast-toolchain-v1 -R andre-bismara/baja-challenge`). Use it instead of `build_toolchain.sh`.
