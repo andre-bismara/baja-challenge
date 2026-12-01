@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/BajaChallenge-1.1.7-Android.apk without Gradle or the NDK.
+# Builds dist/BajaChallenge-1.2.1-Android.apk without Gradle or the NDK.
 # Ubuntu packages: clang lld aapt apksigner zipalign dalvik-exchange
 #                  android-sdk-platform-23 and a JDK.
 # Signing: set KEYSTORE and KS_PASS to keep the same key between releases
@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ANDROID_JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
-OUT=$PWD/../dist/BajaChallenge-1.1.7-Android.apk
+OUT=$PWD/../dist/BajaChallenge-1.2.1-Android.apk
 B=$(mktemp -d)
 mkdir -p "$B/assets" "$B/classes" "$B/res/drawable" ../dist
 

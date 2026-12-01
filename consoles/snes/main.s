@@ -3194,7 +3194,7 @@ s_time:   .byte "TEMPO ",0
 mode7_data: .incbin "mode7.bin"
 
 .segment "HEADER"
-  .byte "BAJA CHALLENGE              "   ; 21 characters
+  .byte "BAJA CHALLENGE       "   ; 21 characters
   .byte $30, $00, $0C, $00, $01, $33, $00   ; LoROM FastROM, 32 Mbit
   .word $FFFF, $0000
 .segment "VECTORS"

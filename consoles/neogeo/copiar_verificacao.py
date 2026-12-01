@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Copies the cartridge check routine from your own Neo Geo BIOS into BAJA CHALLENGE.
 
-    python3 copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.1.5-NeoGeo.neo
-    python3 copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.1.5-NeoGeo-MAME.zip
+    python3 copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.2.1-NeoGeo.neo
+    python3 copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.2.1-NeoGeo-MAME.zip
 
 Only needed to run the game on an original system program (BIOS). The file is changed in place.
 """
