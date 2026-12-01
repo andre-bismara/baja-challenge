@@ -126,7 +126,7 @@ static void audio_init(void)
     SpuWrite((const uint32_t *)MOTOR_ADPCM, sizeof(MOTOR_ADPCM));
     SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
     voice_start(0, MOTOR_ADDR, 0x800, 0);
-    /* let the CD audio tracks reach the speakers */
+    /* let the CD (XA) audio reach the speakers */
     SPU_CD_VOL_L = 0x3000; SPU_CD_VOL_R = 0x3000;
     SPU_CTRL |= 0x0001;
     SPU_NOISE_MODE1 = 1 << 4; SPU_NOISE_MODE2 = 0;     /* voice 4 = noise (drums) */
@@ -165,20 +165,31 @@ void snd_drum(int k)
 void snd_hit(void) { drum(0x1c, 0x3000, 7); }
 
 /* ------------------------------------------------------------------ music
-   The four songs are CD audio tracks 2..5 (menu, dunas, mata, canion). */
+   The four songs are CD-XA ADPCM streams in MUSICA.XA (file 1, channels 0..3, interleaved in 8 slots,
+   single speed), made by gen_xa.py. They all start at the first sector of the file. */
 static int musicWanted = -1, musicLoaded = -1, musicFrames;
+static CdlLOC xaPos;
+static int xaOk;
+
+static void xa_find(void)
+{
+    CdlFILE f;
+    xaOk = CdSearchFile(&f, "\\MUSICA.XA;1") != 0;
+    if (xaOk) xaPos = f.pos;
+}
 
 void snd_track(int t)
 {
-    uint8_t cdTrack;
+    CdlFILTER fl;
     if (t == musicWanted) return;
     musicWanted = t;
-    if (t < 0) { CdControl(CdlPause, 0, 0); return; }
-    if (t == musicLoaded) { CdControl(CdlPlay, 0, 0); return; }    /* resume after pause */
+    if (t < 0) { CdControlB(CdlPause, 0, 0); return; }
+    if (!xaOk) return;
     musicLoaded = t;
     musicFrames = 0;
-    cdTrack = (uint8_t)(t + 2);          /* BCD equals binary below 10 */
-    CdControl(CdlPlay, &cdTrack, 0);
+    fl.file = 1; fl.chan = (uint8_t)t; fl.pad = 0;
+    CdControlB(CdlSetfilter, &fl, 0);
+    CdControlB(CdlReadS, &xaPos, 0);     /* streams the song; the game never reads data sectors */
 }
 
 /* Called at 30 Hz: starts the song again when it reaches its end. */
@@ -230,8 +241,10 @@ int main(void)
     audio_init();
     CdInit();
     {
-        uint8_t mode = CdlModeDA;        /* allow playing audio tracks */
+        uint8_t mode = CdlModeRT | CdlModeSF;     /* XA-ADPCM to the speakers, filtered by file/channel, 1x */
         CdControl(CdlSetmode, &mode, 0);
+        CdSync(0, 0);
+        xa_find();
     }
     InitPAD(padbuf[0], 34, padbuf[1], 34);
     padbuf[0][0] = padbuf[1][0] = 0xff;

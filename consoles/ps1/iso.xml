@@ -6,12 +6,8 @@
 		<directory_tree>
 			<file name="SYSTEM.CNF" type="data" source="${PROJECT_SOURCE_DIR}/system.cnf"/>
 			<file name="BAJAHD.EXE" type="data" source="bajahd.exe"/>
+			<file name="MUSICA.XA" type="mixed" source="${PROJECT_SOURCE_DIR}/audio/musica.xa"/>
 			<dummy sectors="1024"/>
 		</directory_tree>
 	</track>
-	<!-- music: menu, dunas, mata, canion (WAV files made by build.sh) -->
-	<track type="audio" source="${PROJECT_SOURCE_DIR}/audio/musica_menu.wav"/>
-	<track type="audio" source="${PROJECT_SOURCE_DIR}/audio/musica_dunas.wav"/>
-	<track type="audio" source="${PROJECT_SOURCE_DIR}/audio/musica_mata.wav"/>
-	<track type="audio" source="${PROJECT_SOURCE_DIR}/audio/musica_canion.wav"/>
 </iso_project>

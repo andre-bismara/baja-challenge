@@ -7,9 +7,9 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - `tools/cache/` is in git. Run `bash tools/cache/preparar.sh` first: it verifies `SHA256SUMS-cache.txt`, joins the split Panda3D wheel and unpacks GBDK-2020 to `/opt/gbdk` (Game Boy / Game Gear: `bash consoles/portatil/build.sh`).
 - `tools/cache/desktop/` is the downloads folder of `packaging/build_desktop.py` (CPython 3.12.16 standalone for Windows/macOS arm64/x64 in `py/`, wheels in `win/`, `arm/`, `x64/`): `python3 packaging/build_desktop.py tools/cache/desktop` makes Setup.exe, MSI and both DMGs. Needs apt `nsis wixl mingw-w64 genisoimage` and `pip install ziglang pillow numpy`. `obra/` is the scratch folder (git-ignored).
 - NOT in the cache (too big for git): the PS1/N64/Dreamcast compilers. They come from Release `dreamcast-toolchain-v1` (see the Dreamcast section); download once with curl, check with `sha256sum -c SHA256SUMS-toolchain.txt`.
+- PS1 audio encoder: `tools/cache/psxavenc/` (see the PS1 music section).
 - Android: apt `aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless clang lld`, then `bash android/build.sh`. Other consoles: apt `cc65 gcc-m68k-linux-gnu z80asm gcc-mips-linux-gnu cmake ninja-build ffmpeg mame-tools zip` (N64 also needs `git clone https://github.com/DragonMinded/libdragon`).
 - SNES header: the title in `main.s` (HEADER segment) must be exactly 21 characters, else `ld65` overflows bank 0.
-- The PS1 `.chd` is about 50.5 MB (4 CD-audio tracks); GitHub only warns above 50 MB, the push works.
 
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gameboy gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
@@ -18,10 +18,11 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - apt: `xvfb xdotool imagemagick mednafen mupen64plus-ui-console mupen64plus-input-sdl mupen64plus-audio-sdl mupen64plus-rsp-hle libgl1-mesa-dri`; the angrylion plugin is in Release `dreamcast-toolchain-v1`. The mupen64plus binary is `/usr/games/mupen64plus` (not in PATH). Never run `pkill -f` with a pattern that appears in your own command line (it kills the shell).
 - Last run (1.2.1, this session): PASS snes, megadrive, gameboy, gamegear, n64, dreamcast, core, pc, android; SKIP ps1, neogeo.
 
-## PS1 music size: CD audio now, XA is the way to shrink it (NOT implemented yet)
-- Now: 4 CD-audio tracks (`consoles/ps1/iso.xml`, played with `CdlPlay`/`CdlModeDA` in `main_psx.c`) make the `.chd` ~50.5 MB. Cutting length or sample rate shrinks it; the real fix is XA.
-- XA-ADPCM (what Street Fighter Alpha-style PS1 games use): music stored as XA sectors inside the data track (about 8x smaller than CD audio, stays inside the CHD). Needs: (1) an XA encoder (`psxavenc` from github.com/WonderfulToolchain/psxavenc; it is NOT in PSn00bSDK 0.24; building it was blocked by the session's safety classifier, so the owner must allow it or provide the binary; then keep it in `tools/cache/`), (2) `mkpsxiso` entries `<file name="MUSICA.XA" type="mode2form2" source="...xa"/>` in `iso.xml`, (3) code: `CdlSetmode` with `CdlModeRT|CdlModeSF|CdlModeSpeed` (no `CdlModeDA`), `CdlSetfilter` (file 1, channel per song), `CdlReadS` at the file's start sector from `CdSearchFile`; replace `snd_track`; keep `TRACK_FRAMES` for the loop. XA needs the SPU CD input volume enabled (already done for CD audio).
-- Cannot be verified without a PS1 BIOS/emulator: after implementing, say plainly that playback is untested.
+## PS1 music: CD-XA ADPCM (since 1.2.1; playback UNTESTED, no PS1 BIOS here)
+- The 4 songs are XA-ADPCM streams in `MUSICA.XA` (file 1, channels 0..3 = menu, dunas, mata, canion), level B stereo 18.9 kHz, interleaved in 8 slots at single speed; slots 4..7 are silence. This made the `.chd` 9.9 MB instead of 50.5 MB (4 CD-audio tracks).
+- Build chain: `consoles/ps1/build.sh` makes the WAVs (ffmpeg), then `gen_xa.py` encodes with `psxavenc` and interleaves them into `audio/musica.xa`; `iso.xml` adds it as `<file type="mixed">` (mkpsxiso); `main_psx.c` finds it with `CdSearchFile`, sets mode `CdlModeRT|CdlModeSF`, and per song does `CdlSetfilter` (file 1, channel t) + `CdlReadS` at the file start. `TRACK_FRAMES` restarts the song. Pause stops the stream; resume restarts the song.
+- psxavenc: Release v0.3.1 is cached in `tools/cache/psxavenc/psxavenc-linux.zip` (static binary; `bash tools/cache/preparar.sh` unzips it to `tools/cache/psxavenc/bin/psxavenc`). Use `-t xacd` (`-t xa` crashed with a buffer overflow); `gen_xa.py` clears the EOF flag of interleaved sectors and recomputes the EDC.
+- Checked here: the CHD verifies, `MUSICA.XA` is in the directory, 12352 contiguous XA sectors with channels 0..7 repeating. NOT checked: actual sound (needs a PS1 BIOS + emulator, or hardware). If music is silent or too fast/slow, suspect the mode bits (try adding `CdlModeSpeed` and a 16-slot layout) or the SPU CD volume.
 
 ## Versions and bump rule
 | Group | Systems | Current |

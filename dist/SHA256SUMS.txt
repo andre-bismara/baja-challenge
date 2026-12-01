@@ -6,7 +6,7 @@ b8ff42f74e0ca1ef1ef48588e371893c22a1c3131b40fcf2a300ab8a864c4013  BajaChallenge-
 d107f4dd8b93754b83f0f33e29e00a2177a869dd45a1b2a50bbb59988065c989  BajaChallenge-1.2.1-N64.z64
 dd69547167c9d3cf9d97b6a6280907c47139689beb8a4c1ef5a31b1407339ed3  BajaChallenge-1.2.1-NeoGeo-MAME.zip
 f305b524cf13efc8dc387384a9a6b644e4b630c41b68494e6d0767f67584d942  BajaChallenge-1.2.1-NeoGeo.neo
-0cb6c802c1cab5e521e7b3d8317fccf8355e674eeabfc82886c4a15f5bf98d55  BajaChallenge-1.2.1-PS1.chd
+9d5dbd2d862df5c06ab7e9c0c15948c18000d66548a3afb86beb1fdbf99344d1  BajaChallenge-1.2.1-PS1.chd
 7f0268f13bfb925ef8cc14cf8132ea93266f3a076548099330820eddd64decf5  BajaChallenge-1.2.1-SNES.sfc
 08e69ef7b72612dbe96265411742128a7fca4be13bec186c501f8e9ba5f0a897  BajaChallenge-1.2.1-Setup.exe
 c79aa5fd328c23c1d9464b9b3cfcef093b22c1daa360e80c5c501f304501b7c1  BajaChallenge-1.2.1-macOS-AppleSilicon.dmg
