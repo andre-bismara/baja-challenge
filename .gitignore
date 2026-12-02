@@ -19,3 +19,4 @@ consoles/neogeo/assets.h
 *.o
 consoles/dreamcast/build/
 consoles/dreamcast/*.elf
+docs/screenshots/teste/

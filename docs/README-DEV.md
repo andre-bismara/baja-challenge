@@ -11,6 +11,18 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - SNES header: the title in `main.s` (HEADER segment) must be exactly 21 characters, else `ld65` overflows bank 0.
 - The PS1 `.chd` is about 50.5 MB (4 CD-audio tracks); GitHub only warns above 50 MB, the push works.
 
+## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
+- `bash tools/testar_todos.sh [snes megadrive gameboy gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
+- What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).
+- PS1 and Neo Geo are SKIP (no BIOS, never committed): ask the owner to attach the BIOS if a real test is needed. PASS only means the picture is not blank; it is a smoke test, not gameplay verification.
+- apt: `xvfb xdotool imagemagick mednafen mupen64plus-ui-console mupen64plus-input-sdl mupen64plus-audio-sdl mupen64plus-rsp-hle libgl1-mesa-dri`; the angrylion plugin is in Release `dreamcast-toolchain-v1`. The mupen64plus binary is `/usr/games/mupen64plus` (not in PATH). Never run `pkill -f` with a pattern that appears in your own command line (it kills the shell).
+- Last run (1.2.1, this session): PASS snes, megadrive, gameboy, gamegear, n64, dreamcast, core, pc, android; SKIP ps1, neogeo.
+
+## PS1 music size: CD audio now, XA is the way to shrink it (NOT implemented yet)
+- Now: 4 CD-audio tracks (`consoles/ps1/iso.xml`, played with `CdlPlay`/`CdlModeDA` in `main_psx.c`) make the `.chd` ~50.5 MB. Cutting length or sample rate shrinks it; the real fix is XA.
+- XA-ADPCM (what Street Fighter Alpha-style PS1 games use): music stored as XA sectors inside the data track (about 8x smaller than CD audio, stays inside the CHD). Needs: (1) an XA encoder (`psxavenc` from github.com/WonderfulToolchain/psxavenc; it is NOT in PSn00bSDK 0.24; building it was blocked by the session's safety classifier, so the owner must allow it or provide the binary; then keep it in `tools/cache/`), (2) `mkpsxiso` entries `<file name="MUSICA.XA" type="mode2form2" source="...xa"/>` in `iso.xml`, (3) code: `CdlSetmode` with `CdlModeRT|CdlModeSF|CdlModeSpeed` (no `CdlModeDA`), `CdlSetfilter` (file 1, channel per song), `CdlReadS` at the file's start sector from `CdSearchFile`; replace `snd_track`; keep `TRACK_FRAMES` for the loop. XA needs the SPU CD input volume enabled (already done for CD audio).
+- Cannot be verified without a PS1 BIOS/emulator: after implementing, say plainly that playback is untested.
+
 ## Versions and bump rule
 | Group | Systems | Current |
 |---|---|---|
