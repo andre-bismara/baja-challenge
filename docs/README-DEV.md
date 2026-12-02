@@ -41,8 +41,8 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Big feature set = +0.1 (1.3.0 -> 1.4.0, all systems); small fix = +0.0.1. Bump every system every time.
 | Group | Systems | Current |
 |---|---|---|
-| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.4.1 |
-| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.4.1 |
+| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.5.0 |
+| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.5.0 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
 regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.txt`).
@@ -50,7 +50,7 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 | Group | Where the version lives |
 |---|---|
 | PC | `jogo/__init__.py` (`VERSAO`), `packaging/build_desktop.py` (`VER`), `packaging/Info.plist`, `packaging/instalador.nsi` |
-| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.4.1 = 10), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
+| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.5.0 = 11), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
 | PS1 | `consoles/ps1/CMakeLists.txt`, `consoles/ps1/build.sh` |
 | N64 | `consoles/n64/build.sh` (output name) |
 | Consoles | output names in each `consoles/<sys>/build.sh` (`BajaChallenge-<ver>-<Sys>.<ext>`); Neo Geo also `empacotar.py`, `copiar_verificacao.py` |
@@ -169,7 +169,18 @@ The owner asked for "the PC game code and visuals, ported to Android". `android/
 - Speed sensation: FOV extra `min(22, |vf| * 0.48)` (PC `_posicionar_camera`, JS `posicionarCamera`); `focalNow = FOCAL - speed * 22 / top` in `game_render` (game.c). Keep it modest: more than ~11% widening distorts the cars.
 - Running the PC smoke test needs `pip install -r requirements.txt` (ursina) first; with it `tools/testar_todos.sh pc` works under Xvfb.
 
-## Test status of 1.4.1 and what is NOT verified (kept here, not in the PR text)
+## 1.5.0 changes: where they live (keep them in later versions)
+- **Camera:** PC `_posicionar_camera` / JS `posicionarCamera`: view 1 is rigid (a 4/s exponential follow lagged v/4 metres at speed and the camera drifted back out to view 0's distance); only view 0 trails, with a velocity lead (`desejada + v/6`, rate 6). The console core derives the camera from the player with a monotonic `ease()`, so it never had the bug.
+- **Mix:** `ferramentas/equalizar_musica.py PASTA` takes the ORIGINAL songs (`menu/dunas/mata/canion .ogg`, `cidade.mp3`, `apocalipse.mp3`) and writes `jogo/audio_arquivos/musica_<n>.ogg` (stereo q4) and `_mono.ogg`. NEVER run it on the files already in the repo (the EQ would be applied twice). The engine loop has its energy at 120 Hz-2 kHz and nothing below 100 Hz or above 4 kHz, so the music gets pocket cuts (-3.5 dB at 180 Hz, -3 dB at 800 Hz, -1.5 dB at 2.5 kHz), +2.5 dB at 70 Hz, +2 dB high shelf at 6.5 kHz, 35 Hz high-pass, loudnorm about -15 LUFS. Levels: `VOLUME_MUSICA` 0.62, `INTRO_MUSICA` 0.5 (decays with exp(-t/12 s), `Musica.passo`), player engine 0.62, AI 0.55, wind 0.28 (`jogo/audio.py`, `android/web/som.js`).
+- **Persistence:** keys `estereo, milhas, nivel_efeitos, nivel_musica, mudo, sem_musica`, saved on every change. PC `jogo/audio.py` `carregar_config/salvar_config` (JSON in `%APPDATA%/BajaChallenge`, `~/Library/Application Support/BajaChallenge` or `$XDG_CONFIG_HOME|~/.config/BajaChallenge`, file `config.json`). Android: `MainActivity.Config` exposed as `BajaConfig` (SharedPreferences "baja"), localStorage fallback in `som.js`. The 3D-core consoles do not persist (no storage in the emulated builds).
+- **Tracks:** `jogo/dados.py` `cidade` (brilho 0.52, 18 control points, 1205 m) and `apocalipse` (brilho 0.72, `relampagos=True`, 20 points, 1493 m); `ORDEM_PISTAS` has 5 entries. Textures and skies are procedural: `ferramentas/gerar_cenarios.py` writes `jogo/texturas/{cidade,apocalipse}.png` (512, tileable) and `ceu_*.jpg` (2048x1024). Scenery: `jogo/pista.py` `_cenario_cidade/_cenario_apocalipse`; glowing quads (windows, neon, fires, lamp heads) are collected and drawn as ONE unlit mesh (thousands of Entities were too slow). Shaders have `brilho` (per-track input) and `relampago` (set on `scene` AND `camera.ui`, via `_definir_relampago`, or Panda asserts "Shader input relampago is not present"). Lightning: `jogo.py` `_disparar_raio/_tick_raios`, thunder is `trovao` in `jogo/sons.py` (`VERSAO = 7`). Android: `mundo.js` `luz/fecharLuzes/predio`, `motor.js` `uBright/uFlash`, `jogo.js` `dispararRaio/tickRaios`.
+- **Cars:** `falcao` (Gavião nose by Lobo, rear Gavião) and `onca` (Vespa nose, Touro rear) are made by `ferramentas/hibridos.py` into `jogo/modelos/*.npz` (cut at `corte_a/corte_b`, seam scaling, recentre, recolour); stats and `pais` in `jogo/dados.py`, cockpit styles in `jogo/painel.py` / `ESTILOS` in `jogo.js`. Console meshes: `consoles/modelos_limpos.py` builds them by mixing the parents' cross-sections (`_mix`).
+- **Modes:** PC `jogo.py` (`modo`, `voltas`, `camp`; Tab = mode, Q/E = laps; `_registrar_etapa` on Enter, `abrir_resultado_campeonato`), Android `jogo.js` (same names in camelCase), console core `game.c` (`gameMode`, `numLaps`, `champ_*`, state `ST_CHAMP`; on the title screen BTN_CAM = mode and BTN_BRAKE = laps). The winner is the best average finishing place (ties: wins, then total time). The same three rivals run all five races.
+- **Console limits:** `consoles/ps1/gen_dados.py` now writes 5 tracks and 6 cars (`TRACKS[NTRACKS]`, `CARS[NCARS]`, `MESHES[6]`, `TRACK_FRAMES[6]`). PS1 XA holds 6 songs in 8 slots (`gen_xa.py`; the CHD went from ~9.9 MB to ~15 MB). N64 music slots are 0x180000 apart from 0x200000, so the ROM is now 12 MB (`n64tool -l 12M`, 8.6 MB zipped); Dreamcast loads `/cd/musica_<n>.raw` (6 files). The Mega Drive, SNES, Neo Geo and Game Boy / Game Gear pipelines slice `PISTAS[:3]` and `CARROS[:4]` right after importing `dados_console` (their sprite sets, VRAM and, on SNES, bank 0 only fit the old content; the SNES linked without overflow and its 21-character title is unchanged). Making them 5/6 would need new sprite sheets and bank space: not done.
+- **Night/ruins on the 3D core:** `TRACKS[3..4]` colours are already dark/red; `draw_backdrop` draws stars, a lit skyline (3) or ruined towers with fires (4), and for track 4 the bolt and sky flash (`flashT`, `boltT`, `lightning_tick`). `draw_prop` has the lamp/building/dead trunk/slab shapes. No thunder sound on these consoles.
+- `consoles/ps1/simtest.c` now looks at every track and plays a whole championship; it writes PPMs (host test only).
+
+## Previous test status (1.4.1) (kept here, not in the PR text)
 Smoke test (`tools/testar_todos.sh`): PASS snes, megadrive, gameboy, gamegear, n64, dreamcast, core, android (the Android result was re-run after the reverse-bounce clamp), pc (13451 colours); SKIP ps1, neogeo (no BIOS).
 Not verified:
 - Android on a real phone (performance, touch feel); only headless Chrome with software GL. The APK touch fix is reasoned from the code, not reproduced on a device.
@@ -178,3 +189,15 @@ Not verified:
 - PS1 and Neo Geo in an emulator (no BIOS); the new PS1/N64/Dreamcast crash slide, zoom and focal change run in the host simulation and in the N64/Dreamcast emulators only.
 - 2D consoles: only the asphalt colours changed there.
 - Pre-existing: red band at the top of the Dreamcast countdown screenshot.
+
+## Test status of 1.5.0 and what is NOT verified (kept here, not in the PR text)
+Smoke test (`tools/testar_todos.sh`): PASS snes, megadrive, gameboy (flaky once, passed on rerun), gamegear, n64, dreamcast, core (simtest: 5 tracks and a full championship), pc, android; SKIP ps1, neogeo (no BIOS).
+Also run by hand: PC under Xvfb (menu, both new tracks, view-1 camera distance converges to 5.73 m and stays, lightning code path, `abrir_menu` with the championship mode), Android in headless Chrome (menu, both new tracks, championship flow and result screen, no `J.erro`), host simulation of the 3D core (both new tracks, lightning flash and bolt, championship table), PS1 CHD built with 6 XA songs.
+Not verified:
+- Real phones, real hardware, PS1 and Neo Geo in an emulator (no BIOS); the new PS1 content (modes, tracks, 6 XA channels) only runs in the host simulation. N64 and Dreamcast boot and show the new menu in the emulators, but the new tracks and the championship were only played in the host simulation.
+- Persistence was not exercised across a real restart on a Mac, Windows or Android device (the code path was read and run in the PC smoke test only). The Android `BajaConfig` bridge needs a real WebView.
+- The mix was judged from spectra and loudness measurements (about -13.8 LUFS, peaks -0.3 to -0.8 dB), not by ear in a running game; confirm the balance, and the louder intro, by listening.
+- Thunder and music playback on the new tracks were not heard (no audio device in the test machine).
+- The PC cockpit dash can stay visible in the first frames after a scripted `iniciar_corrida` (the panel slides with `time.dt`, which is tiny when the test steps frames quickly); not seen in normal play, not investigated further.
+- The hybrid cars' 3D models were judged from preview renders only.
+- Software GL (Xvfb, SwiftShader) is slow, so frame rate of the new night/ruins scenery on real GPUs is unmeasured.

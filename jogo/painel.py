@@ -21,6 +21,12 @@ ESTILOS = {
                   aro=(92, 104, 92), gdx=56, gr=22, R=54, W=8, raios=4, luzes=False, grades=False),
     "lobo": dict(dash=(22, 22, 26), trim=(218, 28, 30), face=(10, 10, 14), agulha=(255, 70, 50),
                  aro=(70, 70, 78), gdx=62, gr=25, R=52, W=10, raios=3, luzes=True, grades=False),
+    # 1.5.0 hybrids: Falcão (Gavião x Lobo) keeps the chrome-ish dials with a rev-light bar,
+    # Onça (Touro x Vespa) has the big wheel of the Touro with the close dials of the Vespa
+    "falcao": dict(dash=(18, 40, 44), trim=(235, 140, 30), face=(10, 16, 18), agulha=(255, 170, 50),
+                   aro=(78, 90, 92), gdx=64, gr=25, R=55, W=10, raios=3, luzes=True, grades=False),
+    "onca": dict(dash=(36, 30, 22), trim=(225, 160, 20), face=(16, 14, 10), agulha=(255, 210, 60),
+                 aro=(110, 92, 60), gdx=62, gr=24, R=58, W=11, raios=2, luzes=False, grades=True),
 }
 RAIOS = {2: (0, 180), 3: (0, 180, 270), 4: (0, 90, 180, 270)}     # degrees, 0 = right, counter-clockwise
 

@@ -1,14 +1,32 @@
 package io.github.andrebismara.bajachallenge;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
 /** Full-screen host for the game: a WebView that loads the bundled, offline page. */
 public class MainActivity extends Activity {
     private WebView web;
+
+    /** Settings that survive closing the game (volumes, stereo/mono, km/h or mph): the page calls
+     *  BajaConfig.ler() at start and BajaConfig.gravar(json) on every change, nothing to save by hand. */
+    private class Config {
+        @JavascriptInterface
+        public String ler() {
+            return getSharedPreferences("baja", MODE_PRIVATE).getString("config", "");
+        }
+
+        @JavascriptInterface
+        public void gravar(String json) {
+            SharedPreferences.Editor e = getSharedPreferences("baja", MODE_PRIVATE).edit();
+            e.putString("config", json);
+            e.apply();
+        }
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -16,6 +34,8 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.addJavascriptInterface(new Config(), "BajaConfig");
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         // the page reads its own bundled assets (models, textures, sounds) with XMLHttpRequest
         web.getSettings().setAllowFileAccess(true);

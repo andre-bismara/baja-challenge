@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/BajaChallenge-1.4.1-N64.z64. Needs gcc-mips-linux-gnu, ffmpeg and a libdragon checkout
+# Builds dist/BajaChallenge-1.5.0-N64.z64. Needs gcc-mips-linux-gnu, ffmpeg and a libdragon checkout
 # (only tools/n64tool.c and its open-source IPL3 are used): LIBDRAGON=/path/to/libdragon
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -18,6 +18,6 @@ $CC $F -Wl,-N -T n64.ld -o $B/baja.elf $B/boot.o $B/main.o $B/game.o $B/soft.o -
 mips-linux-gnu-objcopy -O binary $B/baja.elf $B/baja.bin
 mkdir -p ../../dist
 args=""; off=$((0x200000))
-for n in menu dunas mata canion; do args="$args -s $off $B/musica_$n.raw"; off=$((off + 0x180000)); done
-$B/n64tool -t "BAJA CHALLENGE" -l 8M -o ../../dist/BajaChallenge-1.4.1-N64.z64 $B/baja.elf $args
-bash ../../tools/zipar_rom.sh ../../dist/BajaChallenge-1.4.1-N64.z64
+for n in menu dunas mata canion cidade apocalipse; do args="$args -s $off $B/musica_$n.raw"; off=$((off + 0x180000)); done
+$B/n64tool -t "BAJA CHALLENGE" -l 12M -o ../../dist/BajaChallenge-1.5.0-N64.z64 $B/baja.elf $args
+bash ../../tools/zipar_rom.sh ../../dist/BajaChallenge-1.5.0-N64.z64

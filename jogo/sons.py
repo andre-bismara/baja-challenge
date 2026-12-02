@@ -17,7 +17,7 @@ import wave
 import numpy as np
 
 SR = 44100
-VERSAO = 6  # change to force the files to be regenerated
+VERSAO = 7  # change to force the files to be regenerated
 
 
 # ---------------------------------------------------------------- utilities
@@ -153,6 +153,17 @@ def _cambio(rng):
     return clique + 0.5 * np.sin(2 * np.pi * 240 * t) * np.exp(-t / 0.02)
 
 
+def _trovao(rng):
+    """Thunder (1.5.0): a sharp crack, then a long low rumble that rolls away (3.2 s)."""
+    n = int(3.2 * SR)
+    t = np.arange(n) / SR
+    estalo = _filtrar(rng.normal(size=n) * np.exp(-t / 0.05), _passa_faixa(_freqs(n), 900, 0.7))
+    grave = _filtrar(rng.normal(size=n), _passa_baixa(_freqs(n), 140, 3) * _passa_alta(_freqs(n), 25))
+    onda = 0.6 + 0.4 * np.sin(2 * np.pi * (1.3 * t + rng.uniform(0, 6)))
+    rumor = grave / (np.max(np.abs(grave)) or 1) * onda * np.minimum(1, t / 0.12) * np.exp(-t / 1.1)
+    return 0.7 * estalo / (np.max(np.abs(estalo)) or 1) + 1.1 * rumor
+
+
 def _bipe(freq, dur):
     n = int(dur * SR)
     t = np.arange(n) / SR
@@ -196,6 +207,7 @@ def gerar_todos(base, verbose=True):
     _salvar(os.path.join(pasta, "batida.wav"), _batida(rng))
     _salvar(os.path.join(pasta, "pouso.wav"), _pouso(rng))
     _salvar(os.path.join(pasta, "cambio.wav"), _cambio(rng))
+    _salvar(os.path.join(pasta, "trovao.wav"), _trovao(rng))
     _salvar(os.path.join(pasta, "bipe.wav"), _bipe(880, 0.2), 0.6)
     _salvar(os.path.join(pasta, "largada.wav"), _bipe(1320, 0.7), 0.6)
     with open(marcador, "w") as fh:

@@ -14,7 +14,7 @@ import numpy as np
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELOS = os.path.join(RAIZ, "jogo", "modelos")
-CARROS = ["gaviao", "touro", "vespa", "lobo"]
+CARROS = ["gaviao", "touro", "vespa", "lobo", "falcao", "onca"]
 
 
 class Pacote:

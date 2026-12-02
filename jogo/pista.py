@@ -5,6 +5,7 @@ import random
 
 import numpy as np
 from ursina import Entity, Mesh, Vec3, color, Cylinder, Cone, destroy, Texture
+from ursina.shaders import unlit_shader
 
 from .dados import ORDEM_PISTAS, PISTAS
 from . import props
@@ -317,6 +318,10 @@ class Pista:
                 s = r.uniform(0.8, 2.2)
                 Entity(parent=cen, model="sphere", position=(x, 0.2, z), scale=(s * 1.3, s, s * 1.3),
                        color=color.rgb32(50, 110, 45).tint(r.uniform(-0.1, 0.1)))
+        elif tipo == "cidade":
+            self._cenario_cidade(cen, r)
+        elif tipo == "apocalipse":
+            self._cenario_apocalipse(cen, r)
         else:  # canyon
             for x, z in self._posicoes(70, 6, 140):
                 h = r.uniform(12, 45)
@@ -331,6 +336,110 @@ class Pista:
                        color=color.rgb32(140, 70, 45).tint(r.uniform(-0.1, 0.05)))
         cen.combine()
         self.cenario = cen
+        self._fechar_luzes(getattr(self, "_lista_luzes", []))
+
+
+    # ------------------------------------------------------------ night city and ruins (1.5.0)
+    # Everything that glows (windows, neon, fires, lamp heads) is collected as quads in a list and drawn
+    # as ONE unlit mesh: thousands of Entities would take half a minute to build.
+    @staticmethod
+    def _luz(luzes, centro, tan, alto, cor):
+        """A glowing quad: centre (x,y,z), tangent half-extent (x,z), half height, colour."""
+        luzes.append((centro, tan, alto, cor))
+
+    def _fechar_luzes(self, luzes):
+        verts, tris, cores = [], [], []
+        for (cx, cy, cz), (tx, tz), hh, cor in luzes:
+            b = len(verts)
+            verts += [(cx - tx, cy - hh, cz - tz), (cx + tx, cy - hh, cz + tz),
+                      (cx + tx, cy + hh, cz + tz), (cx - tx, cy + hh, cz - tz)]
+            cores += [cor] * 4
+            tris += [b, b + 1, b + 2, b, b + 2, b + 3]
+        if not verts:
+            return
+        self.luzes = Entity(parent=self.raiz, model=Mesh(vertices=verts, triangles=tris, colors=cores),
+                            double_sided=True, shader=unlit_shader)
+
+    def _predio(self, cen, luzes, r, x, z, w, p, h, cor, ruina=False):
+        """One block: a box, a roof cap and a grid of window quads (lit ones go to `luzes`)."""
+        giro = r.uniform(-12, 12) if not ruina else r.uniform(0, 90)
+        hh = h if not ruina else h * r.uniform(0.35, 1.0)
+        Entity(parent=cen, model="cube", position=(x, hh / 2, z), scale=(w, hh, p), rotation_y=giro, color=cor)
+        Entity(parent=cen, model="cube", position=(x, hh + 0.6, z), scale=(w * 1.03, 1.2, p * 1.03), rotation_y=giro,
+               color=cor.tint(-0.25))
+        if ruina:                                               # broken top: leaning slabs
+            for _ in range(3):
+                Entity(parent=cen, model="cube", position=(x + r.uniform(-w / 3, w / 3), hh + r.uniform(0.4, 2.4),
+                                                           z + r.uniform(-p / 3, p / 3)),
+                       scale=(r.uniform(2, w / 2), r.uniform(1, 4), r.uniform(2, p / 2)),
+                       rotation=(r.uniform(-25, 25), r.uniform(0, 90), r.uniform(-25, 25)), color=cor.tint(-0.1))
+        c, s_ = math.cos(math.radians(giro)), math.sin(math.radians(giro))
+        for fx, fz, ancho in ((0, 1, w), (0, -1, w), (1, 0, p), (-1, 0, p)):
+            colunas = max(1, int(ancho // 3.2))
+            andares = max(1, int((hh - 3) // 3.4))
+            for a in range(andares):
+                for b in range(colunas):
+                    if r.random() < (0.45 if not ruina else 0.9):
+                        continue
+                    u = (b + 0.5) / colunas * ancho - ancho / 2
+                    lx = fx * (w / 2 + 0.08) if fx else u
+                    lz = fz * (p / 2 + 0.08) if fz else u
+                    # model (lx, lz) rotated by the building's yaw (Ursina rotation_y is clockwise seen from above)
+                    wx, wz = x + lx * c + lz * s_, z - lx * s_ + lz * c
+                    tan = (0.7 * (c if fz else s_), 0.7 * (-s_ if fz else c))
+                    q = r.random()
+                    cor_j = (color.rgb32(255, 214, 120) if q < 0.6 else
+                             color.rgb32(150, 205, 255) if q < 0.85 else color.rgb32(255, 120, 190))
+                    if ruina:
+                        cor_j = color.rgb32(255, 150, 60)
+                    self._luz(luzes, (wx, 2.2 + a * 3.4, wz), tan, 0.7, cor_j)
+
+    def _cenario_cidade(self, cen, r):
+        luzes = []
+        cores = [color.rgb32(46, 50, 66), color.rgb32(58, 52, 72), color.rgb32(40, 56, 70), color.rgb32(66, 60, 62)]
+        for x, z in self._posicoes(150, 5, 120):
+            w, p = r.uniform(14, 30), r.uniform(14, 30)
+            self._predio(cen, luzes, r, x, z, w, p, r.uniform(18, 70), r.choice(cores).tint(r.uniform(-0.08, 0.1)))
+        for x, z in self._posicoes(40, 60, 260):                # far towers: the skyline
+            w, p, h = r.uniform(24, 40), r.uniform(24, 40), r.uniform(90, 170)
+            self._predio(cen, luzes, r, x, z, w, p, h, r.choice(cores))
+        neon = [color.rgb32(255, 60, 160), color.rgb32(60, 220, 255), color.rgb32(255, 200, 60), color.rgb32(120, 255, 120)]
+        for i in range(0, self.n, 22):                          # neon signs along the road
+            lado = 1 if (i // 22) % 2 else -1
+            off = lado * (self.limite + 2.5)
+            x, z = self.p[i, 0] + self.dir[i, 0] * off, self.p[i, 1] + self.dir[i, 1] * off
+            tx, tz = self.t[i]
+            self._luz(luzes, (x, 6.5, z), (tx * 3.2, tz * 3.2), 1.3, r.choice(neon))
+            Entity(parent=cen, model="cube", position=(x, 3.2, z), scale=(0.4, 6.4, 0.4), color=color.rgb32(30, 30, 34))
+        self._lista_luzes = luzes
+
+    def _cenario_apocalipse(self, cen, r):
+        luzes = []
+        cores = [color.rgb32(92, 84, 80), color.rgb32(110, 96, 84), color.rgb32(78, 74, 76), color.rgb32(104, 80, 68)]
+        for x, z in self._posicoes(120, 5, 120):
+            w, p = r.uniform(12, 28), r.uniform(12, 28)
+            self._predio(cen, luzes, r, x, z, w, p, r.uniform(14, 60), r.choice(cores).tint(r.uniform(-0.1, 0.05)), True)
+        tronco = Cylinder(resolution=5, radius=0.3, height=1)
+        for x, z in self._posicoes(90, 2, 100):                 # dead trees
+            h = r.uniform(3, 8)
+            Entity(parent=cen, model=tronco, position=(x, 0, z), scale=(1, h, 1), color=color.rgb32(40, 32, 28))
+            for k in range(3):
+                Entity(parent=cen, model=tronco, position=(x, h * (0.5 + 0.15 * k), z),
+                       rotation=(r.uniform(35, 70), r.uniform(0, 360), 0), scale=(0.5, h * 0.4, 0.5), color=color.rgb32(44, 36, 30))
+        for x, z in self._posicoes(40, 2, 100):                 # wrecked cars
+            g = r.uniform(0, 360)
+            Entity(parent=cen, model="cube", position=(x, 0.6, z), rotation=(r.uniform(-8, 8), g, r.uniform(-12, 12)),
+                   scale=(1.8, 0.9, 4.2), color=color.rgb32(110, 54, 30).tint(r.uniform(-0.15, 0.05)))
+            Entity(parent=cen, model="cube", position=(x, 1.2, z), rotation_y=g, scale=(1.6, 0.6, 2.0), color=color.rgb32(60, 50, 46))
+        for x, z in self._posicoes(80, 1, 90):                  # rubble
+            s_ = r.uniform(1, 4)
+            Entity(parent=cen, model="sphere", position=(x, 0, z), scale=(s_ * 1.5, s_ * 0.7, s_),
+                   rotation_y=r.uniform(0, 360), color=color.rgb32(96, 84, 76).tint(r.uniform(-0.1, 0.05)))
+        for x, z in self._posicoes(14, 40, 230):                # distant fires
+            for ang in (0, 1):
+                self._luz(luzes, (x, 5, z), (3.5 * math.cos(ang * 1.57), 3.5 * math.sin(ang * 1.57)), 5, color.rgb32(255, 120, 30))
+        self._lista_luzes = luzes
+
 
     # ------------------------------------------------------------ solid objects
     def _construir_obstaculos(self):
@@ -342,6 +451,7 @@ class Pista:
         r = random.Random(100 + indice)
         cactos, rochas = props.nomes("cacto"), props.nomes("rocha")
         self.obstaculos = []
+        cabeca = []                                             # lamp heads (glowing quads)
         for u, lat, tipo in obstaculos(indice, [s[0] for s in self.dados["saltos"]]):
             i = int(u * self.n) % self.n
             d = lat * self.meia
@@ -355,7 +465,14 @@ class Pista:
             y = float(self.altura_lateral(self.y[i], d))
             giro = r.uniform(0, 360)
             if tipo == ARVORE:
-                if tipo_cen == "floresta":                      # maple
+                if tipo_cen in ("cidade", "apocalipse"):        # lamp post / dead trunk (cylinder + head)
+                    raio = 0.45
+                    alto = 5.5 if tipo_cen == "cidade" else r.uniform(2.5, 4.5)
+                    Entity(parent=grupo, model="cube", position=(x, alto / 2 + y, z), scale=(0.28, alto, 0.28),
+                           color=color.rgb32(34, 34, 38) if tipo_cen == "cidade" else color.rgb32(42, 34, 30))
+                    if tipo_cen == "cidade":
+                        cabeca.append(((x, y + alto + 0.1, z), (0.5, 0.0), 0.25, color.rgb32(255, 226, 150)))
+                elif tipo_cen == "floresta":                    # maple
                     esc = r.uniform(0.8, 1.15)
                     raio = 0.55
                     props.colocar(grupo, "arvore0", (x, y, z), esc, giro)
@@ -366,9 +483,16 @@ class Pista:
             else:
                 esc = r.uniform(0.5, 0.75)
                 raio = 0.55 + 1.0 * esc
-                props.colocar(grupo, r.choice(rochas), (x, y - 0.1, z), esc, giro)
+                if tipo_cen == "cidade":                        # concrete block
+                    Entity(parent=grupo, model="cube", position=(x, y + 0.45, z), rotation_y=giro,
+                           scale=(1.5 * esc + 0.5, 0.9, 1.5 * esc + 0.5), color=color.rgb32(120, 120, 128))
+                else:
+                    props.colocar(grupo, r.choice(rochas), (x, y - 0.1, z), esc, giro)
             self.obstaculos.append((x, z, raio, i, d))
         grupo.combine()
+        if cabeca:
+            self._lista_luzes = cabeca
+            self._fechar_luzes(cabeca)
 
     def destruir(self):
         destroy(self.raiz)

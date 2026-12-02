@@ -38,7 +38,7 @@ def malhas(hd=False):
         meshes.append(f"{{{len(vi)},{np.abs(vi[:, 0]).max()},{np.abs(vi[:, 2]).max()},{lista(first)},{lista(side)},V{k},F{k}}}")
         maxv, maxf = max(maxv, len(vi)), max(maxf, len(fs))
     h.append(f"#define MESH_MAX_V {maxv}\n#define MESH_MAX_F {maxf}")
-    h.append("static const Mesh MESHES[4] = {" + ",".join(meshes) + "};")
+    h.append("static const Mesh MESHES[6] = {" + ",".join(meshes) + "};")
     return "\n".join(h) + "\n"
 
 
@@ -55,20 +55,21 @@ for i, p in enumerate(PISTAS):
     # x and z are stored divided by 4; scale: 90 units per metre
     xyz.append("{" + ",".join(lista([round((x - cx) * 90 / 4), round(h * 90), round((z - cz) * 90 / 4)]) for x, h, z in pts) + "}")
     mini.append("{" + ",".join(lista([round((x - cx) * esc), round((cz - z) * esc)]) for x, h, z in pts) + "}")
-obs = [obstaculos(i) for i in range(3)]
+obs = [obstaculos(i) for i in range(len(PISTAS))]
 o.append("typedef struct { unsigned short pos; signed short lat; unsigned char kind; } Obst;")
 for i, l in enumerate(obs):         # pos: 1/65536 of a lap; lat: 1/256 of the road half-width
     o.append(f"static const Obst OBST{i}[] = {{" + ",".join(lista((int(u * 65536), round(x * 256), k)) for u, x, k in l) + "};")
-o.append("static const Obst *const OBSTS[3] = {OBST0, OBST1, OBST2};")
-o.append("static const int NOBST[3] = {" + ",".join(str(len(l)) for l in obs) + "};")
-o.append("static const short TRACK_XYZ[3][256][3] = {" + ",\n".join(xyz) + "};")
+o.append("static const Obst *const OBSTS[%d] = {%s};" % (len(PISTAS), ", ".join(f"OBST{i}" for i in range(len(PISTAS)))))
+o.append("static const int NOBST[%d]" % len(PISTAS) + " = {" + ",".join(str(len(l)) for l in obs) + "};")
+o.append("static const short TRACK_XYZ[%d][256][3]" % len(PISTAS) + " = {" + ",\n".join(xyz) + "};")
 import texturas as TX   # consoles/comum/texturas.py: road colours sampled from jogo/texturas
-o.append("static const unsigned char ROADTEX[3][16][3][3] = {" + ",".join("{" + ",".join(lista([lista(c) for c in r]) for r in TX.grade(t)) + "}" for t in range(3)) + "};")
-o.append("static const signed char MINI[3][256][2] = {" + ",\n".join(mini) + "};")
+o.append("static const unsigned char ROADTEX[%d][16][3][3]" % len(PISTAS) + " = {" + ",".join("{" + ",".join(lista([lista(c) for c in r]) for r in TX.grade(t)) + "}" for t in range(len(PISTAS))) + "};")
+o.append("static const signed char MINI[%d][256][2]" % len(PISTAS) + " = {" + ",\n".join(mini) + "};")
 o.append("typedef struct { const char *name, *desc; short top, acc, steer, slide, ngears, gears[6]; "
          "unsigned char r, g, b; short tone; } CarDef;")
-desc = ["CUPE CLASSICO - EQUILIBRADO", "FASTBACK - MAIS VELOZ", "COMPACTO - MAIS AGIL", "SEDA DE RALI - TURBO"]
-o.append("static const CarDef CARS[4] = {")
+desc = ["CUPE CLASSICO - EQUILIBRADO", "FASTBACK - MAIS VELOZ", "COMPACTO - MAIS AGIL", "SEDA DE RALI - TURBO",
+        "HIBRIDO - RAPIDO E FIRME", "HIBRIDO - FORCA E AGILIDADE"]
+o.append("static const CarDef CARS[6] = {")
 base = len(o)
 for c, d in zip(CARROS, desc):
     top = c["vel_max"] * 2
@@ -121,10 +122,10 @@ palavras = np.frombuffer(bytes(dados), "<u4")
 
 # ---- length of each CD track in game frames (30 per second)
 quadros = []
-for n in ("menu", "dunas", "mata", "canion"):
+for n in ("menu", "dunas", "mata", "canion", "cidade", "apocalipse"):
     seg = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                          str(RAIZ / "jogo" / "audio_arquivos" / f"musica_{n}.ogg")]))
     quadros.append(int(seg * 30) + 15)
 (AQUI / "src" / "faixas.h").write_text(
-    "/* gerado por gen_dados.py */\nstatic const int TRACK_FRAMES[4] = {" + ",".join(map(str, quadros)) + "};\n")
+    "/* gerado por gen_dados.py */\nstatic const int TRACK_FRAMES[6] = {" + ",".join(map(str, quadros)) + "};\n")
 (AQUI / "src" / "dados.h").write_text("\n".join(o) + "\n")

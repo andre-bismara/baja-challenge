@@ -165,7 +165,7 @@ void snd_drum(int k)
 void snd_hit(void) { drum(0x1c, 0x3000, 7); }
 
 /* ------------------------------------------------------------------ music
-   The four songs are CD-XA ADPCM streams in MUSICA.XA (file 1, channels 0..3, interleaved in 8 slots,
+   The six songs are CD-XA ADPCM streams in MUSICA.XA (file 1, channels 0..5, interleaved in 8 slots,
    single speed), made by gen_xa.py. They all start at the first sector of the file. */
 static int musicWanted = -1, musicLoaded = -1, musicFrames;
 static CdlLOC xaPos;

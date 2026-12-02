@@ -1,9 +1,9 @@
-"""Cores da superficie da pista tiradas das texturas em jogo/texturas/ (dunas, mata, canion).
-Usado pelos gen_assets/gen_dados dos consoles. Ordem das pistas: 0 dunas, 1 mata, 2 canion."""
+"""Cores da superficie da pista tiradas das texturas em jogo/texturas/ (dunas, mata, canion, cidade, apocalipse).
+Usado pelos gen_assets/gen_dados dos consoles. Ordem das pistas: 0 dunas, 1 mata, 2 canion, 3 cidade, 4 apocalipse."""
 import pathlib
 import numpy as np
 from PIL import Image
-NOMES = ("dunas", "mata", "canion")
+NOMES = ("dunas", "mata", "canion", "cidade", "apocalipse")
 DIR = pathlib.Path(__file__).resolve().parents[2] / "jogo" / "texturas"
 
 def _img(i):

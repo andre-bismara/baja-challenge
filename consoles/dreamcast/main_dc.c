@@ -10,7 +10,7 @@
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
 
-static const char *TRACK_FILE[4] = { "/cd/musica_menu.raw", "/cd/musica_dunas.raw", "/cd/musica_mata.raw", "/cd/musica_canion.raw" };
+static const char *TRACK_FILE[6] = { "/cd/musica_menu.raw", "/cd/musica_dunas.raw", "/cd/musica_mata.raw", "/cd/musica_canion.raw", "/cd/musica_cidade.raw", "/cd/musica_apocalipse.raw" };
 static int16_t *music;                    /* current track, 22050 Hz mono */
 static uint32_t music_len, music_pos;     /* samples */
 static int trk = -2, trk_want = -1, music_vol = 8;

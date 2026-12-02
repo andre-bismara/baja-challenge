@@ -36,6 +36,8 @@ uniform vec3 sol;
 uniform vec4 neblina_cor;
 uniform float neblina_inicio;
 uniform float neblina_fim;
+uniform float brilho;
+uniform float relampago;
 in vec2 uvs;
 in vec4 vertex_color;
 in vec3 vertex_world_position;
@@ -49,13 +51,15 @@ void main() {
     float ceu = 0.5 + 0.5 * n.y;
     float luz = 0.42 + 0.45 * difusa + 0.18 * ceu;
     cor = texture(p3d_Texture0, uvs) * p3d_ColorScale * vertex_color;
-    cor.rgb *= luz;
+    cor.rgb *= luz * brilho;
     float t = clamp((length(v) - neblina_inicio) / (neblina_fim - neblina_inicio), 0.0, 1.0);
     cor.rgb = mix(cor.rgb, neblina_cor.rgb, t * neblina_cor.a);
+    cor.rgb = mix(cor.rgb, vec3(0.80, 0.84, 1.0), relampago * 0.6);
 }
 """, default_input={
     "texture_scale": Vec2(1, 1),
     "texture_offset": Vec2(0, 0),
+    "brilho": 1.0,
     "sol": Vec3(0.45, 0.8, -0.35),
     "neblina_cor": color.rgba32(200, 200, 210, 0),
     "neblina_inicio": 150.0,
@@ -72,7 +76,10 @@ def _pos_camera():
 iluminado.continuous_input["camera_world_position"] = _pos_camera
 
 
-def definir_neblina(cor, inicio=150.0, fim=900.0):
+def definir_neblina(cor, inicio=150.0, fim=900.0, brilho=1.0):
+    """Fog colour/range and the overall light level (1.5.0: night tracks use brilho < 1)."""
+    for sh in (iluminado, iluminado_suave):
+        sh.default_input["brilho"] = brilho
     for sh in (iluminado, iluminado_suave, ceu_neblina):
         sh.default_input["neblina_cor"] = cor
         sh.default_input["neblina_inicio"] = inicio
@@ -112,6 +119,8 @@ uniform vec3 sol;
 uniform vec4 neblina_cor;
 uniform float neblina_inicio;
 uniform float neblina_fim;
+uniform float brilho;
+uniform float relampago;
 in vec2 uvs;
 in vec4 vertex_color;
 in vec3 vertex_world_position;
@@ -128,17 +137,19 @@ void main() {
     float ceu = 0.5 + 0.5 * n.y;
     float luz = 0.40 + 0.50 * difusa + 0.20 * ceu;
     cor = texture(p3d_Texture0, uvs) * p3d_ColorScale * vertex_color;
-    cor.rgb *= luz;
+    cor.rgb *= luz * brilho;
     // glossy highlight and a faint sky reflection at grazing angles
     float espec = pow(max(dot(n, normalize(l + vd)), 0.0), 40.0);
     float borda = pow(1.0 - max(dot(n, vd), 0.0), 3.0);
     cor.rgb += vec3(0.55, 0.55, 0.5) * espec * 0.5 + vec3(0.55, 0.68, 0.85) * borda * 0.22;
     float t = clamp((length(v) - neblina_inicio) / (neblina_fim - neblina_inicio), 0.0, 1.0);
     cor.rgb = mix(cor.rgb, neblina_cor.rgb, t * neblina_cor.a);
+    cor.rgb = mix(cor.rgb, vec3(0.80, 0.84, 1.0), relampago * 0.6);
 }
 """, default_input={
     "texture_scale": Vec2(1, 1),
     "texture_offset": Vec2(0, 0),
+    "brilho": 1.0,
     "sol": Vec3(0.45, 0.8, -0.35),
     "neblina_cor": color.rgba32(200, 200, 210, 0),
     "neblina_inicio": 150.0,
@@ -173,6 +184,7 @@ void main() {
 uniform sampler2D p3d_Texture0;
 uniform vec4 p3d_ColorScale;
 uniform vec4 neblina_cor;
+uniform float relampago;
 in vec2 uvs;
 in vec4 vertex_color;
 in vec3 direcao;
@@ -182,6 +194,7 @@ void main() {
     cor = texture(p3d_Texture0, uvs) * p3d_ColorScale * vertex_color;
     float y = normalize(direcao).y;
     cor.rgb = mix(cor.rgb, neblina_cor.rgb, (1.0 - smoothstep(-0.02, 0.10, y)) * neblina_cor.a);
+    cor.rgb = mix(cor.rgb, vec3(0.80, 0.84, 1.0), relampago * 0.6);
 }
 """, default_input={
     "texture_scale": Vec2(1, 1),
