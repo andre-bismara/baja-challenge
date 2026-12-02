@@ -28,25 +28,25 @@ Off-road 3D racing game written in **Python** with the
 
 ![Car and track selection menu](docs/menu.png)
 
-## Downloads (version 1.2.2, all systems)
+## Downloads (version 1.2.3, all systems)
 
 
 | System | File |
 |---|---|
-| Windows 64-bit (installer) | [BajaChallenge-1.2.2-Setup.exe](dist/BajaChallenge-1.2.2-Setup.exe) |
-| Windows 64-bit (MSI) | [BajaChallenge-1.2.2-x64.msi](dist/BajaChallenge-1.2.2-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.2.2-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.2.2-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.2.2-macOS-Intel.dmg](dist/BajaChallenge-1.2.2-macOS-Intel.dmg) |
-| Android 7.0 or later | [BajaChallenge-1.2.2-Android.apk](dist/BajaChallenge-1.2.2-Android.apk) |
-| PlayStation (emulator) | [BajaChallenge-1.2.2-PS1.chd](dist/BajaChallenge-1.2.2-PS1.chd) |
-| Mega Drive (emulator) | [BajaChallenge-1.2.2-MegaDrive.md](dist/BajaChallenge-1.2.2-MegaDrive.md) |
-| Super Nintendo (emulator) | [BajaChallenge-1.2.2-SNES.sfc](dist/BajaChallenge-1.2.2-SNES.sfc) |
-| Neo Geo (.neo) | [BajaChallenge-1.2.2-NeoGeo.neo](dist/BajaChallenge-1.2.2-NeoGeo.neo) |
-| Neo Geo (MAME) | [BajaChallenge-1.2.2-NeoGeo-MAME.zip](dist/BajaChallenge-1.2.2-NeoGeo-MAME.zip) |
-| Nintendo 64 (emulator) | [BajaChallenge-1.2.2-N64.z64](dist/BajaChallenge-1.2.2-N64.z64) |
-| Dreamcast (emulator) | [BajaChallenge-1.2.2-Dreamcast.chd](dist/BajaChallenge-1.2.2-Dreamcast.chd) |
-| Game Boy | [BajaChallenge-1.2.2-GameBoy.gb](dist/BajaChallenge-1.2.2-GameBoy.gb) |
-| Game Gear | [BajaChallenge-1.2.2-GameGear.gg](dist/BajaChallenge-1.2.2-GameGear.gg) |
+| Windows 64-bit (installer) | [BajaChallenge-1.2.3-Setup.exe](dist/BajaChallenge-1.2.3-Setup.exe) |
+| Windows 64-bit (MSI) | [BajaChallenge-1.2.3-x64.msi](dist/BajaChallenge-1.2.3-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.2.3-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.2.3-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.2.3-macOS-Intel.dmg](dist/BajaChallenge-1.2.3-macOS-Intel.dmg) |
+| Android 7.0 or later | [BajaChallenge-1.2.3-Android.apk](dist/BajaChallenge-1.2.3-Android.apk) |
+| PlayStation (emulator) | [BajaChallenge-1.2.3-PS1.chd](dist/BajaChallenge-1.2.3-PS1.chd) |
+| Mega Drive (emulator) | [BajaChallenge-1.2.3-MegaDrive.zip](dist/BajaChallenge-1.2.3-MegaDrive.zip) |
+| Super Nintendo (emulator) | [BajaChallenge-1.2.3-SNES.zip](dist/BajaChallenge-1.2.3-SNES.zip) |
+| Neo Geo (.neo, zipped) | [BajaChallenge-1.2.3-NeoGeo.zip](dist/BajaChallenge-1.2.3-NeoGeo.zip) |
+| Neo Geo (MAME) | [BajaChallenge-1.2.3-NeoGeo-MAME.zip](dist/BajaChallenge-1.2.3-NeoGeo-MAME.zip) |
+| Nintendo 64 (emulator) | [BajaChallenge-1.2.3-N64.zip](dist/BajaChallenge-1.2.3-N64.zip) |
+| Dreamcast (emulator) | [BajaChallenge-1.2.3-Dreamcast.chd](dist/BajaChallenge-1.2.3-Dreamcast.chd) |
+| Game Boy | [BajaChallenge-1.2.3-GameBoy.zip](dist/BajaChallenge-1.2.3-GameBoy.zip) |
+| Game Gear | [BajaChallenge-1.2.3-GameGear.zip](dist/BajaChallenge-1.2.3-GameGear.zip) |
 
 To download, open the file on GitHub and click **Download raw file**.
 Instructions (in Portuguese): [PC and Mac](dist/LEIAME-PC-Mac.txt) ·
@@ -55,7 +55,12 @@ signed. The console and Android versions are adaptations; their code is in
 [`consoles/`](consoles) and [`android/`](android), and the packaging scripts are
 in [`packaging/`](packaging). The in-game text is in Portuguese.
 
-## What is new in 1.2.2
+## What is new in 1.2.3
+
+- **ROMs now come zipped** for Mega Drive, SNES, Game Boy, Game Gear, Neo Geo (the `.neo`) and Nintendo 64 (`BajaChallenge-<ver>-<System>.zip`, only the ROM inside): their emulators open `.zip` directly. PC, Android, PlayStation and Dreamcast files are unchanged. Rule for future versions: those six systems always ship as `.zip` (`tools/zipar_rom.sh` does it at the end of each `build.sh`).
+- All systems share version 1.2.3 and every binary in [`dist/`](dist/) was rebuilt.
+
+## What was new in 1.2.2
 
 - **Realistic track surfaces:** the driving surface of each track now uses the texture of a 3D scan: Dunas do Sertão = barren soil, Trilha da Mata = asphalt, Cânion Vermelho = desert landscape (`jogo/texturas/`, taken from the three `.glb` files). Only the part the car drives on changed (not the ground or scenery).
 - PC/Mac: real tiled texture on the road mesh. PS1/Android/N64/Dreamcast: three road strips per segment coloured from the texture. Mega Drive, SNES, Neo Geo, Game Gear: road palette colours sampled from the texture (Game Boy keeps its 4 grey shades).
@@ -118,7 +123,7 @@ pseudo-3D with chip sound on Game Boy and Game Gear.
   original BIOS or on real hardware. No BIOS is included. The original BIOS needs
   an SNK check routine in the cartridge, which is not distributed here: copy it
   from your own BIOS with
-  `python3 consoles/neogeo/copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.2.2-NeoGeo.neo`.
+  `python3 consoles/neogeo/copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.2.3-NeoGeo.neo`.
   For MAME, extract the ZIP and, with your `neogeo.zip` in `roms`, run
   `mame neogeo bajachal -rompath "roms;extracted_folder" -hashpath extracted_folder/hash`.
 - **PlayStation:** this version builds and its logic was tested on a computer,
@@ -303,31 +308,36 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 
 ![Menu de escolha de carro e pista](docs/menu.png)
 
-## Downloads (versão 1.2.2, todos os sistemas)
+## Downloads (versão 1.2.3, todos os sistemas)
 
 
 | Sistema | Arquivo |
 |---|---|
-| Windows 64 bits (instalador) | [BajaChallenge-1.2.2-Setup.exe](dist/BajaChallenge-1.2.2-Setup.exe) |
-| Windows 64 bits (MSI) | [BajaChallenge-1.2.2-x64.msi](dist/BajaChallenge-1.2.2-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.2.2-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.2.2-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.2.2-macOS-Intel.dmg](dist/BajaChallenge-1.2.2-macOS-Intel.dmg) |
-| Android 7.0 ou superior | [BajaChallenge-1.2.2-Android.apk](dist/BajaChallenge-1.2.2-Android.apk) |
-| PlayStation (emulador) | [BajaChallenge-1.2.2-PS1.chd](dist/BajaChallenge-1.2.2-PS1.chd) |
-| Mega Drive (emulador) | [BajaChallenge-1.2.2-MegaDrive.md](dist/BajaChallenge-1.2.2-MegaDrive.md) |
-| Super Nintendo (emulador) | [BajaChallenge-1.2.2-SNES.sfc](dist/BajaChallenge-1.2.2-SNES.sfc) |
-| Neo Geo (.neo) | [BajaChallenge-1.2.2-NeoGeo.neo](dist/BajaChallenge-1.2.2-NeoGeo.neo) |
-| Neo Geo (MAME) | [BajaChallenge-1.2.2-NeoGeo-MAME.zip](dist/BajaChallenge-1.2.2-NeoGeo-MAME.zip) |
-| Nintendo 64 (emulador) | [BajaChallenge-1.2.2-N64.z64](dist/BajaChallenge-1.2.2-N64.z64) |
-| Dreamcast (emulador) | [BajaChallenge-1.2.2-Dreamcast.chd](dist/BajaChallenge-1.2.2-Dreamcast.chd) |
-| Game Boy | [BajaChallenge-1.2.2-GameBoy.gb](dist/BajaChallenge-1.2.2-GameBoy.gb) |
-| Game Gear | [BajaChallenge-1.2.2-GameGear.gg](dist/BajaChallenge-1.2.2-GameGear.gg) |
+| Windows 64 bits (instalador) | [BajaChallenge-1.2.3-Setup.exe](dist/BajaChallenge-1.2.3-Setup.exe) |
+| Windows 64 bits (MSI) | [BajaChallenge-1.2.3-x64.msi](dist/BajaChallenge-1.2.3-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.2.3-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.2.3-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.2.3-macOS-Intel.dmg](dist/BajaChallenge-1.2.3-macOS-Intel.dmg) |
+| Android 7.0 ou superior | [BajaChallenge-1.2.3-Android.apk](dist/BajaChallenge-1.2.3-Android.apk) |
+| PlayStation (emulador) | [BajaChallenge-1.2.3-PS1.chd](dist/BajaChallenge-1.2.3-PS1.chd) |
+| Mega Drive (emulador) | [BajaChallenge-1.2.3-MegaDrive.zip](dist/BajaChallenge-1.2.3-MegaDrive.zip) |
+| Super Nintendo (emulador) | [BajaChallenge-1.2.3-SNES.zip](dist/BajaChallenge-1.2.3-SNES.zip) |
+| Neo Geo (.neo, zipped) | [BajaChallenge-1.2.3-NeoGeo.zip](dist/BajaChallenge-1.2.3-NeoGeo.zip) |
+| Neo Geo (MAME) | [BajaChallenge-1.2.3-NeoGeo-MAME.zip](dist/BajaChallenge-1.2.3-NeoGeo-MAME.zip) |
+| Nintendo 64 (emulador) | [BajaChallenge-1.2.3-N64.zip](dist/BajaChallenge-1.2.3-N64.zip) |
+| Dreamcast (emulador) | [BajaChallenge-1.2.3-Dreamcast.chd](dist/BajaChallenge-1.2.3-Dreamcast.chd) |
+| Game Boy | [BajaChallenge-1.2.3-GameBoy.zip](dist/BajaChallenge-1.2.3-GameBoy.zip) |
+| Game Gear | [BajaChallenge-1.2.3-GameGear.zip](dist/BajaChallenge-1.2.3-GameGear.zip) |
 
 Para baixar, abra o arquivo no GitHub e clique em **Download raw file**.
 Instruções: [PC e Mac](dist/LEIAME-PC-Mac.txt) · [consoles](dist/LEIAME-Consoles.txt).
 Os instaladores de PC e Mac não têm assinatura digital. As versões de console
 e Android são adaptações; o código está em [`consoles/`](consoles) e [`android/`](android), e o empacotamento em
 [`packaging/`](packaging).
+
+## Novidades da versão 1.2.3
+
+- **As ROMs agora vêm zipadas** para Mega Drive, SNES, Game Boy, Game Gear, Neo Geo (o `.neo`) e Nintendo 64 (`BajaChallenge-<versão>-<Sistema>.zip`, só a ROM dentro): os emuladores deles abrem `.zip` direto. PC, Android, PlayStation e Dreamcast não mudam. Regra para as próximas versões: esses seis sistemas sempre saem em `.zip` (o `tools/zipar_rom.sh` faz isso no fim de cada `build.sh`).
+- Todos os sistemas passam a usar a versão 1.2.3 e todos os binários de [`dist/`](dist/) foram recompilados.
 
 ## Novidades da versão 1.2.2
 
@@ -392,7 +402,7 @@ Game Boy e Game Gear em pseudo-3D simplificado, com som do próprio chip.
   testado em BIOS original nem em aparelho real. A BIOS não acompanha o jogo.
   A BIOS original exige no cartucho uma rotina de verificação da SNK, que não é
   distribuída aqui: copie-a da sua BIOS com
-  `python3 consoles/neogeo/copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.2.2-NeoGeo.neo`.
+  `python3 consoles/neogeo/copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.2.3-NeoGeo.neo`.
   No MAME, extraia o ZIP e rode, com a sua `neogeo.zip` na pasta `roms`:
   `mame neogeo bajachal -rompath "roms;pasta_extraida" -hashpath pasta_extraida/hash`.
 - **PlayStation:** esta versão compila e a lógica foi testada no computador, mas
