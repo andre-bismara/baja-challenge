@@ -17,6 +17,10 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        // the page reads its own bundled assets (models, textures, sounds) with XMLHttpRequest
+        web.getSettings().setAllowFileAccess(true);
+        web.getSettings().setAllowFileAccessFromFileURLs(true);
+        web.getSettings().setAllowUniversalAccessFromFileURLs(true);
         web.setBackgroundColor(0xFF000000);
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");

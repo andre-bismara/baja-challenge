@@ -28,25 +28,25 @@ Off-road 3D racing game written in **Python** with the
 
 ![Car and track selection menu](docs/menu.png)
 
-## Downloads (version 1.3.0, all systems)
+## Downloads (version 1.4.0, all systems)
 
 
 | System | File |
 |---|---|
-| Windows 64-bit (installer) | [BajaChallenge-1.3.0-Setup.exe](dist/BajaChallenge-1.3.0-Setup.exe) |
-| Windows 64-bit (MSI) | [BajaChallenge-1.3.0-x64.msi](dist/BajaChallenge-1.3.0-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.3.0-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.3.0-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.3.0-macOS-Intel.dmg](dist/BajaChallenge-1.3.0-macOS-Intel.dmg) |
-| Android 7.0 or later | [BajaChallenge-1.3.0-Android.apk](dist/BajaChallenge-1.3.0-Android.apk) |
-| PlayStation (emulator) | [BajaChallenge-1.3.0-PS1.chd](dist/BajaChallenge-1.3.0-PS1.chd) |
-| Mega Drive (emulator) | [BajaChallenge-1.3.0-MegaDrive.zip](dist/BajaChallenge-1.3.0-MegaDrive.zip) |
-| Super Nintendo (emulator) | [BajaChallenge-1.3.0-SNES.zip](dist/BajaChallenge-1.3.0-SNES.zip) |
-| Neo Geo (.neo, zipped) | [BajaChallenge-1.3.0-NeoGeo.zip](dist/BajaChallenge-1.3.0-NeoGeo.zip) |
-| Neo Geo (MAME) | [BajaChallenge-1.3.0-NeoGeo-MAME.zip](dist/BajaChallenge-1.3.0-NeoGeo-MAME.zip) |
-| Nintendo 64 (emulator) | [BajaChallenge-1.3.0-N64.zip](dist/BajaChallenge-1.3.0-N64.zip) |
-| Dreamcast (emulator) | [BajaChallenge-1.3.0-Dreamcast.chd](dist/BajaChallenge-1.3.0-Dreamcast.chd) |
-| Game Boy | [BajaChallenge-1.3.0-GameBoy.zip](dist/BajaChallenge-1.3.0-GameBoy.zip) |
-| Game Gear | [BajaChallenge-1.3.0-GameGear.zip](dist/BajaChallenge-1.3.0-GameGear.zip) |
+| Windows 64-bit (installer) | [BajaChallenge-1.4.0-Setup.exe](dist/BajaChallenge-1.4.0-Setup.exe) |
+| Windows 64-bit (MSI) | [BajaChallenge-1.4.0-x64.msi](dist/BajaChallenge-1.4.0-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.4.0-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.4.0-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.4.0-macOS-Intel.dmg](dist/BajaChallenge-1.4.0-macOS-Intel.dmg) |
+| Android 7.0 or later | [BajaChallenge-1.4.0-Android.apk](dist/BajaChallenge-1.4.0-Android.apk) |
+| PlayStation (emulator) | [BajaChallenge-1.4.0-PS1.chd](dist/BajaChallenge-1.4.0-PS1.chd) |
+| Mega Drive (emulator) | [BajaChallenge-1.4.0-MegaDrive.zip](dist/BajaChallenge-1.4.0-MegaDrive.zip) |
+| Super Nintendo (emulator) | [BajaChallenge-1.4.0-SNES.zip](dist/BajaChallenge-1.4.0-SNES.zip) |
+| Neo Geo (.neo, zipped) | [BajaChallenge-1.4.0-NeoGeo.zip](dist/BajaChallenge-1.4.0-NeoGeo.zip) |
+| Neo Geo (MAME) | [BajaChallenge-1.4.0-NeoGeo-MAME.zip](dist/BajaChallenge-1.4.0-NeoGeo-MAME.zip) |
+| Nintendo 64 (emulator) | [BajaChallenge-1.4.0-N64.zip](dist/BajaChallenge-1.4.0-N64.zip) |
+| Dreamcast (emulator) | [BajaChallenge-1.4.0-Dreamcast.chd](dist/BajaChallenge-1.4.0-Dreamcast.chd) |
+| Game Boy | [BajaChallenge-1.4.0-GameBoy.zip](dist/BajaChallenge-1.4.0-GameBoy.zip) |
+| Game Gear | [BajaChallenge-1.4.0-GameGear.zip](dist/BajaChallenge-1.4.0-GameGear.zip) |
 
 To download, open the file on GitHub and click **Download raw file**.
 Instructions (in Portuguese): [PC and Mac](dist/LEIAME-PC-Mac.txt) ·
@@ -55,7 +55,14 @@ signed. The console and Android versions are adaptations; their code is in
 [`consoles/`](consoles) and [`android/`](android), and the packaging scripts are
 in [`packaging/`](packaging). The in-game text is in Portuguese.
 
-## What is new in 1.3.0 (major bump: +0.1)
+## What is new in 1.4.0 (major bump: +0.1)
+
+- **Android now runs the PC game.** The Android app is the PC game ported to WebGL2/JavaScript (`android/web/*.js`), no longer the console core: same physics, AI and three tracks (generated from the same control points, with the real track textures), the four real 3D car models (45,000 triangles each, smoothed normals, glossy paint, spinning and steering wheels), trees, cacti and rocks you can crash into, the photographic skies, fog, shadows, the per-car cockpits, 4 camera views, the pause menu (stereo/mono, volumes, km/h or mph), the PC engine sound with the generated tyre/wind/turbo/crash effects, and the PC music. Touch buttons (and keyboard/gamepad) drive it and the menus can be tapped. It needs a WebView with WebGL2 (any Android 7.0+ phone with a current WebView). The APK is about 16 MB. Tested here in headless Chrome (software GL); not tested on a real phone, so frame rate on low-end devices is unverified.
+- **Aspect ratio:** the picture is always 16:9; on a 4:3 device it is letterboxed (black bars), never stretched.
+- **Less shimmer on PS1, Nintendo 64 and Dreamcast.** In the shared core the alternating stripe colours and the sampled road texture blend with their average as they get far away, so thin distant stripes stop flickering (no cost). **Dreamcast** also gets a temporal anti-aliasing pass in the frame-copy loop: each frame is averaged with the previous one only where every colour channel differs by little (the shimmer; limit 10), so motion is not ghosted. `-DNOTAA` turns it off, `-DTAA_LIMIAR=n` changes the threshold.
+- Version policy: a big feature set bumps the minor (1.3.0 -> 1.4.0), always for every system at once.
+
+## What was new in 1.3.0
 
 - **Background scenery turned the wrong way (fixed).** On PlayStation, Android, Nintendo 64 and Dreamcast the sun and distant mountains used a mirrored heading, so they slid the same way as the car. Now they behave like the real horizon: car turns left, the background slides smoothly to the right, and vice versa (finer heading search, scroll rate equal to the 3D view).
 - **Android is now a "HD" build (`-DHD`):** 16:9 view (427x240 logical, 1281x720 output), vertices on a 3x finer grid (sharper edges), denser car meshes (4x more cross-sections, rounder body, 24-sided wheels: ~940 faces per car), 52 road segments in view (was 36), each segment drawn as two with the real curve, and 5 road strips with blended texture colours. Source stays shared with PS1/N64/Dreamcast (`consoles/ps1/src/game.c`); PS1/N64/DC are unchanged in resolution (4:3, 320x240).
@@ -135,7 +142,7 @@ pseudo-3D with chip sound on Game Boy and Game Gear.
   original BIOS or on real hardware. No BIOS is included. The original BIOS needs
   an SNK check routine in the cartridge, which is not distributed here: copy it
   from your own BIOS with
-  `python3 consoles/neogeo/copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.3.0-NeoGeo.neo`.
+  `python3 consoles/neogeo/copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.4.0-NeoGeo.neo`.
   For MAME, extract the ZIP and, with your `neogeo.zip` in `roms`, run
   `mame neogeo bajachal -rompath "roms;extracted_folder" -hashpath extracted_folder/hash`.
 - **PlayStation:** this version builds and its logic was tested on a computer,
@@ -320,25 +327,25 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 
 ![Menu de escolha de carro e pista](docs/menu.png)
 
-## Downloads (versão 1.3.0, todos os sistemas)
+## Downloads (versão 1.4.0, todos os sistemas)
 
 
 | Sistema | Arquivo |
 |---|---|
-| Windows 64 bits (instalador) | [BajaChallenge-1.3.0-Setup.exe](dist/BajaChallenge-1.3.0-Setup.exe) |
-| Windows 64 bits (MSI) | [BajaChallenge-1.3.0-x64.msi](dist/BajaChallenge-1.3.0-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.3.0-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.3.0-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.3.0-macOS-Intel.dmg](dist/BajaChallenge-1.3.0-macOS-Intel.dmg) |
-| Android 7.0 ou superior | [BajaChallenge-1.3.0-Android.apk](dist/BajaChallenge-1.3.0-Android.apk) |
-| PlayStation (emulador) | [BajaChallenge-1.3.0-PS1.chd](dist/BajaChallenge-1.3.0-PS1.chd) |
-| Mega Drive (emulador) | [BajaChallenge-1.3.0-MegaDrive.zip](dist/BajaChallenge-1.3.0-MegaDrive.zip) |
-| Super Nintendo (emulador) | [BajaChallenge-1.3.0-SNES.zip](dist/BajaChallenge-1.3.0-SNES.zip) |
-| Neo Geo (.neo, zipped) | [BajaChallenge-1.3.0-NeoGeo.zip](dist/BajaChallenge-1.3.0-NeoGeo.zip) |
-| Neo Geo (MAME) | [BajaChallenge-1.3.0-NeoGeo-MAME.zip](dist/BajaChallenge-1.3.0-NeoGeo-MAME.zip) |
-| Nintendo 64 (emulador) | [BajaChallenge-1.3.0-N64.zip](dist/BajaChallenge-1.3.0-N64.zip) |
-| Dreamcast (emulador) | [BajaChallenge-1.3.0-Dreamcast.chd](dist/BajaChallenge-1.3.0-Dreamcast.chd) |
-| Game Boy | [BajaChallenge-1.3.0-GameBoy.zip](dist/BajaChallenge-1.3.0-GameBoy.zip) |
-| Game Gear | [BajaChallenge-1.3.0-GameGear.zip](dist/BajaChallenge-1.3.0-GameGear.zip) |
+| Windows 64 bits (instalador) | [BajaChallenge-1.4.0-Setup.exe](dist/BajaChallenge-1.4.0-Setup.exe) |
+| Windows 64 bits (MSI) | [BajaChallenge-1.4.0-x64.msi](dist/BajaChallenge-1.4.0-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.4.0-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.4.0-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.4.0-macOS-Intel.dmg](dist/BajaChallenge-1.4.0-macOS-Intel.dmg) |
+| Android 7.0 ou superior | [BajaChallenge-1.4.0-Android.apk](dist/BajaChallenge-1.4.0-Android.apk) |
+| PlayStation (emulador) | [BajaChallenge-1.4.0-PS1.chd](dist/BajaChallenge-1.4.0-PS1.chd) |
+| Mega Drive (emulador) | [BajaChallenge-1.4.0-MegaDrive.zip](dist/BajaChallenge-1.4.0-MegaDrive.zip) |
+| Super Nintendo (emulador) | [BajaChallenge-1.4.0-SNES.zip](dist/BajaChallenge-1.4.0-SNES.zip) |
+| Neo Geo (.neo, zipped) | [BajaChallenge-1.4.0-NeoGeo.zip](dist/BajaChallenge-1.4.0-NeoGeo.zip) |
+| Neo Geo (MAME) | [BajaChallenge-1.4.0-NeoGeo-MAME.zip](dist/BajaChallenge-1.4.0-NeoGeo-MAME.zip) |
+| Nintendo 64 (emulador) | [BajaChallenge-1.4.0-N64.zip](dist/BajaChallenge-1.4.0-N64.zip) |
+| Dreamcast (emulador) | [BajaChallenge-1.4.0-Dreamcast.chd](dist/BajaChallenge-1.4.0-Dreamcast.chd) |
+| Game Boy | [BajaChallenge-1.4.0-GameBoy.zip](dist/BajaChallenge-1.4.0-GameBoy.zip) |
+| Game Gear | [BajaChallenge-1.4.0-GameGear.zip](dist/BajaChallenge-1.4.0-GameGear.zip) |
 
 Para baixar, abra o arquivo no GitHub e clique em **Download raw file**.
 Instruções: [PC e Mac](dist/LEIAME-PC-Mac.txt) · [consoles](dist/LEIAME-Consoles.txt).
@@ -346,7 +353,14 @@ Os instaladores de PC e Mac não têm assinatura digital. As versões de console
 e Android são adaptações; o código está em [`consoles/`](consoles) e [`android/`](android), e o empacotamento em
 [`packaging/`](packaging).
 
-## Novidades da versão 1.3.0 (bump maior: +0.1)
+## Novidades da versão 1.4.0 (bump maior: +0.1)
+
+- **O Android agora roda o jogo do PC.** O app Android é o jogo do PC portado para WebGL2/JavaScript (`android/web/*.js`), não mais o núcleo dos consoles: mesma física, IA e três pistas (geradas dos mesmos pontos de controle, com as texturas reais), os quatro modelos 3D reais dos carros (45.000 triângulos cada, normais suavizadas, pintura brilhante, rodas que giram e esterçam), árvores, cactos e pedras que dá para bater, céus fotográficos, neblina, sombras, os cockpits de cada carro, 4 câmeras, o menu de pausa (estéreo/mono, volumes, km/h ou mph), o som de motor do PC com os efeitos gerados (terra, vento, turbo, batida) e a música do PC. Controle por botões de toque (e teclado/gamepad); os menus também respondem ao toque. Precisa de WebView com WebGL2 (qualquer Android 7.0+ com WebView atual). O APK tem cerca de 16 MB. Testado aqui no Chrome headless (GL por software); não foi testado num celular real, então a taxa de quadros em aparelhos fracos não foi verificada.
+- **Proporção:** a imagem é sempre 16:9; num aparelho 4:3 aparecem faixas pretas (letterbox), nunca esticada.
+- **Menos tremor no PS1, Nintendo 64 e Dreamcast.** No núcleo compartilhado, as cores alternadas das faixas e a textura da pista se misturam com a média conforme se afastam, e as faixas finas distantes param de piscar (sem custo). O **Dreamcast** ganha ainda um passe de anti-aliasing temporal no laço que copia o quadro: cada quadro é misturado com o anterior só onde todos os canais de cor diferem pouco (o tremor; limite 10), sem rastro nos movimentos. `-DNOTAA` desliga; `-DTAA_LIMIAR=n` muda o limiar.
+- Regra de versão: conjunto grande de mudanças sobe o menor (1.3.0 -> 1.4.0), sempre em todos os sistemas.
+
+## Novidades da versão 1.3.0 (anterior)
 
 - **Fundo girando ao contrário (corrigido).** No PlayStation, Android, Nintendo 64 e Dreamcast o sol e as montanhas usavam um heading espelhado e deslizavam para o mesmo lado do carro. Agora seguem o horizonte real: o carro vira à esquerda, o fundo desliza suavemente para a direita, e vice-versa.
 - **Android em versão "HD" (`-DHD`):** tela 16:9 (427x240 lógico, saída 1281x720), vértices numa grade 3x mais fina (bordas mais nítidas), carros com malha mais densa (4x mais seções, carroceria arredondada, rodas de 24 lados: ~940 faces por carro), 52 segmentos de pista visíveis (eram 36), cada segmento desenhado em dois seguindo a curva real e 5 faixas de pista com cores de textura misturadas. O código continua compartilhado com PS1/N64/Dreamcast (`consoles/ps1/src/game.c`), que mantêm 4:3 (320x240).
@@ -426,7 +440,7 @@ Game Boy e Game Gear em pseudo-3D simplificado, com som do próprio chip.
   testado em BIOS original nem em aparelho real. A BIOS não acompanha o jogo.
   A BIOS original exige no cartucho uma rotina de verificação da SNK, que não é
   distribuída aqui: copie-a da sua BIOS com
-  `python3 consoles/neogeo/copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.3.0-NeoGeo.neo`.
+  `python3 consoles/neogeo/copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.4.0-NeoGeo.neo`.
   No MAME, extraia o ZIP e rode, com a sua `neogeo.zip` na pasta `roms`:
   `mame neogeo bajachal -rompath "roms;pasta_extraida" -hashpath pasta_extraida/hash`.
 - **PlayStation:** esta versão compila e a lógica foi testada no computador, mas

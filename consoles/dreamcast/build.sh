@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/BajaChallenge-1.3.0-Dreamcast.chd (GD-ROM style GDI inside a CHD).
+# Builds dist/BajaChallenge-1.4.0-Dreamcast.chd (GD-ROM style GDI inside a CHD).
 # Needs: KallistiOS 2.2.2 + the sh-elf toolchain (tools/dreamcast/build_toolchain.sh), genisoimage, ffmpeg, chdman.
 # Usage: KOS=/path/to/kallistios PREFIX=/opt/toolchains/dc/sh-elf bash build.sh
 set -euo pipefail
@@ -50,5 +50,5 @@ open(B+"track02.raw","wb").write(bytes(2352*300))
 open(B+"disc.gdi","w").write("3\n1 0 4 2352 track01.bin 0\n2 450 0 2352 track02.raw 0\n3 45000 4 2352 track03.bin 0\n")
 PY
 mkdir -p ../../dist
-chdman createcd -i $B/disc.gdi -o ../../dist/BajaChallenge-1.3.0-Dreamcast.chd -f
-chdman verify -i ../../dist/BajaChallenge-1.3.0-Dreamcast.chd
+chdman createcd -i $B/disc.gdi -o ../../dist/BajaChallenge-1.4.0-Dreamcast.chd -f
+chdman verify -i ../../dist/BajaChallenge-1.4.0-Dreamcast.chd

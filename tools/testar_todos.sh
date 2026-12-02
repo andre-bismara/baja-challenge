@@ -65,17 +65,27 @@ fi
 if sel pc; then
   python3 -c "import ursina" 2>/dev/null && shot pc 25 "Return" 8 -- python3 main.py || echo "SKIP  pc (pip install -r requirements.txt)"
 fi
-if sel android; then
-  T=$(mktemp -d); unzip -q -o "$D/BajaChallenge-$V-Android.apk" assets/index.html -d "$T" 2>/dev/null
-  if [ -f "$T/assets/index.html" ] && python3 - "$T/assets/index.html" "$OUT/android.png" <<'PY' 2>/dev/null
+if sel android; then   # since 1.4.0 the APK is a WebGL2 page + assets: serve them over http and play a few seconds in Chrome
+  T=$(mktemp -d); unzip -q -o "$D/BajaChallenge-$V-Android.apk" 'assets/*' -d "$T" 2>/dev/null
+  CH=$(command -v google-chrome || command -v chromium || true)
+  if [ -f "$T/assets/index.html" ] && [ -n "$CH" ]; then
+    (cd "$T/assets" && python3 -m http.server 8799 >/dev/null 2>&1 & echo $! > "$T/pid"); sleep 1
+    if python3 - "$CH" "$OUT/android.png" <<'PY' 2>/dev/null
 import sys
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
-    b = p.chromium.launch(); pg = b.new_page(viewport={"width": 800, "height": 480})
-    pg.goto("file://" + sys.argv[1]); pg.wait_for_timeout(3000)
-    pg.keyboard.press("Enter"); pg.wait_for_timeout(2000); pg.screenshot(path=sys.argv[2]); b.close()
+    b = p.chromium.launch(executable_path=sys.argv[1], headless=True, args=["--no-sandbox", "--use-gl=angle",
+        "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+    pg = b.new_page(viewport={"width": 1280, "height": 720}); pg.goto("http://localhost:8799/index.html")
+    pg.wait_for_function("window.__pronto===true || J.erro", timeout=120000)
+    assert not pg.evaluate("J.erro")
+    pg.keyboard.press("Enter"); pg.wait_for_timeout(1500); pg.keyboard.press("Enter"); pg.wait_for_timeout(6000)
+    assert not pg.evaluate("J.erro") and pg.evaluate("J.estado") in ("contagem", "corrida")
+    pg.screenshot(path=sys.argv[2]); b.close()
 PY
-  then c=$(convert "$OUT/android.png" -format %k info:); [ "$c" -gt 3 ] && echo "PASS  android ($c colours)" || echo "FAIL  android (blank)"
-  else echo "SKIP  android (Chromium/Playwright browser not installed)"; fi
+    then c=$(convert "$OUT/android.png" -format %k info:); [ "$c" -gt 3 ] && echo "PASS  android ($c colours, race started)" || echo "FAIL  android (blank)"
+    else echo "FAIL  android (page error or no WebGL2)"; fi
+    kill "$(cat "$T/pid")" 2>/dev/null
+  else echo "SKIP  android (google-chrome/chromium or Playwright missing)"; fi
   rm -rf "$T"
 fi
