@@ -100,12 +100,15 @@ out vec2 vP; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2)
   gl_Position = vec4(vP, 0.9999, 1.0); }`;
 const FS_SKY = `#version 300 es
 precision highp float;
-uniform sampler2D uTex; uniform vec3 uX, uY, uZ; uniform vec2 uT; in vec2 vP; out vec4 oC;
+uniform sampler2D uTex; uniform vec3 uX, uY, uZ; uniform vec2 uT; uniform vec4 uF; in vec2 vP; out vec4 oC;
 void main(){
   vec3 d = normalize(uZ + vP.x * uT.x * uX + vP.y * uT.y * uY);
   float u = atan(d.x, d.z) / 6.2831853 + 0.5;
   float el = asin(clamp(d.y, -1.0, 1.0)) / 1.5707963;
-  oC = texture(uTex, vec2(u, 1.0 - clamp(el, 0.0, 1.0)));
+  vec3 c = texture(uTex, vec2(u, 1.0 - clamp(el, 0.0, 1.0))).rgb;
+  // 1.4.1: the far ground is tinted by the fog colour; fade the sky into the same colour at the horizon so no flickering seam shows
+  c = mix(c, uF.rgb, (1.0 - smoothstep(-0.02, 0.10, d.y)) * uF.a);
+  oC = vec4(c, 1.0);
 }`;
 
 const R = (() => {
@@ -177,7 +180,7 @@ const R = (() => {
     gl.useProgram(PS.p);
     const v = state.view, t = Math.tan(state.fov * Math.PI / 360), asp = cv.width / cv.height;
     gl.uniform3fv(PS.u.uX, v.x); gl.uniform3fv(PS.u.uY, v.y); gl.uniform3fv(PS.u.uZ, v.z);
-    gl.uniform2f(PS.u.uT, t, t / asp);
+    gl.uniform2f(PS.u.uT, t, t / asp); gl.uniform4fv(PS.u.uF, state.fog);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(PS.u.uTex, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);

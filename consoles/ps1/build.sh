@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/BajaChallenge-1.4.0-PS1.chd. Needs PSN00BSDK (0.24), PS1_GCC (mipsel-none-elf),
+# Builds dist/BajaChallenge-1.4.1-PS1.chd. Needs PSN00BSDK (0.24), PS1_GCC (mipsel-none-elf),
 # cmake, ninja, ffmpeg and chdman.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -18,5 +18,5 @@ cmake -S . -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$P
   -DPSN00BSDK_TC=$PS1_GCC -DPSN00BSDK_TARGET=$PREFIXO
 cmake --build "$B"
 mkdir -p ../../dist
-chdman createcd -i "$B/baja.cue" -o ../../dist/BajaChallenge-1.4.0-PS1.chd -f
-chdman verify -i ../../dist/BajaChallenge-1.4.0-PS1.chd
+chdman createcd -i "$B/baja.cue" -o ../../dist/BajaChallenge-1.4.1-PS1.chd -f
+chdman verify -i ../../dist/BajaChallenge-1.4.1-PS1.chd

@@ -41,8 +41,8 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Big feature set = +0.1 (1.3.0 -> 1.4.0, all systems); small fix = +0.0.1. Bump every system every time.
 | Group | Systems | Current |
 |---|---|---|
-| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.4.0 |
-| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.4.0 |
+| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.4.1 |
+| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.4.1 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
 regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.txt`).
@@ -50,7 +50,7 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 | Group | Where the version lives |
 |---|---|
 | PC | `jogo/__init__.py` (`VERSAO`), `packaging/build_desktop.py` (`VER`), `packaging/Info.plist`, `packaging/instalador.nsi` |
-| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.4.0 = 9), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
+| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.4.1 = 10), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
 | PS1 | `consoles/ps1/CMakeLists.txt`, `consoles/ps1/build.sh` |
 | N64 | `consoles/n64/build.sh` (output name) |
 | Consoles | output names in each `consoles/<sys>/build.sh` (`BajaChallenge-<ver>-<Sys>.<ext>`); Neo Geo also `empacotar.py`, `copiar_verificacao.py` |
@@ -156,3 +156,25 @@ The owner asked for "the PC game code and visuals, ported to Android". `android/
 ## Anti-shimmer on PS1 / N64 / Dreamcast (since 1.4.0)
 - `consoles/ps1/src/game.c` `draw_world`: `calm` (0 up to 232/256 by segment 6+) blends the alternating stripe colours (`ground`, `road`, `edge`) and the sampled road texture strips toward their average with `mixc`/`avgc`. Cost zero. Tune the `6` (start) and `24` (slope) if the far stripes look too flat.
 - `consoles/dreamcast/main_dc.c`: temporal AA inside the `fb` -> `vram_s` conversion loop; blends with `prev_frame` only if green (6 bit), red and blue (5 bit, doubled) all differ by at most `TAA_LIMIAR` (10); a green-only test ghosted the red title screen into the sky. `-DNOTAA` disables it. PS1 itself has no framebuffer-read path, so it only gets the fade. Verified here only in the Dreamcast emulator smoke test, not on hardware.
+
+
+## 1.4.1 changes: where they live (keep them in later versions)
+- Wheels (PC/Android): `jogo/carro.py` `_Roda` (scale 0.97, `setDepthOffset(2)`) and `android/web/mundo.js` `desenhar()` (wheel scale 0.97, `offset:true`). Do not make them bigger again: coplanar tyre/fender surfaces flicker.
+- Car size: `ESCALA_VISUAL = 1.10` (carro.py / mundo.js, visual only; physics and collisions unchanged) and `CAR_ZOOM 282` in `cpt()` of `consoles/ps1/src/game.c` (256 = 1.0).
+- Crashes: no spin and no heading change. PC/Android `_bater_obstaculo` / `baterObstaculo`: push the car out of the object, reflect the speed into it with 0.25 restitution, keep 80% of the sliding speed, add a sideways kick (max 3 m/s) to the open side, forward speed x0.7 (never below -1.5 m/s), `imune = 0.3`, "Batida!" text from `aviso_batida`. `giro/TEMPO_GIRO/_girar` are now dead code. `game.c`: speed x0.35, `slide` field moves the car sideways 22 units per frame (applied in `spin_tick`), `safe = FPS*2/3`, `spin` never set. The 2D consoles (MD, SNES, NG, GB, GG) still play the sprite spin: their cars are fixed sprites with no camera, and SNES bank 0 is full.
+- Sky seam: the far ground is tinted with the track fog colour, so the sky must fade into that same colour at the horizon: `ceu_neblina` shader in `jogo/shader.py` (PC; `jogo.py` sets its `neblina_cor` input on every track change, and 0 alpha on menus) and `FS_SKY` in `android/web/motor.js` (`uF` = current fog). New tracks need nothing extra as long as `neblina` is set in `jogo/dados.py`.
+- Camera: closer rear view (mode 1) height 2.0 -> 2.8 m (`_pose_camera`, `poseCamera`), `VIEWS[CAM_NEAR]` 105 -> 160 in game.c.
+- Asphalt: `jogo/texturas/mata.png` repaired (pixels with luminance < 56, grown 2 px, refilled with random grey asphalt pixels and desaturated to 35%). `consoles/comum/texturas.py` ignores black, so console colours follow the new texture on rebuild.
+- APK touch: `lerToques` in `android/web/jogo.js` must pulse a button only on `touchstart` (`changedTouches`); pulsing on `touchmove` re-fired the menu button and toggled the pause menu back.
+- Speed sensation: FOV extra `min(22, |vf| * 0.48)` (PC `_posicionar_camera`, JS `posicionarCamera`); `focalNow = FOCAL - speed * 22 / top` in `game_render` (game.c). Keep it modest: more than ~11% widening distorts the cars.
+- Running the PC smoke test needs `pip install -r requirements.txt` (ursina) first; with it `tools/testar_todos.sh pc` works under Xvfb.
+
+## Test status of 1.4.1 and what is NOT verified (kept here, not in the PR text)
+Smoke test (`tools/testar_todos.sh`): PASS snes, megadrive, gameboy, gamegear, n64, dreamcast, core, android (the Android result was re-run after the reverse-bounce clamp), pc (13451 colours); SKIP ps1, neogeo (no BIOS).
+Not verified:
+- Android on a real phone (performance, touch feel); only headless Chrome with software GL. The APK touch fix is reasoned from the code, not reproduced on a device.
+- The PC sky fade and the PC crash feel were not looked at on screen (only the smoke test ran); the same logic was checked visually/numerically in the Android port.
+- Wheel flicker: the cause (coplanar tyre/fender surfaces) is inferred; the fix could not be seen on hardware, so confirm in the game.
+- PS1 and Neo Geo in an emulator (no BIOS); the new PS1/N64/Dreamcast crash slide, zoom and focal change run in the host simulation and in the N64/Dreamcast emulators only.
+- 2D consoles: only the asphalt colours changed there.
+- Pre-existing: red band at the top of the Dreamcast countdown screenshot.

@@ -2,7 +2,7 @@
 // BAJA CHALLENGE (Android, 1.4.0): game states, HUD, cockpit, menus, input and main loop.
 // Port of jogo/jogo.py and jogo/painel.py; the game logic is the PC's, drawn with WebGL2 + a 2D overlay.
 
-const VERSAO = "1.4.0";
+const VERSAO = "1.4.1";
 const PILOTOS_IA = ["Rita Poeira", "Zé Lameiro", "Duda Turbo", "Caio Cascalho", "Bia Barranco"];
 const ui = document.getElementById("u").getContext("2d");
 const A = { carros: {}, props: {}, tex: {}, ceus: {} };           // loaded assets
@@ -116,7 +116,7 @@ function iniciarCorrida() {
 function poseCamera(modo, c, fwd) {
   const a = [c.x, c.y, c.z], v = (k, y) => [a[0] + fwd[0] * k, a[1] + y, a[2] + fwd[2] * k];
   if (modo === 0) return [v(-9.5, 3.6), v(5, 1.0)];
-  if (modo === 1) return [v(-5.0, 2.0), v(4, 1.0)];
+  if (modo === 1) return [v(-5.0, 2.8), v(4, 1.0)];
   if (modo === 2) return [v(0.3, 1.25), v(20, 1.1)];
   return [v(3.2, 1.5), v(24, 0.9)];
 }
@@ -132,7 +132,7 @@ function posicionarCamera(inst, dt) {
   const seguindo = (J.camera_modo === 0 || J.camera_modo === 1) && J.camera_t >= 1;
   if (inst || !seguindo) J.cam = des; else J.cam = lerp3(J.cam, des, Math.min(1, dt * (J.camera_modo === 0 ? 6 : 4)));
   J.olhar = olhar;
-  const fb = FOV[J.camera_ant] + (FOV[J.camera_modo] - FOV[J.camera_ant]) * e, alvo = fb + Math.min(14, Math.abs(c.vf) * 0.3);
+  const fb = FOV[J.camera_ant] + (FOV[J.camera_modo] - FOV[J.camera_ant]) * e, alvo = fb + Math.min(22, Math.abs(c.vf) * 0.48);
   J.fov += (alvo - J.fov) * Math.min(1, dt * 2);
   c.visivel = Math.hypot(J.cam[0] - c.x, J.cam[1] - c.y, J.cam[2] - c.z) > 3.3;
   const alvoY = J.camera_modo === 2 ? 0 : -0.6;
@@ -193,9 +193,9 @@ function lerToques(e) {
   for (const t of e.touches) { const el = document.elementFromPoint(t.clientX, t.clientY); if (el && el.dataset.k) toque |= +el.dataset.k; }
   if (e.type === "touchstart") for (const t of e.changedTouches) {
     const el = document.elementFromPoint(t.clientX, t.clientY);
-    if (el && !el.dataset.k) toqueNaTela(t.clientX, t.clientY);
+    if (el && el.dataset.k) pulso |= +el.dataset.k;     // 1.4.1: only a NEW touch pulses; touchmove jitter used to re-fire the menu button and close it again
+    else if (el) toqueNaTela(t.clientX, t.clientY);
   }
-  pulso |= toque;
   for (const b of botoes) b.classList.toggle("on", !!(toque & +b.dataset.k));
   iniciarAudio();
 }
@@ -394,7 +394,7 @@ function hud() {
   }
   if (J.centro) texto(J.centro, 0, 0.12, J.estado === "fim" ? J.centroEscala : 6, COR.laranja, true);
   let aviso = "";
-  if (c.giro > 0) aviso = "Batida!"; else if (c.fora && !c.no_ar && J.estado === "corrida") aviso = "Fora da pista!";
+  if (c.aviso_batida > 0) aviso = "Batida!"; else if (c.fora && !c.no_ar && J.estado === "corrida") aviso = "Fora da pista!";
   else if (c.no_ar && c.tempo_ar > 0.35) aviso = `No ar! ${c.tempo_ar.toFixed(1)}s`;
   else if (c.volta >= 1 && c.volta === VOLTAS && J.estado === "corrida") aviso = "Última volta!";
   if (aviso) texto(aviso, 0, -0.05, 1.4, COR.branco, true);
