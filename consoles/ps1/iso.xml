@@ -3,6 +3,7 @@
 	<track type="data">
 		<identifiers system="PLAYSTATION" application="PLAYSTATION" volume="BAJA_HD"
 			volume_set="BAJA_HD" publisher="BAJA CHALLENGE" data_preparer="PSN00BSDK"/>
+		<license file="${PROJECT_SOURCE_DIR}/licenca/LICENSEA.DAT"/>
 		<directory_tree>
 			<file name="SYSTEM.CNF" type="data" source="${PROJECT_SOURCE_DIR}/system.cnf"/>
 			<file name="BAJAHD.EXE" type="data" source="bajahd.exe"/>
