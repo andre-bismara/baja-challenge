@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/BajaChallenge-1.2.3-Android.apk without Gradle or the NDK.
+# Builds dist/BajaChallenge-1.3.0-Android.apk without Gradle or the NDK.
 # Ubuntu packages: clang lld aapt apksigner zipalign dalvik-exchange
 #                  android-sdk-platform-23 and a JDK.
 # Signing: set KEYSTORE and KS_PASS to keep the same key between releases
@@ -7,13 +7,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ANDROID_JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
-OUT=$PWD/../dist/BajaChallenge-1.2.3-Android.apk
+OUT=$PWD/../dist/BajaChallenge-1.3.0-Android.apk
 B=$(mktemp -d)
 mkdir -p "$B/assets" "$B/classes" "$B/res/drawable" ../dist
 
 # 1. Track/car data and the C game compiled to WebAssembly
 python3 ../consoles/ps1/gen_dados.py
-clang --target=wasm32 -O3 -ffreestanding -fno-builtin -nostdlib -DTOUCH_UI \
+clang --target=wasm32 -O3 -ffreestanding -fno-builtin -nostdlib -DTOUCH_UI -DHD \
   -I../consoles/ps1/src -Wl,--no-entry -o "$B/game.wasm" \
   src/gfx_wasm.c ../consoles/ps1/src/game.c
 
@@ -33,7 +33,7 @@ for n in menu dunas mata canion; do
 done
 
 # 3. Icon, Java -> DEX, package, align and sign
-python3 icon.py "$B/res/drawable/icon.png"
+cp icone.png "$B/res/drawable/icon.png"   # app icon (supplied by the owner, 512x512)
 javac -nowarn --release 8 -cp "$ANDROID_JAR" -d "$B/classes" java/io/github/andrebismara/bajachallenge/MainActivity.java
 dalvik-exchange --dex --min-sdk-version=24 --output="$B/classes.dex" "$B/classes"
 aapt package -f -M AndroidManifest.xml -S "$B/res" -A "$B/assets" -I "$ANDROID_JAR" -0 arsc -0 ogg -F "$B/unsigned.apk"

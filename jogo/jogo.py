@@ -12,6 +12,7 @@ from . import VERSAO, audio
 from .audio import Efeitos, SomCarro, Musica
 from .carro import Carro, PilotoIA, construir_modelo
 from .dados import CARROS, ORDEM_CARROS, PISTAS, ORDEM_PISTAS, VOLTAS
+from .painel import Painel
 from .pista import Pista
 from .shader import definir_neblina
 from .sons import gerar_todos
@@ -200,7 +201,7 @@ class Jogo(Entity):
         self.txt_ficha.text = (
             f"{c['nome']} — {c['tipo']}\n"
             f"Motor: {c['motor']}\n"
-            f"Velocidade  {barra(c['vel_max'], 110, 180)}  {c['vel_max']} km/h\n"
+            f"Velocidade  {barra(c['vel_max'], 110, 180)}  {round(c['vel_max'] * (0.621371 if audio.milhas else 1))} {'mph' if audio.milhas else 'km/h'}\n"
             f"Aceleração  {barra(c['acel'], 6.5, 11.5)}\n"
             f"Aderência   {barra(c['aderencia'], 3.5, 6.5)}\n"
             f"Direção     {barra(c['direcao'], 0.7, 1.3)}\n\n"
@@ -284,57 +285,11 @@ class Jogo(Entity):
         self._criar_cockpit()
 
     def _criar_cockpit(self):
-        """Dashboard seen from inside the car: steering wheel, speedometer and rev counter.
+        """Dashboard seen from inside the car (jogo/painel.py), one design per car.
         Everything hangs from one entity so it can slide in and out as the camera glides."""
         self.painel = Entity(parent=camera.ui, y=-0.6)
         self.ui.append(self.painel)
-        P = self.painel
-        Entity(parent=P, model="quad", position=(0, -0.43, 0.02), scale=(window.aspect_ratio + 0.1, 0.34),
-               color=color.rgb32(22, 21, 25), shader=unlit_shader)
-        Entity(parent=P, model="quad", position=(0, -0.265, 0.015), scale=(window.aspect_ratio + 0.1, 0.012),
-               color=color.rgb32(80, 76, 84), shader=unlit_shader)
-
-        def mostrador(x, maximo, passo, vermelho_de, rotulo):
-            cx, cy = x, -0.37
-            Entity(parent=P, model="circle", position=(cx, cy, 0.01), scale=0.27,
-                   color=color.rgb32(110, 108, 116), shader=unlit_shader)
-            Entity(parent=P, model="circle", position=(cx, cy, 0.005), scale=0.25,
-                   color=color.rgb32(14, 14, 18), shader=unlit_shader)
-            n = int(maximo // passo)
-            for k in range(n + 1):
-                ang = -135 + 270 * k / n
-                rad = math.radians(ang)
-                Entity(parent=P, model="quad", position=(cx + math.sin(rad) * 0.105, cy + math.cos(rad) * 0.105, 0),
-                       rotation_z=ang, scale=(0.004, 0.018), shader=unlit_shader,
-                       color=color.red if k * passo >= vermelho_de else color.rgb32(235, 235, 235))
-            agulha = Entity(parent=P, model="quad", position=(cx, cy, -0.01), origin=(0, -0.5),
-                            scale=(0.007, 0.095), color=color.orange, rotation_z=-135, shader=unlit_shader)
-            Entity(parent=P, model="circle", position=(cx, cy, -0.02), scale=0.025,
-                   color=color.rgb32(110, 108, 116), shader=unlit_shader)
-            _txt(rotulo, parent=P, origin=(0, 0), position=(cx, cy - 0.06, -0.03), scale=0.7,
-                 color=color.light_gray)
-            return agulha
-
-        self.agulha_vel = mostrador(-0.36, 200, 20, 9999, "km/h")
-        self.agulha_rpm = mostrador(0.36, 10, 1, 0, "x1000 rpm")
-        self.txt_vel_painel = _txt("", parent=P, origin=(0, 0), position=(-0.36, -0.43, -0.03), scale=1.2)
-        self.txt_marcha_painel = _txt("", parent=P, origin=(0, 0), position=(0.36, -0.43, -0.03), scale=1.6,
-                                      color=color.orange)
-        # steering wheel: a rim made of line segments plus three spokes, rotated by the steering input
-        self.volante = Entity(parent=P, position=(0, -0.45, -0.01))
-        aro = [Vec3(math.cos(a / 24 * 2 * math.pi) * 0.17, math.sin(a / 24 * 2 * math.pi) * 0.17, 0)
-               for a in range(25)]
-        Entity(parent=self.volante, model=Mesh(vertices=aro, mode="line", thickness=9),
-               color=color.rgb32(40, 38, 42), shader=unlit_shader)
-        for ang in (0, 180, 270):
-            r = math.radians(ang)
-            Entity(parent=self.volante, model=Mesh(vertices=[Vec3(0, 0, 0), Vec3(math.cos(r) * 0.17, math.sin(r) * 0.17, 0)],
-                                                   mode="line", thickness=7),
-                   color=color.rgb32(40, 38, 42), shader=unlit_shader)
-        Entity(parent=self.volante, model="circle", scale=0.06, color=color.rgb32(70, 66, 74), z=-0.01,
-               shader=unlit_shader)
-        Entity(parent=self.volante, model="quad", position=(0, 0.17, -0.02), scale=(0.015, 0.04),
-               color=color.orange, shader=unlit_shader)   # top marker, shows the turn
+        self.cockpit = Painel(self.painel, ORDEM_CARROS[self.sel_carro], window.aspect_ratio)
 
     def _criar_minimapa(self):
         p = self.pista
@@ -595,18 +550,15 @@ class Jogo(Entity):
         self.h_tempo.text = f"Tempo {_fmt(self.tempo)}   Volta {_fmt(tv)}"
         melhor = min(c.tempos_volta) if c.tempos_volta else None
         self.h_melhor.text = f"Melhor volta {_fmt(melhor)}"
-        self.h_vel.text = f"{abs(c.vf) * 3.6:3.0f} km/h"
+        vel = abs(c.vf) * 3.6 * (0.621371 if audio.milhas else 1.0)
+        self.h_vel.text = f"{vel:3.0f} " + ("mph" if audio.milhas else "km/h")
         self.h_marcha.text = "R" if c.marcha == 0 else str(c.marcha)
         frac = (c.rpm - 0) / c.d["rpm_max"]
         self.h_rpm.scale_x = 0.42 * max(0.0, min(1.0, frac))
         self.h_rpm.color = color.red if frac > 0.9 else (color.yellow if frac > 0.75 else color.lime)
         self.h_rpm_txt.text = f"{c.rpm:5.0f} rpm"
         if self.painel:
-            self.agulha_vel.rotation_z = -135 + 270 * min(1.0, abs(c.vf) * 3.6 / 200)
-            self.agulha_rpm.rotation_z = -135 + 270 * min(1.0, c.rpm / 10000)
-            self.txt_vel_painel.text = f"{abs(c.vf) * 3.6:3.0f}"
-            self.txt_marcha_painel.text = "R" if c.marcha == 0 else str(c.marcha)
-            self.volante.rotation_z = -c.dir_in * 100
+            self.cockpit.atualizar(vel, audio.milhas, c.rpm, c.d["rpm_max"], c.marcha, c.dir_in)
         if c.giro > 0:
             self.h_aviso.text = "Batida!"
         elif c.fora and not c.no_ar and self.estado == "corrida":
@@ -631,7 +583,7 @@ class Jogo(Entity):
                     txt.color = color.yellow if car.jogador else color.white
 
     # ================================================================= pause
-    ITENS_PAUSA = ("continuar", "saida", "efeitos", "musica", "menu")
+    ITENS_PAUSA = ("continuar", "saida", "efeitos", "musica", "unidade", "menu")
 
     def _rotulo_pausa(self, item):
         def barra(n):
@@ -640,6 +592,7 @@ class Jogo(Entity):
                 "saida": "Saída de áudio:  " + ("Estéreo" if audio.estereo else "Mono"),
                 "efeitos": "Volume dos sons  " + barra(audio.nivel_efeitos),
                 "musica": "Volume da música  " + barra(audio.nivel_musica),
+                "unidade": "Velocidade:  " + ("milhas/h (mph)" if audio.milhas else "km/h"),
                 "menu": "Menu principal"}[item]
 
     def _abrir_pausa(self):
@@ -647,15 +600,15 @@ class Jogo(Entity):
         for c in self.carros:
             if c.som:
                 c.som.silenciar()
-        fundo = Entity(parent=camera.ui, model="quad", position=(0, 0, -0.5), scale=(0.9, 0.62),
+        fundo = Entity(parent=camera.ui, model="quad", position=(0, -0.02, -0.5), scale=(0.9, 0.72),
                        color=color.rgba32(0, 0, 0, 215), shader=unlit_shader)
-        titulo = _txt("PAUSA", origin=(0, 0), position=(0, 0.24, -0.6), scale=2.4, color=color.orange)
+        titulo = _txt("PAUSA", origin=(0, 0), position=(0, 0.28, -0.6), scale=2.4, color=color.orange)
         ajuda = _txt("Setas: escolher e ajustar    Enter: confirmar    Esc: voltar", origin=(0, 0),
-                     position=(0, -0.25, -0.6), scale=0.8, color=color.light_gray)
+                     position=(0, -0.31, -0.6), scale=0.8, color=color.light_gray)
         self.botoes_pausa = []
         for i, item in enumerate(self.ITENS_PAUSA):
             b = Button(parent=camera.ui, text=self._rotulo_pausa(item), scale=(0.72, 0.065),
-                       position=(0, 0.13 - i * 0.075, -0.6), text_size=0.8, shader=unlit_shader,
+                       position=(0, 0.17 - i * 0.075, -0.6), text_size=0.8, shader=unlit_shader,
                        highlight_color=color.rgba32(90, 90, 90, 255))
             b.on_click = lambda i=i: self._clicar_pausa(i)
             self.botoes_pausa.append(b)
@@ -679,7 +632,7 @@ class Jogo(Entity):
             self._fechar_pausa()
         elif item == "menu":
             self.abrir_menu()
-        elif item == "saida":
+        elif item in ("saida", "unidade"):
             self._ajustar_pausa(1)
         else:                                  # clicking a volume raises it, 10 -> 0
             nome = "nivel_" + item
@@ -691,6 +644,8 @@ class Jogo(Entity):
         item = self.ITENS_PAUSA[self.linha_pausa]
         if item == "saida":
             audio.estereo = not audio.estereo
+        elif item == "unidade":
+            audio.milhas = not audio.milhas
         elif item in ("efeitos", "musica"):
             nome = "nivel_" + item
             setattr(audio, nome, max(0, min(10, getattr(audio, nome) + passo)))
@@ -709,7 +664,7 @@ class Jogo(Entity):
         elif tecla in ("left arrow", "a", "right arrow", "d"):
             self._ajustar_pausa(1 if tecla in ("right arrow", "d") else -1)
         elif tecla in ("enter", "space"):
-            if self.ITENS_PAUSA[self.linha_pausa] in ("continuar", "menu", "saida"):
+            if self.ITENS_PAUSA[self.linha_pausa] in ("continuar", "menu", "saida", "unidade"):
                 self._clicar_pausa(self.linha_pausa)
 
     # ================================================================= keyboard

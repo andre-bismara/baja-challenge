@@ -74,25 +74,52 @@ class _Malha:
                 self.face(grupo, pts, cor, f)
 
 
-def modelo(nome):
+def _suavizar(linhas, n):
+    """Catmull-Rom refinement of a list of cross-sections: n sub-steps between neighbours."""
+    L = [np.array(l, float) for l in linhas]
+    P = [L[0]] + L + [L[-1]]
+    saida = []
+    for i in range(len(L) - 1):
+        p0, p1, p2, p3 = P[i], P[i + 1], P[i + 2], P[i + 3]
+        for j in range(n):
+            t = j / n
+            saida.append((i, 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
+                                    + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3)))
+    saida.append((len(L) - 2, L[-1]))
+    return saida
+
+
+def modelo(nome, hd=False):
+    """hd=True: Android 1.3.0 mesh, 3x more cross-sections, rounder body and 24-sided wheels."""
     d, m = CARROS[nome], _Malha()
     tinta, faixa, baixo = d["tinta"], d["faixa"], d["baixo"]
 
     def perfil(s):
         z, w, yb, yc = s
         meio = yb + .45 * (yc - yb)
-        meia = [(w * .90, yb), (w, meio), (w * .93, yc), (w * .26, yc + .03)]
+        if hd:
+            meia = [(w * .90, yb), (w * .97, yb + .20 * (yc - yb)), (w, meio), (w * .985, meio + .30 * (yc - meio)),
+                    (w * .93, yc), (w * .60, yc + .015), (w * .26, yc + .03)]
+        else:
+            meia = [(w * .90, yb), (w, meio), (w * .93, yc), (w * .26, yc + .03)]
         return [(x, y, z) for x, y in meia] + [(-x, y, z) for x, y in meia[::-1]]
 
-    cores = [baixo, tinta, tinta, faixa, tinta, tinta, baixo]
+    if hd:
+        cores = [baixo, baixo, tinta, tinta, tinta, tinta, faixa, tinta, tinta, tinta, tinta, baixo, baixo]
+        cima = (4, 5, 6, 7, 8)
+        secs_hd = [tuple(v) for _, v in _suavizar(d["corpo"], 4)]
+    else:
+        cores = [baixo, tinta, tinta, faixa, tinta, tinta, baixo]
+        cima = (2, 3, 4)
+        secs_hd = d["corpo"]
     secs = d["corpo"]
-    for a, b in zip(secs, secs[1:]):
+    for a, b in zip(secs_hd, secs_hd[1:]):
         pa, pb = perfil(a), perfil(b)
-        for i in range(7):
+        for i in range(len(cores)):
             q = [pa[i], pa[i + 1], pb[i + 1], pb[i]]
             c = np.mean(q, axis=0)
-            fora = (c[0], 1.0 if i in (2, 3, 4) else c[1] - .5, 0)
-            if i in (0, 1, 5, 6):
+            fora = (c[0], 1.0 if i in cima else c[1] - .5, 0)
+            if i not in cima:
                 fora = (c[0], 0, 0)
             m.face(4, q, cores[i], fora)
     for s, sentido, luz in ((secs[0], -1, LANTERNA), (secs[-1], 1, FAROL)):
@@ -111,7 +138,15 @@ def modelo(nome):
         return float(np.interp(z, [s[0] for s in secs], [s[3] for s in secs])) + .02
 
     cab = d["cabine"]
-    for k, (a, b) in enumerate(zip(cab, cab[1:])):
+    if hd:       # same glass / roof segments, each cut into three smooth steps
+        sub = _suavizar(cab, 4)
+        sub = [(pai, (z, wb, wt, max(0.0, h) if 0 < pai < len(cab) - 2 or h > 0 else 0.0)) for pai, (z, wb, wt, h) in sub]
+        pares = [(sub[i][1], sub[i + 1][1], sub[i][0]) for i in range(len(sub) - 1)]
+        # the segment kind follows the original cross-section pair
+        pares = [(a, b, (cab[pai][3] == 0 or cab[pai + 1][3] == 0)) for a, b, pai in pares]
+    else:
+        pares = [(a, b, a[3] == 0 or b[3] == 0) for a, b in zip(cab, cab[1:])]
+    for k, (a, b, vidro) in enumerate(pares):
         def anel(s):
             z, wb, wt, h = s
             y0 = cintura(z)
@@ -119,7 +154,6 @@ def modelo(nome):
                 return [(wb * .93, y0, z), (wb * .90, y0, z), (-wb * .90, y0, z), (-wb * .93, y0, z)]
             return [(wb * .96, y0, z), (wt, y0 + h, z), (-wt, y0 + h, z), (-wb * .96, y0, z)]
         pa, pb = anel(a), anel(b)
-        vidro = a[3] == 0 or b[3] == 0
         for i, cor, fora in ((0, VIDRO, (1, .3, 0)), (2, VIDRO, (-1, .3, 0))):
             m.face(5, [pa[i], pa[i + 1], pb[i + 1], pb[i]], cor, fora)
         teto = [pa[1], pa[2], pb[2], pb[1]]
@@ -134,7 +168,7 @@ def modelo(nome):
                            corta(pb[1], pb[2], t1), corta(pb[1], pb[2], t0)], cor, (0, 1, 0))
 
     r, zf, zt = d["roda"]
-    LADOS = 10
+    LADOS = 24 if hd else 10
     CROMO, ESCURO = (196, 200, 208), (52, 52, 58)
     for i, (sx, z) in enumerate(((-1, zf), (-1, zt), (1, zf), (1, zt))):
         w = float(np.interp(z, [s[0] for s in secs], [s[1] for s in secs]))

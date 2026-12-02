@@ -197,12 +197,15 @@ class Carro:
             faixa = marchas[self.marcha - 1] * self.vmax
         rpm_rodas = rl + abs(vf) / faixa * (redline - rl)
         alvo_rpm = rpm_rodas
+        marcha_final = self.marcha == len(marchas)
+        if marcha_final:                      # top gear: the revs settle at a steady value (stable pitch)
+            alvo_rpm = min(alvo_rpm, rl + 0.72 * (redline - rl))
         if acel > 0 and (abs(vf) < 3 or self.no_ar):
             livre = self.no_ar or travado
             alvo_rpm = max(alvo_rpm, rl + acel * (0.95 if livre else 0.5) * (redline - rl))
         self.rpm += (alvo_rpm - self.rpm) * min(1.0, dt * (9 if alvo_rpm > self.rpm else 6))
         self.rpm = max(rl * 0.95, min(redline * 1.01, self.rpm))
-        if self.rpm >= redline and acel > 0:  # rev limiter
+        if self.rpm >= redline and acel > 0 and not marcha_final:  # rev limiter
             self.rpm = redline * (0.97 + 0.03 * random.random())
 
         if self.marcha >= 1 and not self.no_ar:

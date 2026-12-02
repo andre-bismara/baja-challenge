@@ -2,9 +2,16 @@
 #ifndef PLATFORM_H
 #define PLATFORM_H
 
-#define SCREEN_W 320
+#ifdef HD
+/* Android (since 1.3.0): 16:9 view (427x240 logical, 3 device pixels per logical pixel). */
+#define SCREEN_W 427
 #define SCREEN_H 240
-
+#define PIXEL_K  3        /* gfx_poly() receives vertices in 1/PIXEL_K of a logical pixel */
+#else
+#define SCREEN_W 320      /* PS1, N64, Dreamcast: 4:3 */
+#define SCREEN_H 240
+#define PIXEL_K  1
+#endif
 enum {
     BTN_LEFT = 1, BTN_RIGHT = 2, BTN_UP = 4, BTN_DOWN = 8,
     BTN_ACCEL = 16, BTN_BRAKE = 32, BTN_BOOST = 64,
@@ -14,7 +21,7 @@ enum {
 typedef struct { int x, y; } Point;
 
 /* Drawing happens in submission order (painter's algorithm). */
-void gfx_poly(const Point *p, int n, int r, int g, int b); /* convex, already on screen */
+void gfx_poly(const Point *p, int n, int r, int g, int b); /* convex, already on screen, in 1/PIXEL_K px */
 void gfx_rect(int x, int y, int w, int h, int r, int g, int b);
 
 /* Engine recording: rate is the playback speed (256 = as recorded). */

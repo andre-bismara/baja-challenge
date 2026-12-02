@@ -14,6 +14,7 @@ sem_musica = False
 VOLUME_MUSICA = 0.45
 # options of the pause menu
 estereo = True
+milhas = False          # speed unit chosen in the pause menu: False = km/h, True = mph
 nivel_efeitos = 8        # 0..10
 nivel_musica = 8
 

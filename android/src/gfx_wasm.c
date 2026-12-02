@@ -3,13 +3,13 @@
  *
  * The race logic and 3D pipeline come unchanged from consoles/ps1/src/game.c.
  * This file implements platform.h: a software rasterizer that draws at SCALE
- * times the 320x240 logical resolution, a small effects synthesizer, and the
+ * times the logical resolution (427x240, 16:9, with -DHD), a small effects synthesizer, and the
  * functions exported to JavaScript.
  */
 #include <stdint.h>
 #include "platform.h"
 
-#define SCALE 3                      /* 320x240 logical -> 960x720 output */
+#define SCALE PIXEL_K                 /* output pixels per logical pixel */
 #define W (SCREEN_W * SCALE)
 #define H (SCREEN_H * SCALE)
 #define AUDIO_MAX 4096
@@ -43,14 +43,15 @@ void gfx_rect(int x, int y, int w, int h, int r, int g, int b)
         span(j, x * SCALE, (x + w) * SCALE, c);
 }
 
-/* Scanline fill of a convex polygon, sampled at the output resolution. */
+/* Scanline fill of a convex polygon. Vertices arrive in device pixels (PIXEL_K per logical
+   pixel), so car and road edges keep sub-logical-pixel precision. */
 void gfx_poly(const Point *p, int n, int r, int g, int b)
 {
     uint32_t c = rgba(r, g, b);
-    int y, i, top = SCREEN_H, bot = 0;
+    int y, i, top = H, bot = 0;
     for (i = 0; i < n; i++) { if (p[i].y < top) top = p[i].y; if (p[i].y > bot) bot = p[i].y; }
-    for (y = top < 0 ? 0 : top * SCALE; y < bot * SCALE && y < H; y++) {
-        float fy = (y + 0.5f) / SCALE, lo = 1e9f, hi = -1e9f;
+    for (y = top < 0 ? 0 : top; y < bot && y < H; y++) {
+        float fy = y + 0.5f, lo = 1e9f, hi = -1e9f;
         for (i = 0; i < n; i++) {
             Point a = p[i], d = p[(i + 1) % n];
             if ((a.y <= fy) != (d.y <= fy)) {
@@ -59,7 +60,7 @@ void gfx_poly(const Point *p, int n, int r, int g, int b)
                 if (x > hi) hi = x;
             }
         }
-        if (hi >= lo) span(y, (int)(lo * SCALE + 0.5f), (int)(hi * SCALE + 0.5f), c);
+        if (hi >= lo) span(y, (int)(lo + 0.5f), (int)(hi + 0.5f), c);
     }
 }
 

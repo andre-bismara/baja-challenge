@@ -110,6 +110,7 @@ optst:    .res 2          ; 1 = stereo
 optsfx:   .res 2          ; 0..10
 optmus:   .res 2
 prow:     .res 2          ; row of the pause menu
+optmph:   .res 2          ; 1 = mph, 0 = km/h (pause menu)
 sfxpan:   .res 2          ; side of the next effect: 0 centre, 1 left, 2 right
 obpos:    .res 2          ; obstacle search: start position, distance, lateral
 obmov:    .res 2
@@ -1064,7 +1065,7 @@ st_pause:
   lda prow
   dec a
   jpl @row
-  lda #4
+  lda #5
   bra @row
 @down:
   lda hit
@@ -1072,7 +1073,7 @@ st_pause:
   jeq @adjust
   lda prow
   inc a
-  cmp #5
+  cmp #6
   jcc @row
   lda #0
 @row:
@@ -1105,6 +1106,16 @@ st_pause:
   ldx #optsfx
   bra @level
 @mus:
+  cmp #4                 ; speed unit
+  jne @mus2
+  lda hit
+  and #B_LEFT|B_RIGHT|B_OK
+  jeq @keys
+  lda optmph
+  eor #1
+  sta optmph
+  bra @changed
+@mus2:
   cmp #3
   jne @keys
   ldx #optmus
@@ -1142,7 +1153,7 @@ st_pause:
   jeq @r
   lda prow
   jeq @resume
-  cmp #4
+  cmp #5
   jeq @quit
 @r:
   rts
@@ -2126,15 +2137,27 @@ print:
   rts
 
 .macro TEXT str, x_, y_, pal_
-  lda #x_
-  sta sx
-  lda #y_
-  sta sy
-  lda #($30 | (pal_ << 1))
-  sta attr
-  ldx #str
-  jsr print
+  jsr text_inline        ; 8 bytes of inline data follow: string, x, y, attribute
+  .word str, x_, y_, ($30 | (pal_ << 1))
 .endmacro
+
+text_inline:             ; compact form of "set sx, sy, attr, X and print" (saves 10 bytes per use)
+  .a16
+  plx                    ; X = address of the last byte of the jsr; data starts at X+1
+  lda a:3,x
+  sta sx
+  lda a:5,x
+  sta sy
+  lda a:7,x
+  sta attr
+  lda a:1,x
+  tay
+  txa
+  clc
+  adc #8                 ; return address: just after the data
+  pha
+  tyx
+  jmp print
 
 digit:                    ; A = 0..9
   .a16
@@ -2246,6 +2269,18 @@ hud:
   sta sy
   lda speed
   lsr
+  ldx optmph
+  beq @kmh
+  pha                    ; mph = km/h * 5 / 8
+  asl
+  asl
+  clc
+  adc 1,s
+  plx
+  lsr
+  lsr
+  lsr
+@kmh:
   sta $4204
   A8
   STAI $4206, 100
@@ -2259,7 +2294,14 @@ hud:
   jsr digit
   pla
   jsr num2
-  TEXT s_kmh, 224, 208, 6
+  jsr unit_str
+  lda #224
+  sta sx
+  lda #208
+  sta sy
+  lda #$3C
+  sta attr
+  jsr print
   lda car_
   asl
   tax
@@ -2994,7 +3036,21 @@ draw_pause:
   sta sx
   lda optmus
   jsr num2
-  ROW 4, s_quit, 79, 100
+  ROW 4, s_unit, 72, 100
+  lda #156
+  sta sx
+  jsr unit_str
+  jsr print
+  ROW 5, s_quit, 79, 114
+  rts
+
+unit_str:                ; X = "KMH" or "MPH" depending on the chosen unit
+  .a16
+  ldx #s_kmh
+  lda optmph
+  beq @k
+  ldx #s_mph
+@k:
   rts
 
 player_car:
@@ -3187,6 +3243,8 @@ s_of3:    .byte "/3",0
 s_pos:    .byte "POS ",0
 s_of4:    .byte "/4",0
 s_kmh:    .byte "KMH",0
+s_mph:    .byte "MPH",0
+s_unit:   .byte "VELOC.:",0
 s_time:   .byte "TEMPO ",0
 .include "assets.inc"
 

@@ -20,3 +20,4 @@ consoles/neogeo/assets.h
 consoles/dreamcast/build/
 consoles/dreamcast/*.elf
 docs/screenshots/teste/
+consoles/ps1/src/hd/malhas.h
