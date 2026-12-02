@@ -1,7 +1,7 @@
 # Baja Challenge: developer map (read this first)
 
 Compact map for humans and for the AI skill. Read this instead of exploring the repo.
-Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerly "Baja HD").
+Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerly "Baja HD"). Internal ids were renamed too (since 1.2.2): Android package `io.github.andrebismara.bajachallenge`, macOS id `com.andrebismara.bajachallenge`, MAME set `bajachal`, PS1 `BAJA.EXE` (8.3 name) and volume `BAJA_CHALLENGE`. Do not reintroduce `bajahd`.
 
 ## Offline tool cache (check here BEFORE downloading anything)
 - `tools/cache/` is in git. Run `bash tools/cache/preparar.sh` first: it verifies `SHA256SUMS-cache.txt`, joins the split Panda3D wheel and unpacks GBDK-2020 to `/opt/gbdk` (Game Boy / Game Gear: `bash consoles/portatil/build.sh`).

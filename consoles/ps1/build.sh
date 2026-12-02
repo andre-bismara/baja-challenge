@@ -18,5 +18,5 @@ cmake -S . -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$P
   -DPSN00BSDK_TC=$PS1_GCC -DPSN00BSDK_TARGET=$PREFIXO
 cmake --build "$B"
 mkdir -p ../../dist
-chdman createcd -i "$B/bajahd.cue" -o ../../dist/BajaChallenge-1.2.2-PS1.chd -f
+chdman createcd -i "$B/baja.cue" -o ../../dist/BajaChallenge-1.2.2-PS1.chd -f
 chdman verify -i ../../dist/BajaChallenge-1.2.2-PS1.chd

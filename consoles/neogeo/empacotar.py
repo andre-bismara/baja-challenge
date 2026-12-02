@@ -17,5 +17,5 @@ cab += b"BAJA CHALLENGE".ljust(33, b"\0") + b"homebrew".ljust(17, b"\0")
                                                roms["ba1-m1.m1"] + roms["ba1-v1.v1"] + bytes(c))
 with zipfile.ZipFile(dist / "BajaChallenge-1.2.2-NeoGeo-MAME.zip", "w", zipfile.ZIP_DEFLATED) as z:
     for n, d in roms.items():
-        z.writestr("bajahd/" + n, d)
+        z.writestr("bajachal/" + n, d)
     z.write(pathlib.Path(__file__).parent / "mame-neogeo.xml", "hash/neogeo.xml")

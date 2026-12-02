@@ -40,7 +40,7 @@ if game.lower().endswith(".neo"):
 else:
     with zipfile.ZipFile(game) as z:
         files = {n: z.read(n) for n in z.namelist()}
-    files["bajahd/ba1-p1.p1"] = patch(files["bajahd/ba1-p1.p1"], code)
+    files["bajachal/ba1-p1.p1"] = patch(files["bajachal/ba1-p1.p1"], code)
     with zipfile.ZipFile(game, "w", zipfile.ZIP_DEFLATED) as z:
         for n, d in files.items():
             z.writestr(n, d)
