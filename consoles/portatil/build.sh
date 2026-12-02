@@ -8,8 +8,8 @@ mkdir -p ../../dist
 W=$(mktemp -d)
 python3 gen_assets.py gb
 "$GBDK/bin/lcc" -msm83:gb -Wf--opt-code-speed -Wf--max-allocs-per-node20000 -Wm-yn"BAJA CHALLENGE" -o "$W/baja.gb" main.c
-cp "$W/baja.gb" ../../dist/BajaChallenge-1.2.1-GameBoy.gb
+cp "$W/baja.gb" ../../dist/BajaChallenge-1.2.2-GameBoy.gb
 python3 gen_assets.py gg
 "$GBDK/bin/lcc" -mz80:gg -Wm-yo4 -Wf--opt-code-speed -Wf--max-allocs-per-node20000 -o "$W/baja.gg" main.c
-cp "$W/baja.gg" ../../dist/BajaChallenge-1.2.1-GameGear.gg
-ls -l ../../dist/BajaChallenge-1.2.1-Game*
+cp "$W/baja.gg" ../../dist/BajaChallenge-1.2.2-GameGear.gg
+ls -l ../../dist/BajaChallenge-1.2.2-Game*

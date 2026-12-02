@@ -16,7 +16,7 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).
 - PS1 and Neo Geo are SKIP (no BIOS, never committed): ask the owner to attach the BIOS if a real test is needed. PASS only means the picture is not blank; it is a smoke test, not gameplay verification.
 - apt: `xvfb xdotool imagemagick mednafen mupen64plus-ui-console mupen64plus-input-sdl mupen64plus-audio-sdl mupen64plus-rsp-hle libgl1-mesa-dri`; the angrylion plugin is in Release `dreamcast-toolchain-v1`. The mupen64plus binary is `/usr/games/mupen64plus` (not in PATH). Never run `pkill -f` with a pattern that appears in your own command line (it kills the shell).
-- Last run (1.2.1, this session): PASS snes, megadrive, gameboy, gamegear, n64, dreamcast, core, pc, android; SKIP ps1, neogeo.
+- Last run (1.2.2): PASS snes, megadrive, gameboy, gamegear, n64, dreamcast, core, pc, android; SKIP ps1, neogeo (PS1 was checked by hand with scph1001, see PS1 music).
 
 ## PS1 music: CD-XA ADPCM (since 1.2.1; playback verified in Mednafen with scph1001)
 - The 4 songs are XA-ADPCM streams in `MUSICA.XA` (file 1, channels 0..3 = menu, dunas, mata, canion), level B stereo 18.9 kHz, interleaved in 8 slots at single speed; slots 4..7 are silence. This made the `.chd` 9.9 MB instead of 50.5 MB (4 CD-audio tracks).
@@ -24,11 +24,18 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - psxavenc: Release v0.3.1 is cached in `tools/cache/psxavenc/psxavenc-linux.zip` (static binary; `bash tools/cache/preparar.sh` unzips it to `tools/cache/psxavenc/bin/psxavenc`). Use `-t xacd` (`-t xa` crashed with a buffer overflow); `gen_xa.py` clears the EOF flag of interleaved sectors and recomputes the EDC.
 - Checked here: the CHD verifies, `MUSICA.XA` is in the directory, 12352 contiguous XA sectors with channels 0..7 repeating. Verified (Mednafen 1.29, BIOS NA scph1001.bin md5 924e392ed05558ffdb115408c263dccf, `-psx.bios_na`, disc region SCEA recognised): the game boots and music plays (silence during BIOS/boot ~32 s, then continuous music with sane pitch/tempo, rms ~500-1100). Capture: `SDL_AUDIODRIVER=disk SDL_DISKAUDIOFILE=out.raw mednafen -sound.driver sdl -psx.bios_na scph1001.bin disc.cue` (extract CHD with `chdman extractcd`; 48 kHz s16 stereo, runs much faster than real time, delete the huge raw file). Not checked on hardware. Beware: PS1 BIOS files downloaded from GitHub may be saved as HTML pages (check size 524288 + md5). If music is silent or too fast/slow, suspect the mode bits (try adding `CdlModeSpeed` and a 16-slot layout) or the SPU CD volume.
 
+## Track textures (since 1.2.2): swap a texture cheaply
+- Source of truth: `jogo/texturas/{dunas,mata,canion}.png` (512x512 RGB, from the base-colour image inside the `.glb` scans: dunas = barren_soil, mata = asphalt_texture_3d_scan, canion = desert_landscape). Only the DRIVING surface uses them (not ground/scenery). To swap: extract the baseColor PNG from the GLB (JSON chunk -> `materials[0].pbrMetallicRoughness.baseColorTexture` -> image -> bufferView in the BIN chunk), resize to 512x512 RGB, overwrite the PNG, rebuild. Black pixels (<12 luma) are ignored (atlas padding).
+- PC: `jogo/dados.py` key `textura=` per track; `jogo/pista.py` builds a separate textured road mesh (1 tile = 6 m, `Texture.repeat=True`; the custom shader multiplies the vertex colour, kept near white).
+- Consoles: `consoles/comum/texturas.py` (`cores(i, n)` = n luminance-quantile colours dark->light, `grade(i)` = 16x3 sampled colours). Mega Drive / Neo Geo / SNES `gen_assets.py` overwrite their two road palette entries with `cores(i,4)[2]`, `[1]`; Game Gear colours are hardcoded BGR444 in `portatil/main.c` (`BGP`, `cycle_road`; recompute with the same function); Game Boy has only grey shades (unchanged). PS1/Android/N64/Dreamcast: `ps1/gen_dados.py` writes `ROADTEX[3][16][3][3]` into `dados.h`; `game.c` `draw_world` draws the road as 3 lateral strips coloured from `ROADTEX[track][seg&15]`; `TRACKS[].road1/road2` hold `cores(i,4)[2]/[1]`.
+- Build all after a swap: see commands in each section (PS1: `PSN00BSDK=/opt/tc/PSn00bSDK-0.24-Linux PS1_GCC=/opt/tc`; N64: `LIBDRAGON=~/libdragon`; Dreamcast: `KOS=~/kallistios/kallistios`; desktop: `python3 packaging/build_desktop.py tools/cache/desktop` takes ~5+ min, run it in the background).
+- PC race check: `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 python3 main.py`, wait 25 s, Return x3 (1.5 s apart), wait 10 s, hold Up 4 s, screenshot with `import -window root`.
+
 ## Versions and bump rule
 | Group | Systems | Current |
 |---|---|---|
-| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.2.1 |
-| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.2.1 |
+| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.2.2 |
+| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.2.2 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
 regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.txt`).

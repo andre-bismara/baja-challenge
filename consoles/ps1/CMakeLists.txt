@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(bajahd LANGUAGES C ASM VERSION 1.2.1 DESCRIPTION "BAJA CHALLENGE")
+project(bajahd LANGUAGES C ASM VERSION 1.2.2 DESCRIPTION "BAJA CHALLENGE")
 psn00bsdk_add_executable(bajahd GPREL src/main_psx.c src/game.c)
 target_include_directories(bajahd PRIVATE src)
 psn00bsdk_add_cd_image(iso bajahd iso.xml DEPENDS bajahd system.cnf audio/musica.xa)

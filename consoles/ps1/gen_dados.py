@@ -5,7 +5,7 @@ import numpy as np
 AQUI = pathlib.Path(__file__).resolve().parent
 ESCALA = 90   # game units per metre
 RAIZ = AQUI.parent.parent
-sys.path.insert(0, str(AQUI.parent))
+sys.path.insert(0, str(AQUI.parent)); sys.path.insert(0, str(AQUI.parent / 'comum'))
 from dados_console import CARROS, PISTAS, ORDEM, tracado, obstaculos
 from modelos_limpos import modelo, CARROS as MODELOS
 
@@ -62,6 +62,8 @@ for i, l in enumerate(obs):         # pos: 1/65536 of a lap; lat: 1/256 of the r
 o.append("static const Obst *const OBSTS[3] = {OBST0, OBST1, OBST2};")
 o.append("static const int NOBST[3] = {" + ",".join(str(len(l)) for l in obs) + "};")
 o.append("static const short TRACK_XYZ[3][256][3] = {" + ",\n".join(xyz) + "};")
+import texturas as TX   # consoles/comum/texturas.py: road colours sampled from jogo/texturas
+o.append("static const unsigned char ROADTEX[3][16][3][3] = {" + ",".join("{" + ",".join(lista([lista(c) for c in r]) for r in TX.grade(t)) + "}" for t in range(3)) + "};")
 o.append("static const signed char MINI[3][256][2] = {" + ",\n".join(mini) + "};")
 o.append("typedef struct { const char *name, *desc; short top, acc, steer, slide, ngears, gears[6]; "
          "unsigned char r, g, b; short tone; } CarDef;")

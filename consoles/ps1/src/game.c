@@ -27,11 +27,11 @@ typedef struct {
 
 static const Track TRACKS[3] = {
     { "DUNAS DO SERTAO", HALF0, {70,70,170}, {245,185,130}, {255,225,110}, {228,196,140}, {214,180,122},
-      {196,150,98}, {184,138,88}, {240,240,240}, {205,35,35}, {60,110,50}, {150,105,65} },
+      {103,62,32}, {94,56,28}, {240,240,240}, {205,35,35}, {60,110,50}, {150,105,65} },
     { "TRILHA DA MATA", HALF1, {60,125,200}, {175,215,190}, {255,255,200}, {72,128,52}, {60,112,44},
-      {128,94,62}, {114,82,54}, {240,240,240}, {205,35,35}, {30,92,34}, {80,58,38} },
+      {113,106,97}, {100,93,83}, {240,240,240}, {205,35,35}, {30,92,34}, {80,58,38} },
     { "CANION VERMELHO", HALF2, {90,60,130}, {235,160,105}, {255,195,80}, {166,82,52}, {150,70,42},
-      {196,118,78}, {178,102,66}, {240,224,196}, {165,35,20}, {135,55,35}, {110,60,40} },
+      {235,161,108}, {231,157,108}, {240,224,196}, {165,35,20}, {135,55,35}, {110,60,40} },
 };
 
 typedef struct {
@@ -799,13 +799,26 @@ static void draw_world(int camS)
         Vec *a = L[k], *b = L[k + 1];
         Color ground = fade(band ? t->ground1 : t->ground2, t->sky2, fog);
         Color road = fade(band ? t->road1 : t->road2, t->sky2, fog);
+        Color rstrip[3];
+        for (i = 0; i < 3; i++) {   /* road surface texture: colours sampled from the track texture */
+            const unsigned char *tx = ROADTEX[trackNo][seg & 15][i];
+            Color tc = {tx[0], tx[1], tx[2]};
+            rstrip[i] = fade(tc, t->sky2, fog);
+        }
         Color edge = fade(band ? t->edge1 : t->edge2, t->sky2, fog);
         if (a[2].z < -600 && b[2].z < -600) continue;
         quad3d(a[0], a[1], b[1], b[0], ground);
         quad3d(a[4], a[5], b[5], b[4], ground);
         quad3d(a[1], a[2], b[2], b[1], edge);
         quad3d(a[3], a[4], b[4], b[3], edge);
-        quad3d(a[2], a[3], b[3], b[2], road);
+        for (i = 0; i < 3; i++) {            /* three lateral strips, each with its own texture colour */
+            Vec p0 = a[2], p1 = a[2], q0 = b[2], q1 = b[2];
+            p0.x += (a[3].x - a[2].x) * i / 3;     p0.y += (a[3].y - a[2].y) * i / 3;     p0.z += (a[3].z - a[2].z) * i / 3;
+            p1.x += (a[3].x - a[2].x) * (i+1) / 3; p1.y += (a[3].y - a[2].y) * (i+1) / 3; p1.z += (a[3].z - a[2].z) * (i+1) / 3;
+            q0.x += (b[3].x - b[2].x) * i / 3;     q0.y += (b[3].y - b[2].y) * i / 3;     q0.z += (b[3].z - b[2].z) * i / 3;
+            q1.x += (b[3].x - b[2].x) * (i+1) / 3; q1.y += (b[3].y - b[2].y) * (i+1) / 3; q1.z += (b[3].z - b[2].z) * (i+1) / 3;
+            quad3d(p0, p1, q1, q0, rstrip[i]);
+        }
         if (seg == 0) {                      /* start / finish line */
             for (i = 0; i < 8; i++) {
                 Vec p0 = a[2], p1 = a[2], q0 = b[2], q1 = b[2];

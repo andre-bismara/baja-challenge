@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Generates assets.h and the graphics ROMs (c1.bin, c2.bin, s1.bin) of the Neo Geo version."""
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'comum')); import texturas as TX
 import pathlib, random, re, sys, unicodedata
 import numpy as np
 from PIL import Image, ImageDraw
@@ -125,6 +126,8 @@ arr("u8", "ROAD_W", widths)
 road_c = [[(224,192,128),(192,144,96),(176,128,80),(240,240,240),(208,32,32),(240,224,192)],
           [(64,128,48),(128,96,64),(112,80,48),(240,240,240),(208,32,32),(176,144,112)],
           [(160,80,48),(192,112,64),(176,96,48),(240,224,192),(160,32,16),(240,224,192)]]
+for _i in range(3):                       # road surface colours come from the textures (comum/texturas.py)
+    _c = TX.cores(_i, 4); road_c[_i][1], road_c[_i][2] = _c[2], _c[1]
 arr("u16", "ROAD_COL", [neo(*c) for t in road_c for c in t])      # ground, road x2, edge x2, line
 (saida / "c1.bin").write_bytes(bytes(c1))
 (saida / "c2.bin").write_bytes(bytes(c2))
