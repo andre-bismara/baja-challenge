@@ -120,7 +120,7 @@ pseudo-3D with chip sound on Game Boy and Game Gear.
   from your own BIOS with
   `python3 consoles/neogeo/copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.2.2-NeoGeo.neo`.
   For MAME, extract the ZIP and, with your `neogeo.zip` in `roms`, run
-  `mame neogeo bajahd -rompath "roms;extracted_folder" -hashpath extracted_folder/hash`.
+  `mame neogeo bajachal -rompath "roms;extracted_folder" -hashpath extracted_folder/hash`.
 - **PlayStation:** this version builds and its logic was tested on a computer,
   but the disc was not tested in an emulator.
 
@@ -165,7 +165,7 @@ Keyboards and gamepads supported by the system WebView may also work. To build:
    **"Add python.exe to PATH"**.
 2. Download the game (**Code → Download ZIP**) or clone it:
    ```powershell
-   git clone https://github.com/andre-bismara/jogo-baja-challenge.git
+   git clone https://github.com/andre-bismara/baja-challenge.git
    ```
 3. Open PowerShell in the game folder.
 4. First time only, create a virtual environment and install dependencies:
@@ -394,7 +394,7 @@ Game Boy e Game Gear em pseudo-3D simplificado, com som do próprio chip.
   distribuída aqui: copie-a da sua BIOS com
   `python3 consoles/neogeo/copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.2.2-NeoGeo.neo`.
   No MAME, extraia o ZIP e rode, com a sua `neogeo.zip` na pasta `roms`:
-  `mame neogeo bajahd -rompath "roms;pasta_extraida" -hashpath pasta_extraida/hash`.
+  `mame neogeo bajachal -rompath "roms;pasta_extraida" -hashpath pasta_extraida/hash`.
 - **PlayStation:** esta versão compila e a lógica foi testada no computador, mas
   o disco não foi testado em emulador.
 
@@ -445,10 +445,10 @@ script).
 2. **Baixe o jogo**: no GitHub clique em **Code → Download ZIP** e extraia a
    pasta, ou, se você usa Git:
    ```powershell
-   git clone https://github.com/andre-bismara/jogo-baja-challenge.git
+   git clone https://github.com/andre-bismara/baja-challenge.git
    ```
 3. **Abra o PowerShell dentro da pasta do jogo.** No Explorador de Arquivos, abra
-   a pasta `jogo-baja-challenge`, clique na barra de endereço, digite `powershell`
+   a pasta `baja-challenge`, clique na barra de endereço, digite `powershell`
    e aperte Enter.
 4. **Crie um ambiente virtual e instale as dependências** (só na primeira vez):
    ```powershell
@@ -473,7 +473,7 @@ script).
 2. **Baixe o jogo**: no GitHub clique em **Code → Download ZIP** e extraia, ou
    use o Git no Terminal:
    ```bash
-   git clone https://github.com/andre-bismara/jogo-baja-challenge.git
+   git clone https://github.com/andre-bismara/baja-challenge.git
    ```
 3. **Abra o Terminal na pasta do jogo** (no Finder, clique com o botão direito na
    pasta → *Novo Terminal na Pasta*, ou use `cd` até ela).

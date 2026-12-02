@@ -1,4 +1,4 @@
-package io.github.andrebismara.bajahd;
+package io.github.andrebismara.bajachallenge;
 
 import android.app.Activity;
 import android.os.Bundle;

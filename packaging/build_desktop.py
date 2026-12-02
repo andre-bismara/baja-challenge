@@ -87,7 +87,7 @@ def msi(d):
             if os.path.isdir(p):
                 xml.append(f'<Directory Id="d{n}" Name={quoteattr(nome)}>{pasta(p)}</Directory>')
             else:
-                g = str(uuid.uuid5(uuid.NAMESPACE_URL, "bajahd/" + os.path.relpath(p, d))).upper()
+                g = str(uuid.uuid5(uuid.NAMESPACE_URL, "bajachallenge/" + os.path.relpath(p, d))).upper()
                 refs.append(f'<ComponentRef Id="c{n}"/>')
                 atalho = ""
                 if os.path.relpath(p, d) == "BajaChallenge.exe":
@@ -104,7 +104,7 @@ def msi(d):
  UpgradeCode="8F1B6C52-6C0E-4B7C-9A55-2D0B7E4A91C3">
 <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine"/>
 <MajorUpgrade DowngradeErrorMessage="Uma versao mais nova ja esta instalada."/>
-<Media Id="1" Cabinet="bajahd.cab" EmbedCab="yes"/>
+<Media Id="1" Cabinet="bajachallenge.cab" EmbedCab="yes"/>
 <Icon Id="icone.ico" SourceFile="{d}/icone.ico"/>
 <Property Id="ARPPRODUCTICON" Value="icone.ico"/>
 <Directory Id="TARGETDIR" Name="SourceDir">
@@ -113,8 +113,8 @@ def msi(d):
 </Directory>
 <Feature Id="Jogo" Level="1">{"".join(refs)}</Feature>
 </Product></Wix>"""
-    open(f"{OBRA}/bajahd.wxs", "w").write(wxs)
-    run("wixl", "--arch", "x64", "-o", f"{DIST}/BajaChallenge-{VER}-x64.msi", f"{OBRA}/bajahd.wxs")
+    open(f"{OBRA}/bajachallenge.wxs", "w").write(wxs)
+    run("wixl", "--arch", "x64", "-o", f"{DIST}/BajaChallenge-{VER}-x64.msi", f"{OBRA}/bajachallenge.wxs")
 
 
 def enxugar(pasta, arch):

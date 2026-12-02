@@ -3,7 +3,7 @@
 # Ubuntu packages: clang lld aapt apksigner zipalign dalvik-exchange
 #                  android-sdk-platform-23 and a JDK.
 # Signing: set KEYSTORE and KS_PASS to keep the same key between releases
-# (key alias "bajahd"); otherwise a throwaway key is created.
+# (key alias "bajachallenge"); otherwise a throwaway key is created.
 set -euo pipefail
 cd "$(dirname "$0")"
 ANDROID_JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
@@ -34,17 +34,17 @@ done
 
 # 3. Icon, Java -> DEX, package, align and sign
 python3 icon.py "$B/res/drawable/icon.png"
-javac -nowarn --release 8 -cp "$ANDROID_JAR" -d "$B/classes" java/io/github/andrebismara/bajahd/MainActivity.java
+javac -nowarn --release 8 -cp "$ANDROID_JAR" -d "$B/classes" java/io/github/andrebismara/bajachallenge/MainActivity.java
 dalvik-exchange --dex --min-sdk-version=24 --output="$B/classes.dex" "$B/classes"
 aapt package -f -M AndroidManifest.xml -S "$B/res" -A "$B/assets" -I "$ANDROID_JAR" -0 arsc -0 ogg -F "$B/unsigned.apk"
 (cd "$B" && aapt add unsigned.apk classes.dex >/dev/null)
 zipalign -f -p 4 "$B/unsigned.apk" "$B/aligned.apk"
 if [ -z "${KEYSTORE:-}" ]; then
-  KEYSTORE=$B/key.jks KS_PASS=bajahd-local
-  keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias bajahd \
+  KEYSTORE=$B/key.jks KS_PASS=bajachallenge-local
+  keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias bajachallenge \
     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=BAJA CHALLENGE" 2>/dev/null
 fi
-apksigner sign --ks "$KEYSTORE" --ks-pass "pass:$KS_PASS" --ks-key-alias bajahd --out "$OUT" "$B/aligned.apk"
+apksigner sign --ks "$KEYSTORE" --ks-pass "pass:$KS_PASS" --ks-key-alias bajachallenge --out "$OUT" "$B/aligned.apk"
 rm -f "$OUT.idsig"
 apksigner verify --verbose "$OUT"
 echo "OK: $OUT"

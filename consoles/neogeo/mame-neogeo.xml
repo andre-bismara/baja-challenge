@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!DOCTYPE softwarelist SYSTEM "softwarelist.dtd">
 <softwarelist name="neogeo" description="BAJA CHALLENGE (homebrew)">
-  <software name="bajahd">
+  <software name="bajachal">
     <description>BAJA CHALLENGE</description>
     <year>2026</year>
     <publisher>homebrew</publisher>
