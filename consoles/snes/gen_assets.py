@@ -6,6 +6,8 @@ from PIL import Image, ImageDraw
 here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent))
 from dados_console import CARROS, ORDEM, PISTAS, curvas, obstaculos
+# 1.5.0: the 2D consoles keep the first 3 tracks and 4 cars (ROM/VRAM limits; SNES bank 0 is full)
+CARROS, ORDEM, PISTAS = CARROS[:4], ORDEM[:4], PISTAS[:3]
 sys.path.insert(0, str(here.parent / "comum"))
 from sprites_carros import renderizar, indexar, prop
 from audio16 import ARQUIVOS, MUSICAS, brr, decodificar, motor, tabela_motor

@@ -19,6 +19,8 @@ CONTROLES
   Espaco freio de mao   C camera   R volta para a pista
   M som   N musica   Enter comeca
   Esc ou P pausa (mono/estereo, volumes, voltar ao menu)
+  No menu: Tab troca corrida livre / campeonato, Q e E mudam as voltas.
+  Os volumes e opcoes de som ficam salvos sozinhos (config.json na pasta de dados).
 
 Problemas: veja log.txt em %LOCALAPPDATA%\BajaChallenge (Windows) ou
 ~/Library/Application Support/BajaChallenge (macOS).

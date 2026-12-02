@@ -44,9 +44,28 @@ CARROS = {
         cor=color.rgb32(235, 235, 238), cor2=color.rgb32(215, 25, 25),
         turbo=True,
     ),
+    # --- 1.5.0: two hybrids; every number is a blend of the two parents (see ferramentas/hibridos.py)
+    "falcao": dict(
+        nome="Falcão", tipo="Cupê esportivo turbo", tom=1.06,
+        motor="V4 1.8 turbo",
+        vel_max=158, acel=9.9, aderencia=5.3, direcao=1.0,
+        rpm_marcha_lenta=950, rpm_max=7800,
+        marchas=[0.265, 0.435, 0.61, 0.805, 1.0],
+        cor=color.rgb32(20, 110, 120), cor2=color.rgb32(235, 140, 30),
+        turbo=True, pais=("gaviao", "lobo"),
+    ),
+    "onca": dict(
+        nome="Onça", tipo="Muscle compacto", tom=1.10,
+        motor="V6 2.0 preparado",
+        vel_max=152, acel=10.2, aderencia=5.2, direcao=1.0,
+        rpm_marcha_lenta=1000, rpm_max=8400,
+        marchas=[0.25, 0.4, 0.55, 0.7, 0.85, 1.0],
+        cor=color.rgb32(225, 160, 20), cor2=color.rgb32(30, 30, 34),
+        turbo=False, pais=("touro", "vespa"),
+    ),
 }
 
-ORDEM_CARROS = ["gaviao", "touro", "vespa", "lobo"]
+ORDEM_CARROS = ["gaviao", "touro", "vespa", "lobo", "falcao", "onca"]
 
 # ------------------------------------------------------------------ tracks
 # pontos: control points (x, z) in metres of a closed curve.
@@ -96,8 +115,37 @@ PISTAS = {
         ceu="sky_sunset", neblina=color.rgb32(220, 150, 110),
         decoracao="canion",
     ),
+    "cidade": dict(
+        nome="Neon da Cidade",
+        descricao="Avenidas à noite entre prédios iluminados, curvas fechadas.",
+        pontos=[(0, 0), (110, 0), (190, 0), (235, 35), (240, 100), (205, 140), (150, 150),
+                (120, 185), (125, 245), (95, 285), (30, 290), (-20, 255), (-25, 190),
+                (-70, 150), (-130, 140), (-170, 100), (-165, 35), (-110, 0)],
+        relevo=[(1.2, 5, 0.0)],
+        saltos=[(0.62, 1.0, 8)],
+        largura=14,
+        textura="jogo/texturas/cidade.png", cor_pista=color.rgb32(60, 62, 72), cor_chao=color.rgb32(26, 28, 38),
+        cor_barranco=color.rgb32(40, 42, 54),
+        ceu="ceu_cidade", neblina=color.rgb32(24, 28, 56),
+        decoracao="cidade", brilho=0.52,
+    ),
+    "apocalipse": dict(
+        nome="Ruínas do Apocalipse",
+        descricao="Cidade destruída sob tempestade de raios, asfalto rachado.",
+        pontos=[(0, 0), (100, -20), (180, 0), (240, 60), (250, 140), (210, 210), (140, 240),
+                (120, 300), (150, 360), (100, 410), (20, 400), (-40, 350), (-30, 280),
+                (-90, 240), (-160, 250), (-210, 200), (-200, 130), (-150, 80), (-90, 60), (-60, 20)],
+        relevo=[(3.5, 3, 0.8), (1.5, 8, 2.2)],
+        saltos=[(0.25, 1.8, 8), (0.68, 2.0, 8)],
+        largura=13,
+        textura="jogo/texturas/apocalipse.png", cor_pista=color.rgb32(88, 80, 74), cor_chao=color.rgb32(72, 56, 46),
+        cor_barranco=color.rgb32(66, 54, 46),
+        ceu="ceu_apocalipse", neblina=color.rgb32(96, 70, 62),
+        decoracao="apocalipse", brilho=0.72, relampagos=True,
+    ),
 }
 
-ORDEM_PISTAS = ["dunas", "mata", "canion"]
+ORDEM_PISTAS = ["dunas", "mata", "canion", "cidade", "apocalipse"]
 
-VOLTAS = 3
+VOLTAS = 3            # default number of laps
+VOLTAS_MIN, VOLTAS_MAX = 1, 10   # free race: the player picks the number of laps (1.5.0)

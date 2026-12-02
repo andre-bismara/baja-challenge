@@ -74,7 +74,7 @@ void main(){ vec4 w = uM * vec4(aPos, 1.0); vW = w.xyz; vN = mat3(uM) * aNor; vC
 const FS = `#version 300 es
 precision highp float;
 uniform sampler2D uTex; uniform float uUseTex; uniform float uSmooth; uniform float uUnlit;
-uniform vec3 uCam; uniform vec3 uSun; uniform vec4 uFog; uniform vec2 uFogRange;
+uniform vec3 uCam; uniform vec3 uSun; uniform vec4 uFog; uniform vec2 uFogRange; uniform float uBright; uniform float uFlash;
 in vec3 vW; in vec3 vN; in vec4 vC; in vec2 vUV; out vec4 oC;
 void main(){
   vec3 v = uCam - vW; vec3 vd = normalize(v);
@@ -85,13 +85,14 @@ void main(){
     vec3 l = normalize(uSun);
     float dif = max(dot(n, l), 0.0), sky = 0.5 + 0.5 * n.y;
     float luz = uSmooth > 0.5 ? 0.40 + 0.50 * dif + 0.20 * sky : 0.42 + 0.45 * dif + 0.18 * sky;
-    c.rgb *= luz;
+    c.rgb *= luz * uBright;
     if (uSmooth > 0.5) {
       float e = pow(max(dot(n, normalize(l + vd)), 0.0), 40.0), b = pow(1.0 - max(dot(n, vd), 0.0), 3.0);
       c.rgb += vec3(0.55, 0.55, 0.5) * e * 0.5 + vec3(0.55, 0.68, 0.85) * b * 0.22;
     }
     float t = clamp((length(v) - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);
     c.rgb = mix(c.rgb, uFog.rgb, t * uFog.a);
+    c.rgb = mix(c.rgb, vec3(0.80, 0.84, 1.0), uFlash * 0.6);
   }
   oC = c;
 }`;
@@ -100,14 +101,15 @@ out vec2 vP; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2)
   gl_Position = vec4(vP, 0.9999, 1.0); }`;
 const FS_SKY = `#version 300 es
 precision highp float;
-uniform sampler2D uTex; uniform vec3 uX, uY, uZ; uniform vec2 uT; uniform vec4 uF; in vec2 vP; out vec4 oC;
+uniform sampler2D uTex; uniform vec3 uX, uY, uZ; uniform vec2 uT; uniform vec4 uF; uniform float uFlash; in vec2 vP; out vec4 oC;
 void main(){
   vec3 d = normalize(uZ + vP.x * uT.x * uX + vP.y * uT.y * uY);
   float u = atan(d.x, d.z) / 6.2831853 + 0.5;
   float el = asin(clamp(d.y, -1.0, 1.0)) / 1.5707963;
   vec3 c = texture(uTex, vec2(u, 1.0 - clamp(el, 0.0, 1.0))).rgb;
-  // 1.4.1: the far ground is tinted by the fog colour; fade the sky into the same colour at the horizon so no flickering seam shows
+  // 1.5.0: the far ground is tinted by the fog colour; fade the sky into the same colour at the horizon so no flickering seam shows
   c = mix(c, uF.rgb, (1.0 - smoothstep(-0.02, 0.10, d.y)) * uF.a);
+  c = mix(c, vec3(0.80, 0.84, 1.0), uFlash * 0.6);
   oC = vec4(c, 1.0);
 }`;
 
@@ -133,7 +135,7 @@ const R = (() => {
   const white = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, white);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
-  const state = { cam: [0, 0, 0], fog: [0, 0, 0, 0], fogRange: [150, 900], sun: [0.45, 0.8, -0.35], vp: M4.id(), view: null, fov: 70 };
+  const state = { cam: [0, 0, 0], fog: [0, 0, 0, 0], fogRange: [150, 900], sun: [0.45, 0.8, -0.35], vp: M4.id(), view: null, fov: 70, bright: 1, flash: 0 };      // bright < 1 = night tracks (1.5.0), flash = lightning 0..1
 
   function texture(img, repeat) {
     const t = gl.createTexture();
@@ -180,7 +182,7 @@ const R = (() => {
     gl.useProgram(PS.p);
     const v = state.view, t = Math.tan(state.fov * Math.PI / 360), asp = cv.width / cv.height;
     gl.uniform3fv(PS.u.uX, v.x); gl.uniform3fv(PS.u.uY, v.y); gl.uniform3fv(PS.u.uZ, v.z);
-    gl.uniform2f(PS.u.uT, t, t / asp); gl.uniform4fv(PS.u.uF, state.fog);
+    gl.uniform2f(PS.u.uT, t, t / asp); gl.uniform4fv(PS.u.uF, state.fog); gl.uniform1f(PS.u.uFlash, state.flash);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(PS.u.uTex, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);
@@ -192,6 +194,7 @@ const R = (() => {
     gl.uniform3fv(P.u.uCam, state.cam); gl.uniform3fv(P.u.uSun, state.sun);
     gl.uniform4fv(P.u.uFog, state.fog); gl.uniform2fv(P.u.uFogRange, state.fogRange);
     gl.uniform1i(P.u.uTex, 0);
+    gl.uniform1f(P.u.uBright, state.bright); gl.uniform1f(P.u.uFlash, state.flash);
   }
   function draw(m, M, opt) {
     if (!m || !m.vao) return;

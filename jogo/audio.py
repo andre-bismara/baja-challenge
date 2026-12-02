@@ -1,9 +1,15 @@
 """Real-time audio mixing (engine, tyres, wind, turbo, effects)."""
 
+import json
+import math
 import os
+import sys
+from pathlib import Path
 
 from panda3d.core import Filename
 from ursina import application
+
+from .dados import ORDEM_PISTAS
 
 
 # real audio files shipped with the game (engine recording and music)
@@ -11,12 +17,55 @@ ARQUIVOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "audio_arqui
 VOLUME_GERAL = 1.0
 mudo = False
 sem_musica = False
-VOLUME_MUSICA = 0.45
+VOLUME_MUSICA = 0.62     # 1.5.0: songs were mastered to -14 LUFS with a pocket for the engine (ferramentas/equalizar_musica.py)
+INTRO_MUSICA = 0.5       # the song starts 50% louder than its settled level and eases down over ~12 s
 # options of the pause menu
 estereo = True
 milhas = False          # speed unit chosen in the pause menu: False = km/h, True = mph
 nivel_efeitos = 8        # 0..10
 nivel_musica = 8
+
+
+# ------------------------------------------------------------------ settings that persist (1.5.0)
+# Volumes, stereo/mono, mute and km/h-mph are written to a small JSON file on every change, so nothing
+# has to be saved by hand and they come back when the game is opened again (PC and Mac).
+def _arquivo_config():
+    if sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return base / "BajaChallenge" / "config.json"
+
+
+_CHAVES = ("estereo", "milhas", "nivel_efeitos", "nivel_musica", "mudo", "sem_musica")
+
+
+def carregar_config():
+    try:
+        dados = json.loads(_arquivo_config().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    g = globals()
+    for k in _CHAVES:
+        if k in dados:
+            v = dados[k]
+            g[k] = max(0, min(10, int(v))) if k.startswith("nivel_") else bool(v)
+
+
+def salvar_config():
+    """Writes the current settings; called after every change (never raises)."""
+    try:
+        arq = _arquivo_config()
+        arq.parent.mkdir(parents=True, exist_ok=True)
+        g = globals()
+        arq.write_text(json.dumps({k: g[k] for k in _CHAVES}), encoding="utf-8")
+    except OSError:
+        pass
+
+
+carregar_config()
 
 
 def posicionar(som, pan):
@@ -42,7 +91,7 @@ class Efeitos:
 
     def __init__(self, pasta):
         self.sons = {n: _carregar(pasta, n + ".wav") for n in
-                     ("batida", "pouso", "cambio", "bipe", "largada", "blowoff")}
+                     ("batida", "pouso", "cambio", "bipe", "largada", "blowoff", "trovao")}
 
     def tocar(self, nome, volume=1.0, pitch=1.0, pan=0.0):
         s = self.sons[nome]
@@ -59,15 +108,17 @@ class Musica:
 
     def __init__(self):
         self.faixas = {(n, st): _carregar(ARQUIVOS, f"musica_{n}{'' if st else '_mono'}.ogg", True)
-                       for n in ("menu", "dunas", "mata", "canion") for st in (True, False)}
+                       for n in ("menu",) + tuple(ORDEM_PISTAS) for st in (True, False)}
         self.atual = None
         self.tocando = None
+        self.t = 99.0          # seconds since the song started (drives the louder intro)
 
     def tocar(self, nome):
         """Starts track `nome` (None = silence)."""
         if self.tocando:
             self.tocando.stop()
         self.atual = nome
+        self.t = 0.0
         self.tocando = self.faixas[(nome, estereo)] if nome else None
         if nome:
             self.atualizar()
@@ -84,8 +135,15 @@ class Musica:
             self.tocando = novo
             novo.setTime(posicao)
             novo.play()
-        v = 0 if (mudo or sem_musica) else VOLUME_MUSICA * nivel_musica / 8
+        intro = 1.0 + INTRO_MUSICA * math.exp(-self.t / 12.0) if self.atual != "menu" else 1.0
+        v = 0 if (mudo or sem_musica) else VOLUME_MUSICA * intro * nivel_musica / 8
         self.tocando.setVolume(max(0.0, min(1.0, v)))
+
+    def passo(self, dt):
+        """Called every frame: eases the opening boost away so the music settles under the engines."""
+        if self.tocando and self.t < 40.0:
+            self.t += dt
+            self.atualizar()
 
 
 class SomCarro:
@@ -130,9 +188,9 @@ class SomCarro:
         giro = max(0.0, min(1.05, (rpm - self.lenta) / (self.maximo - self.lenta)))
         self.motor.setPlayRate(max(0.3, min(3.0, self.tom * (0.6 + 0.95 * giro))))
         if self.jogador:
-            _vol(self.motor, (0.35 + 0.65 * carga) * (0.7 + 0.3 * giro) * 0.8 * volume)
+            _vol(self.motor, (0.35 + 0.65 * carga) * (0.7 + 0.3 * giro) * 0.62 * volume)
         else:
-            _vol(self.motor, 0.7 * volume)
+            _vol(self.motor, 0.55 * volume)
 
         if not self.jogador:
             return
@@ -143,7 +201,7 @@ class SomCarro:
         e["derrapagem"].setPlayRate(0.8 + min(0.5, derrapagem / 20))
         _vol(e["derrapagem"], min(1.0, max(0.0, derrapagem - 2.0) / 8.0) * 0.6)
         e["vento"].setPlayRate(0.7 + kmh / 300)
-        _vol(e["vento"], (kmh / 170) ** 2 * 0.35)
+        _vol(e["vento"], (kmh / 170) ** 2 * 0.28)
         if "turbo" in e:
             e["turbo"].setPlayRate(0.55 + 0.6 * turbo)
             _vol(e["turbo"], turbo ** 2 * 0.22)

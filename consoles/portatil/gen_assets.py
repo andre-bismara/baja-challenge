@@ -5,6 +5,8 @@ import numpy as np
 AQUI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent))
 from dados_console import CARROS, ORDEM, PISTAS, CORRIDA, MENU, curvas, obstaculos
+# 1.5.0: the 2D consoles keep the first 3 tracks and 4 cars (ROM/VRAM limits; SNES bank 0 is full)
+CARROS, ORDEM, PISTAS = CARROS[:4], ORDEM[:4], PISTAS[:3]
 from sprites_carros import renderizar, indexar, prop
 
 GG = sys.argv[1] == "gg"

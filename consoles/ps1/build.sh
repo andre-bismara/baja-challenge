@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/BajaChallenge-1.4.1-PS1.chd. Needs PSN00BSDK (0.24), PS1_GCC (mipsel-none-elf),
+# Builds dist/BajaChallenge-1.5.0-PS1.chd. Needs PSN00BSDK (0.24), PS1_GCC (mipsel-none-elf),
 # cmake, ninja, ffmpeg and chdman.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 python3 gen_dados.py
 # music: WAVs -> CD-XA ADPCM (gen_xa.py, psxavenc from tools/cache), interleaved in audio/musica.xa
 mkdir -p audio
-for n in menu dunas mata canion; do
+for n in menu dunas mata canion cidade apocalipse; do
   ffmpeg -v error -y -i ../../jogo/audio_arquivos/musica_$n.ogg -ac 2 -ar 44100 -c:a pcm_s16le audio/musica_$n.wav
 done
 python3 gen_xa.py
@@ -18,5 +18,5 @@ cmake -S . -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$P
   -DPSN00BSDK_TC=$PS1_GCC -DPSN00BSDK_TARGET=$PREFIXO
 cmake --build "$B"
 mkdir -p ../../dist
-chdman createcd -i "$B/baja.cue" -o ../../dist/BajaChallenge-1.4.1-PS1.chd -f
-chdman verify -i ../../dist/BajaChallenge-1.4.1-PS1.chd
+chdman createcd -i "$B/baja.cue" -o ../../dist/BajaChallenge-1.5.0-PS1.chd -f
+chdman verify -i ../../dist/BajaChallenge-1.5.0-PS1.chd

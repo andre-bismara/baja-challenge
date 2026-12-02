@@ -20,8 +20,15 @@ const CARROS = {
   lobo: { nome: "Lobo", tipo: "Sedã de rali turbo", tom: 1.00, motor: "4 cilindros 2.0 turbo", vel_max: 160, acel: 9.0,
     aderencia: 5.0, direcao: 0.95, rpm_marcha_lenta: 1000, rpm_max: 8000, marchas: [0.26, 0.43, 0.6, 0.8, 1.0],
     cor: [235, 235, 238], turbo: true },
+  // 1.5.0 hybrids (same numbers as jogo/dados.py)
+  falcao: { nome: "Falcão", tipo: "Cupê esportivo turbo", tom: 1.06, motor: "V4 1.8 turbo", vel_max: 158, acel: 9.9,
+    aderencia: 5.3, direcao: 1.0, rpm_marcha_lenta: 950, rpm_max: 7800, marchas: [0.265, 0.435, 0.61, 0.805, 1.0],
+    cor: [20, 110, 120], turbo: true },
+  onca: { nome: "Onça", tipo: "Muscle compacto", tom: 1.10, motor: "V6 2.0 preparado", vel_max: 152, acel: 10.2,
+    aderencia: 5.2, direcao: 1.0, rpm_marcha_lenta: 1000, rpm_max: 8400, marchas: [0.25, 0.4, 0.55, 0.7, 0.85, 1.0],
+    cor: [225, 160, 20], turbo: false },
 };
-const ORDEM_CARROS = ["gaviao", "touro", "vespa", "lobo"];
+const ORDEM_CARROS = ["gaviao", "touro", "vespa", "lobo", "falcao", "onca"];
 
 const PISTAS = {
   dunas: { nome: "Dunas do Sertão", descricao: "Deserto largo e rápido, com dunas suaves.",
@@ -42,9 +49,21 @@ const PISTAS = {
     relevo: [[6.0, 2, -1.5708], [1.0, 6, 0.4]], saltos: [[0.18, 2.2, 8], [0.47, 2.0, 8], [0.83, 1.8, 8]], largura: 14,
     textura: "canion", cor_barranco: [150, 85, 55], cor_chao: [160, 80, 50], ceu: "sky_sunset",
     neblina: [220, 150, 110], decoracao: "canion" },
+  cidade: { nome: "Neon da Cidade", descricao: "Avenidas à noite entre prédios iluminados, curvas fechadas.",
+    pontos: [[0, 0], [110, 0], [190, 0], [235, 35], [240, 100], [205, 140], [150, 150], [120, 185], [125, 245], [95, 285],
+             [30, 290], [-20, 255], [-25, 190], [-70, 150], [-130, 140], [-170, 100], [-165, 35], [-110, 0]],
+    relevo: [[1.2, 5, 0.0]], saltos: [[0.62, 1.0, 8]], largura: 14, textura: "cidade",
+    cor_barranco: [40, 42, 54], cor_chao: [26, 28, 38], ceu: "ceu_cidade", neblina: [24, 28, 56],
+    decoracao: "cidade", brilho: 0.52 },
+  apocalipse: { nome: "Ruínas do Apocalipse", descricao: "Cidade destruída sob tempestade de raios, asfalto rachado.",
+    pontos: [[0, 0], [100, -20], [180, 0], [240, 60], [250, 140], [210, 210], [140, 240], [120, 300], [150, 360], [100, 410],
+             [20, 400], [-40, 350], [-30, 280], [-90, 240], [-160, 250], [-210, 200], [-200, 130], [-150, 80], [-90, 60], [-60, 20]],
+    relevo: [[3.5, 3, 0.8], [1.5, 8, 2.2]], saltos: [[0.25, 1.8, 8], [0.68, 2.0, 8]], largura: 13, textura: "apocalipse",
+    cor_barranco: [66, 54, 46], cor_chao: [72, 56, 46], ceu: "ceu_apocalipse", neblina: [96, 70, 62],
+    decoracao: "apocalipse", brilho: 0.72, relampagos: true },
 };
-const ORDEM_PISTAS = ["dunas", "mata", "canion"];
-const VOLTAS = 3;
+const ORDEM_PISTAS = ["dunas", "mata", "canion", "cidade", "apocalipse"];
+const VOLTAS = 3, VOLTAS_MIN = 1, VOLTAS_MAX = 10;
 
 // ------------------------------------------------------------------ obstacles (jogo/obstaculos.py)
 const ARVORE = 0, PEDRA = 1;
@@ -53,7 +72,7 @@ function obstaculos(indice, saltos) {
   const sorte = n => { semente = (Math.imul(semente, 1103515245) + 12345) & 0x7FFFFFFF; return (semente >> 16) % n; };
   const saida = [];
   for (let k = 0; k < 72; k++) {
-    const u = (k + 0.5) / 72, lado = (k & 1) ? -1 : 1, arvores = [3, 8, 4][indice];
+    const u = (k + 0.5) / 72, lado = (k & 1) ? -1 : 1, arvores = [3, 8, 4, 5, 2][indice];
     const lat = lado * (1.22 + sorte(60) / 100);
     saida.push([u, lat, sorte(10) < arvores ? ARVORE : PEDRA]);
   }
@@ -64,7 +83,7 @@ function obstaculos(indice, saltos) {
       saida.push([u, lado * (0.38 + sorte(45) / 100), PEDRA]);
       k++;
     }
-    u += [0.085, 0.1, 0.085][indice];
+    u += [0.085, 0.1, 0.085, 0.09, 0.08][indice];
   }
   return saida.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 }
@@ -263,6 +282,10 @@ class Pista {
       }
       for (const [x, z] of this.posicoes(120, 1, 60)) { const s = r.uniform(0.8, 2.2);
         esfera(x, 0.2, z, s * 1.3, s, s * 1.3, 0, tint([50, 110, 45], r.uniform(-0.1, 0.1))); }
+    } else if (tipo === "cidade") {
+      this.cenarioCidade(a, r);
+    } else if (tipo === "apocalipse") {
+      this.cenarioApocalipse(a, r);
     } else {
       for (const [x, z] of this.posicoes(70, 6, 140)) {
         const h = r.uniform(12, 45), w = r.uniform(8, 22);
@@ -273,6 +296,71 @@ class Pista {
         esfera(x, 0, z, s * 1.3, s * 0.8, s, 0, tint([140, 70, 45], r.uniform(-0.1, 0.05))); }
     }
     this.malhas.push(a.build());
+    this.fecharLuzes();
+  }
+
+  // ---- night city and ruins (1.5.0): glowing quads (windows, neon, fires, lamp heads) are drawn unlit
+  luz(centro, tan, alto, cor) { (this.luzes = this.luzes || []).push([centro, tan, alto, cor]); }
+  fecharLuzes() {
+    if (!this.luzes || !this.luzes.length) return;
+    const L = Acc();
+    for (const [[cx, cy, cz], [tx, tz], hh, cor] of this.luzes)
+      L.quad([cx - tx, cy - hh, cz - tz], [cx + tx, cy - hh, cz + tz], [cx + tx, cy + hh, cz + tz], [cx - tx, cy + hh, cz - tz], [...cor, 255]);
+    this.malhasLuz = (this.malhasLuz || []).concat(L.build());
+    this.luzes = [];
+  }
+  predio(a, r, x, z, w, p, h, cor, ruina) {
+    const giro = ruina ? r.uniform(0, 90) : r.uniform(-12, 12), hh = ruina ? h * r.uniform(0.35, 1.0) : h;
+    const esc = (c, v) => [clamp(c[0] + v * 255, 0, 255), clamp(c[1] + v * 255, 0, 255), clamp(c[2] + v * 255, 0, 255), 255];
+    a.prim(Prim.cube, xf([x, hh / 2, z], [0, giro, 0], [w, hh, p]), [...cor, 255]);
+    a.prim(Prim.cube, xf([x, hh + 0.6, z], [0, giro, 0], [w * 1.03, 1.2, p * 1.03]), esc(cor, -0.25));
+    if (ruina) for (let k = 0; k < 3; k++)
+      a.prim(Prim.cube, xf([x + r.uniform(-w / 3, w / 3), hh + r.uniform(0.4, 2.4), z + r.uniform(-p / 3, p / 3)],
+        [r.uniform(-25, 25), r.uniform(0, 90), r.uniform(-25, 25)], [r.uniform(2, w / 2), r.uniform(1, 4), r.uniform(2, p / 2)]), esc(cor, -0.1));
+    const c = Math.cos(rad(giro)), s = Math.sin(rad(giro));
+    for (const [fx, fz, ancho] of [[0, 1, w], [0, -1, w], [1, 0, p], [-1, 0, p]]) {
+      const colunas = Math.max(1, Math.floor(ancho / 3.2)), andares = Math.max(1, Math.floor((hh - 3) / 3.4));
+      for (let q = 0; q < andares; q++) for (let b = 0; b < colunas; b++) {
+        if (r.random() < (ruina ? 0.9 : 0.45)) continue;
+        const u = (b + 0.5) / colunas * ancho - ancho / 2, lx = fx ? fx * (w / 2 + 0.08) : u, lz = fz ? fz * (p / 2 + 0.08) : u;
+        const wx = x + lx * c + lz * s, wz = z - lx * s + lz * c, tan = [0.7 * (fz ? c : s), 0.7 * (fz ? -s : c)], k = r.random();
+        this.luz([wx, 2.2 + q * 3.4, wz], tan, 0.7, ruina ? [255, 150, 60] : k < 0.6 ? [255, 214, 120] : k < 0.85 ? [150, 205, 255] : [255, 120, 190]);
+      }
+    }
+  }
+  cenarioCidade(a, r) {
+    const cores = [[46, 50, 66], [58, 52, 72], [40, 56, 70], [66, 60, 62]], tint = (c, v) => c.map(q => clamp(q + v * 255, 0, 255));
+    for (const [x, z] of this.posicoes(150, 5, 120))
+      this.predio(a, r, x, z, r.uniform(14, 30), r.uniform(14, 30), r.uniform(18, 70), tint(r.choice(cores), r.uniform(-0.08, 0.1)), false);
+    for (const [x, z] of this.posicoes(40, 60, 260))
+      this.predio(a, r, x, z, r.uniform(24, 40), r.uniform(24, 40), r.uniform(90, 170), r.choice(cores), false);
+    const neon = [[255, 60, 160], [60, 220, 255], [255, 200, 60], [120, 255, 120]];
+    for (let i = 0; i < this.n; i += 22) {
+      const lado = (Math.floor(i / 22) % 2) ? 1 : -1, off = lado * (this.limite + 2.5);
+      const x = this.px[i] + this.dx[i] * off, z = this.pz[i] + this.dz[i] * off;
+      this.luz([x, 6.5, z], [this.tx[i] * 3.2, this.tz[i] * 3.2], 1.3, r.choice(neon));
+      a.prim(Prim.cube, xf([x, 3.2, z], null, [0.4, 6.4, 0.4]), [30, 30, 34, 255]);
+    }
+  }
+  cenarioApocalipse(a, r) {
+    const cores = [[92, 84, 80], [110, 96, 84], [78, 74, 76], [104, 80, 68]], tint = (c, v) => c.map(q => clamp(q + v * 255, 0, 255));
+    for (const [x, z] of this.posicoes(120, 5, 120))
+      this.predio(a, r, x, z, r.uniform(12, 28), r.uniform(12, 28), r.uniform(14, 60), tint(r.choice(cores), r.uniform(-0.1, 0.05)), true);
+    const tronco = Prim.cyl(5, 0.3, 1);
+    for (const [x, z] of this.posicoes(90, 2, 100)) {
+      const h = r.uniform(3, 8);
+      a.prim(tronco, xf([x, 0, z], null, [1, h, 1]), [40, 32, 28, 255]);
+      for (let k = 0; k < 3; k++) a.prim(tronco, xf([x, h * (0.5 + 0.15 * k), z], [r.uniform(35, 70), r.uniform(0, 360), 0], [0.5, h * 0.4, 0.5]), [44, 36, 30, 255]);
+    }
+    for (const [x, z] of this.posicoes(40, 2, 100)) {
+      const g = r.uniform(0, 360), t = tint([110, 54, 30], r.uniform(-0.15, 0.05));
+      a.prim(Prim.cube, xf([x, 0.6, z], [r.uniform(-8, 8), g, r.uniform(-12, 12)], [1.8, 0.9, 4.2]), [...t, 255]);
+      a.prim(Prim.cube, xf([x, 1.2, z], [0, g, 0], [1.6, 0.6, 2.0]), [60, 50, 46, 255]);
+    }
+    for (const [x, z] of this.posicoes(80, 1, 90)) { const s = r.uniform(1, 4);
+      a.prim(Prim.sphere, xf([x, 0, z], [0, r.uniform(0, 360), 0], [s * 1.5, s * 0.7, s]), [...tint([96, 84, 76], r.uniform(-0.1, 0.05)), 255]); }
+    for (const [x, z] of this.posicoes(14, 40, 230)) for (let g = 0; g < 2; g++)
+      this.luz([x, 5, z], [3.5 * Math.cos(g * 1.57), 3.5 * Math.sin(g * 1.57)], 5, [255, 120, 30]);
   }
 
   construirObstaculos(assets) {
@@ -294,20 +382,32 @@ class Pista {
       }
       const y = this.alturaLateral(this.y[i], d), giro = r.uniform(0, 360); let raio;
       if (tipo === ARVORE) {
-        if (tipoCen === "floresta") { const esc = r.uniform(0.8, 1.15); raio = 0.55; colocar("arvore0", x, y, z, esc, giro); }
+        if (tipoCen === "cidade" || tipoCen === "apocalipse") {     // lamp post / dead trunk
+          raio = 0.45; const alto = tipoCen === "cidade" ? 5.5 : r.uniform(2.5, 4.5);
+          a.prim(Prim.cube, xf([x, alto / 2 + y, z], null, [0.28, alto, 0.28]), tipoCen === "cidade" ? [34, 34, 38, 255] : [42, 34, 30, 255]);
+          if (tipoCen === "cidade") this.luz([x, y + alto + 0.1, z], [0.5, 0], 0.25, [255, 226, 150]);
+        } else if (tipoCen === "floresta") { const esc = r.uniform(0.8, 1.15); raio = 0.55; colocar("arvore0", x, y, z, esc, giro); }
         else { const esc = r.uniform(0.85, 1.2); raio = 0.65; colocar(r.choice(cactos), x, y, z, esc, giro); }
-      } else { const esc = r.uniform(0.5, 0.75); raio = 0.55 + 1.0 * esc; colocar(r.choice(rochas), x, y - 0.1, z, esc, giro); }
+      } else {
+        const esc = r.uniform(0.5, 0.75); raio = 0.55 + 1.0 * esc;
+        if (tipoCen === "cidade") a.prim(Prim.cube, xf([x, y + 0.45, z], [0, giro, 0], [1.5 * esc + 0.5, 0.9, 1.5 * esc + 0.5]), [120, 120, 128, 255]);
+        else colocar(r.choice(rochas), x, y - 0.1, z, esc, giro);
+      }
       this.obstaculos.push([x, z, raio, i, d]);
     }
     this.malhas.push(a.build());
+    this.fecharLuzes();
   }
 
-  desenhar() { for (const m of this.malhas) R.draw(m, null); }
-  destruir() { this.malhas.forEach(R.destroyMesh); this.malhas = []; }
+  desenhar() {
+    for (const m of this.malhas) R.draw(m, null);
+    for (const m of this.malhasLuz || []) R.draw(m, null, { unlit: true });
+  }
+  destruir() { this.malhas.forEach(R.destroyMesh); this.malhas = []; (this.malhasLuz || []).forEach(R.destroyMesh); this.malhasLuz = []; }
 }
 
 // ------------------------------------------------------------------ cars (jogo/carro.py)
-const GRAVIDADE = 22.0, TEMPO_GIRO = 1.35, ESCALA_VISUAL = 1.10, TEMPO_AVISO_BATIDA = 0.9;   // since 1.4.1: no spin on crash; cars drawn 10% larger
+const GRAVIDADE = 22.0, TEMPO_GIRO = 1.35, ESCALA_VISUAL = 1.10, TEMPO_AVISO_BATIDA = 0.9;   // since 1.5.0: no spin on crash; cars drawn 10% larger
 
 function malhaDoPacote(buf, ref, expandir) {
   const f32 = (r) => new Float32Array(buf, r.o, r.n), u8 = (r) => new Uint8Array(buf, r.o, r.n);
@@ -444,7 +544,7 @@ class Carro {
       const px = ax + mx * t, pz = az + mz * t, dd = Math.hypot(px - ox, pz - oz);
       if (dd >= alcance) continue;
       const forca = Math.hypot(this.vx, this.vz), h = rad(this.h), rx = Math.cos(h), rz = -Math.sin(h);
-      // natural bump (1.4.1): see jogo/carro.py; the heading never changes, so the screen does not spin
+      // natural bump (1.5.0): see jogo/carro.py; the heading never changes, so the screen does not spin
       const nx = dd > 1e-3 ? (px - ox) / dd : rx, nz = dd > 1e-3 ? (pz - oz) / dd : rz;
       this.x = ox + nx * (alcance + 0.05); this.z = oz + nz * (alcance + 0.05);
       const vn = this.vx * nx + this.vz * nz;

@@ -19,7 +19,7 @@ def obstaculos(indice, saltos):
     for k in range(72):
         u = (k + 0.5) / 72
         lado = -1 if k & 1 else 1
-        arvores = (3, 8, 4)[indice]                 # out of 10
+        arvores = (3, 8, 4, 5, 2)[indice]             # out of 10 (city: lamp posts, ruins: dead trees)
         saida.append((u, lado * (1.22 + sorte(60) / 100), ARVORE if sorte(10) < arvores else PEDRA))
     # on the road: rocks leaving a clear line, away from the start and the jumps
     u = 0.09
@@ -29,5 +29,5 @@ def obstaculos(indice, saltos):
             lado = -1 if (k + sorte(3)) & 1 else 1
             saida.append((u, lado * (0.38 + sorte(45) / 100), PEDRA))
             k += 1
-        u += (0.085, 0.1, 0.085)[indice]
+        u += (0.085, 0.1, 0.085, 0.09, 0.08)[indice]
     return sorted(saida)

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Builds consoles/ps1/audio/musica.xa: the 4 songs as CD-XA ADPCM streams (file 1, channels 0..3) interleaved
+"""Builds consoles/ps1/audio/musica.xa: the 6 songs as CD-XA ADPCM streams (file 1, channels 0..5) interleaved
 in 8 slots (level B stereo, 18.9 kHz, single speed). Unused slots hold silence (compresses to nothing in the CHD).
 Usage: python3 gen_xa.py [psxavenc]   (default tools/cache/psxavenc/bin/psxavenc, else PSXAVENC env or PATH)"""
 import os, subprocess, sys, tempfile, wave
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(os.path.dirname(AQUI))
 ENC = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("PSXAVENC") or os.path.join(RAIZ, "tools/cache/psxavenc/bin/psxavenc")
-NOMES = ["menu", "dunas", "mata", "canion"]
+NOMES = ["menu", "dunas", "mata", "canion", "cidade", "apocalipse"]
 T = []
 for i in range(256):
     e = i
@@ -30,13 +30,13 @@ def main():
     sil = tempfile.mktemp(suffix=".wav")
     with wave.open(sil, "wb") as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100); w.writeframes(bytes(44100 * 4))
-    vazios = [limpar(codificar(sil, k)[0]) for k in range(4, 8)]
+    vazios = [limpar(codificar(sil, k)[0]) for k in range(len(NOMES), 8)]
     os.remove(sil)
     voltas = max(len(m) for m in musicas)
     saida = bytearray()
     for i in range(voltas):
         for k in range(8):
-            s = limpar(musicas[k][i]) if k < 4 and i < len(musicas[k]) else vazios[k - 4] if k >= 4 else vazios[0]
+            s = limpar(musicas[k][i]) if k < len(NOMES) and i < len(musicas[k]) else vazios[k - len(NOMES)] if k >= len(NOMES) else vazios[0]
             saida += s[16:]                         # 2336-byte sectors (subheader + data + EDC) for mkpsxiso
     open(os.path.join(AQUI, "audio", "musica.xa"), "wb").write(saida)
     print(f"musica.xa: {len(saida)} bytes, {voltas * 8} sectors")

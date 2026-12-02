@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/BajaChallenge-1.4.1-Dreamcast.chd (GD-ROM style GDI inside a CHD).
+# Builds dist/BajaChallenge-1.5.0-Dreamcast.chd (GD-ROM style GDI inside a CHD).
 # Needs: KallistiOS 2.2.2 + the sh-elf toolchain (tools/dreamcast/build_toolchain.sh), genisoimage, ffmpeg, chdman.
 # Usage: KOS=/path/to/kallistios PREFIX=/opt/toolchains/dc/sh-elf bash build.sh
 set -euo pipefail
@@ -15,7 +15,7 @@ B=build; rm -rf $B; mkdir -p $B/cd
 sh-elf-objcopy -R .stack -O binary baja.elf $B/baja.bin
 # flycast (and its HLE boot) runs the unscrambled binary; set SCRAMBLE=1 for a scrambled one (real hardware tools)
 if [ "${SCRAMBLE:-0}" = 1 ]; then $KOS/utils/scramble/scramble $B/baja.bin $B/cd/1ST_READ.BIN; else cp $B/baja.bin $B/cd/1ST_READ.BIN; fi
-for n in menu dunas mata canion; do
+for n in menu dunas mata canion cidade apocalipse; do
   ffmpeg -v error -y -t 34 -i ../../jogo/audio_arquivos/musica_$n.ogg -ac 1 -ar 22050 -f s16le $B/cd/musica_$n.raw
 done
 # IP.BIN: boot sector with the game title
@@ -50,5 +50,5 @@ open(B+"track02.raw","wb").write(bytes(2352*300))
 open(B+"disc.gdi","w").write("3\n1 0 4 2352 track01.bin 0\n2 450 0 2352 track02.raw 0\n3 45000 4 2352 track03.bin 0\n")
 PY
 mkdir -p ../../dist
-chdman createcd -i $B/disc.gdi -o ../../dist/BajaChallenge-1.4.1-Dreamcast.chd -f
-chdman verify -i ../../dist/BajaChallenge-1.4.1-Dreamcast.chd
+chdman createcd -i $B/disc.gdi -o ../../dist/BajaChallenge-1.5.0-Dreamcast.chd -f
+chdman verify -i ../../dist/BajaChallenge-1.5.0-Dreamcast.chd

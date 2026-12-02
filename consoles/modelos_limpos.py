@@ -44,6 +44,34 @@ CARROS = {
 }
 
 
+def _mix(a, b, t=.5):
+    return tuple(round(x * (1 - t) + y * t, 3) for x, y in zip(a, b))
+
+
+def _amostra(linhas, n):
+    """Resamples a list of cross-sections to n rows (linear)."""
+    if len(linhas) == n:
+        return [tuple(l) for l in linhas]
+    out = []
+    for i in range(n):
+        f = i * (len(linhas) - 1) / (n - 1); j = min(int(f), len(linhas) - 2)
+        out.append(_mix(linhas[j], linhas[j + 1], f - j))
+    return out
+
+
+# 1.5.0 hybrids, same recipe as jogo/modelos (ferramentas/hibridos.py): Falcao = Gaviao + Lobo, Onca = Touro + Vespa
+CARROS["falcao"] = dict(
+    tinta=(20, 110, 120), faixa=(235, 140, 30), baixo=(10, 62, 68),
+    corpo=[_mix(a, b) for a, b in zip(CARROS["gaviao"]["corpo"], CARROS["lobo"]["corpo"])],
+    cabine=[_mix(a, b) for a, b in zip(CARROS["gaviao"]["cabine"], CARROS["lobo"]["cabine"])],
+    roda=_mix(CARROS["gaviao"]["roda"], CARROS["lobo"]["roda"]), asa=CARROS["lobo"]["asa"])
+CARROS["onca"] = dict(
+    tinta=(225, 160, 20), faixa=(30, 28, 26), baixo=(110, 74, 10),
+    corpo=[_mix(a, b, .45) for a, b in zip(CARROS["touro"]["corpo"], CARROS["vespa"]["corpo"])],
+    cabine=[_mix(a, b, .45) for a, b in zip(CARROS["touro"]["cabine"], _amostra(CARROS["vespa"]["cabine"], 4))],
+    roda=_mix(CARROS["touro"]["roda"], CARROS["vespa"]["roda"], .45), asa=None)
+
+
 class _Malha:
     def __init__(self):
         self.v, self.g = [], [[] for _ in GRUPOS]
@@ -224,7 +252,7 @@ def modelo(nome, hd=False):
     for x0, x1, cor in ((-.34, -.12, PRETO), (.12, .34, PRETO)):
         m.face(4, [(x0 * wf / .8, hy(hz0), hz0), (x1 * wf / .8, hy(hz0), hz0),
                    (x1 * wf / .8, hy(hz1), hz1), (x0 * wf / .8, hy(hz1), hz1)], cor, (0, 1, 0))
-    if nome in ("touro", "lobo"):                                 # roof lamp bar
+    if nome in ("touro", "lobo", "falcao", "onca"):                                 # roof lamp bar
         zc = cab[1][0] + .30
         m.caixa(5, -.42, .42, cintura(zc) + cab[1][3] + .02, cintura(zc) + cab[1][3] + .12, zc + .5, zc + .62, PRETO)
         for sx in (-.3, -.1, .1, .3):
