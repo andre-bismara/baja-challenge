@@ -34,3 +34,4 @@ e97d6b173856edcfa3bd282f81deb528188aff14b11ec3e195584e7641be733c  desktop/x64/sc
 c4d0e559ab7ffd37e36d9a072861e12d93d57ae66564b93b87bc239f0c8b6283  desktop/x64/sswg-4.3.0-py3-none-any.whl
 481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8  desktop/x64/typing_extensions-4.16.0-py3-none-any.whl
 9202abb94824614e837d1dd8766e295cf426c3c7910ccab9f885c7436fff8e3d  desktop/x64/ursina-8.3.0-py3-none-any.whl
+ad22b887683631149fb8c7c85ecea8bb760dd482f9e18cce2b35b11319e95e51  psxavenc/psxavenc-linux.zip

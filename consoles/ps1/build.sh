@@ -5,11 +5,12 @@ set -euo pipefail
 cd "$(dirname "$0")"
 : "${PSN00BSDK:?defina a pasta do PSn00bSDK}" "${PS1_GCC:?defina a pasta do GCC mipsel}"
 python3 gen_dados.py
-# music as CD audio (44100 Hz stereo)
+# music: WAVs -> CD-XA ADPCM (gen_xa.py, psxavenc from tools/cache), interleaved in audio/musica.xa
 mkdir -p audio
 for n in menu dunas mata canion; do
   ffmpeg -v error -y -i ../../jogo/audio_arquivos/musica_$n.ogg -ac 2 -ar 44100 -c:a pcm_s16le audio/musica_$n.wav
 done
+python3 gen_xa.py
 B=$(mktemp -d)
 export PSN00BSDK_LIBS=$PSN00BSDK/lib/libpsn00b PATH=$PSN00BSDK/bin:$PS1_GCC/bin:$PATH
 PREFIXO=${PS1_PREFIX:-mipsel-none-elf}
