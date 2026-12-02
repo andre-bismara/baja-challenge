@@ -2,9 +2,9 @@ BAJA CHALLENGE - versoes para emuladores
 
 As versoes de console sao ADAPTACOES do jogo (o original em Python nao roda
 nesses aparelhos). PS1, Nintendo 64 e Dreamcast (e Android/PC) tem 5 pistas,
-6 carros, corrida livre (1 a 10 voltas) e campeonato. Mega Drive, SNES, Neo Geo,
-Game Boy e Game Gear mantem as 3 primeiras pistas e os 4 primeiros carros, sem
-modos (memoria cheia). Todas tem 3 adversarios, saltos, o motor gravado e as
+6 carros, corrida livre (1 a 10 voltas) e campeonato. O Mega Drive tambem tem 5 pistas e 6 carros
+(sem os modos, musicas encurtadas para ~90 s). SNES, Neo Geo, Game Boy e Game Gear
+mantem as 3 primeiras pistas e os 4 primeiros carros, sem modos (memoria cheia). Todas tem 3 adversarios, saltos, o motor gravado e as
 musicas (adaptados a cada aparelho). Creditos e licencas no README do projeto (uso nao comercial).
 
 PS1 - BajaChallenge-1.5.0-PS1.chd (3D com poligonos)
@@ -14,7 +14,7 @@ PS1 - BajaChallenge-1.5.0-PS1.chd (3D com poligonos)
   Menu: esquerda/direita = pista, cima/baixo = carro,
   Triangulo = modo (corrida livre / campeonato), Quadrado = numero de voltas.
 
-MEGA DRIVE - BajaChallenge-1.5.0-MegaDrive.zip (pseudo-3D)
+MEGA DRIVE - BajaChallenge-1.5.0-MegaDrive.zip (pseudo-3D, 5 pistas, 6 carros)
   Emuladores: BlastEm, Genesis Plus GX, Kega Fusion.
   B acelera, A freia, C freio de mao, Start pausa.
   Na pausa: B ou C confirma, A volta ao menu.

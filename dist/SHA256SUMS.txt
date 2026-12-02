@@ -2,7 +2,7 @@
 a4dca329879f24d866a9128296fa7ae9912cfa006a7ccbd7886890f9a2e570b8  BajaChallenge-1.5.0-Dreamcast.chd
 269e2328bcac3f02b54b3823e5e72cddc536590afed6c90f08befa97aa8ed29a  BajaChallenge-1.5.0-GameBoy.zip
 871f938a82634e3d6335df19782f93c8b493869b85ec59111f02619acec51888  BajaChallenge-1.5.0-GameGear.zip
-f7dfc02ad9bee582603a9e92d2c8258794f06a2a40500746875aa8ae128cee80  BajaChallenge-1.5.0-MegaDrive.zip
+bd0a2a0aafe1ddb2ffc6754d07c309eb9750e914cf082ea88e20f7ac75635932  BajaChallenge-1.5.0-MegaDrive.zip
 1b1d99a608ce204a7d540a782366899664364fd1330524b4bbe9c923400c3b62  BajaChallenge-1.5.0-N64.zip
 0ff76c818e4243976e8c4eb4cea11a80172ae41c8e5cfc21f467b72242288769  BajaChallenge-1.5.0-NeoGeo-MAME.zip
 02242f53e5887df082b905341bdf2cc387dc36f98b967b5953fb0bd120dca04b  BajaChallenge-1.5.0-NeoGeo.zip
