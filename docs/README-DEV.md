@@ -8,7 +8,7 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - `tools/cache/desktop/` is the downloads folder of `packaging/build_desktop.py` (CPython 3.12.16 standalone for Windows/macOS arm64/x64 in `py/`, wheels in `win/`, `arm/`, `x64/`): `python3 packaging/build_desktop.py tools/cache/desktop` makes Setup.exe, MSI and both DMGs. Needs apt `nsis wixl mingw-w64 genisoimage` and `pip install ziglang pillow numpy`. `obra/` is the scratch folder (git-ignored).
 - NOT in the cache (too big for git): the PS1/N64/Dreamcast compilers. They come from Release `dreamcast-toolchain-v1` (see the Dreamcast section); download once with curl, check with `sha256sum -c SHA256SUMS-toolchain.txt`.
 - PS1 audio encoder: `tools/cache/psxavenc/` (see the PS1 music section).
-- Android: apt `aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless clang lld`, then `bash android/build.sh`. Other consoles: apt `cc65 gcc-m68k-linux-gnu z80asm gcc-mips-linux-gnu cmake ninja-build ffmpeg mame-tools zip` (N64 also needs `git clone https://github.com/DragonMinded/libdragon`).
+- Android (since 1.4.0, no clang/wasm any more): apt `aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless ffmpeg` + python3 with numpy, then `bash android/build.sh` (about 15 s). To test: Playwright is not needed, any Chrome works (see "Android = the PC game"). Other consoles: apt `cc65 gcc-m68k-linux-gnu z80asm gcc-mips-linux-gnu cmake ninja-build ffmpeg mame-tools zip` (N64 also needs `git clone https://github.com/DragonMinded/libdragon`).
 - SNES header: the title in `main.s` (HEADER segment) must be exactly 21 characters, else `ld65` overflows bank 0.
 
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
@@ -16,6 +16,7 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).
 - PS1 and Neo Geo are SKIP (no BIOS, never committed): ask the owner to attach the BIOS if a real test is needed. PASS only means the picture is not blank; it is a smoke test, not gameplay verification.
 - apt: `xvfb xdotool imagemagick mednafen mupen64plus-ui-console mupen64plus-input-sdl mupen64plus-audio-sdl mupen64plus-rsp-hle libgl1-mesa-dri`; the angrylion plugin is in Release `dreamcast-toolchain-v1`. The mupen64plus binary is `/usr/games/mupen64plus` (not in PATH). Never run `pkill -f` with a pattern that appears in your own command line (it kills the shell).
+- Android check (1.4.0): `tools/testar_todos.sh android` serves the unzipped APK assets over http, opens it in headless Chrome with SwiftShader (needs `google-chrome`/`chromium` + `pip install playwright`), presses Enter twice, checks `J.erro` is empty and the race started. Software GL runs the game at ~2 fps, so physics looks slow there; that is the test machine, not the game.
 - Last run (1.3.0): PASS snes, megadrive, gameboy, gamegear, n64, dreamcast, core, android (pc checked by hand under Xvfb); SKIP ps1, neogeo. Earlier (1.2.2): PASS snes, megadrive, gameboy, gamegear, n64, dreamcast, core, pc, android; SKIP ps1, neogeo (PS1 was checked by hand with scph1001, see PS1 music).
 
 ## PS1 music: CD-XA ADPCM (since 1.2.1; playback verified in Mednafen with scph1001)
@@ -37,11 +38,11 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - In `SHA256SUMS.txt`/README list the `.zip` names.
 
 ## Versions and bump rule
-- Big feature set = +0.1 (1.2.x -> 1.3.0, all systems); small fix = +0.0.1. Bump every system every time.
+- Big feature set = +0.1 (1.3.0 -> 1.4.0, all systems); small fix = +0.0.1. Bump every system every time.
 | Group | Systems | Current |
 |---|---|---|
-| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.3.0 |
-| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.3.0 |
+| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.4.0 |
+| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.4.0 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
 regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.txt`).
@@ -49,7 +50,7 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 | Group | Where the version lives |
 |---|---|
 | PC | `jogo/__init__.py` (`VERSAO`), `packaging/build_desktop.py` (`VER`), `packaging/Info.plist`, `packaging/instalador.nsi` |
-| Android | `android/AndroidManifest.xml` (versionName, raise versionCode), `android/build.sh` |
+| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.4.0 = 9), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
 | PS1 | `consoles/ps1/CMakeLists.txt`, `consoles/ps1/build.sh` |
 | N64 | `consoles/n64/build.sh` (output name) |
 | Consoles | output names in each `consoles/<sys>/build.sh` (`BajaChallenge-<ver>-<Sys>.<ext>`); Neo Geo also `empacotar.py`, `copiar_verificacao.py` |
@@ -57,8 +58,8 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 
 ## Repo map
 - `jogo/`, `main.py`: PC game, Python + Ursina (Panda3D). `jogo.py` = game, cameras, HUD; `sons.py`, `partitura.py` = audio.
-- `consoles/ps1/src/game.c`: integer-only C core shared by PS1 and Android. `platform.h` = button bits (BTN_CAM = 512), `main_psx.c` = PS1 front end, `simtest.c` = host test.
-- `android/`: `src/gfx_wasm.c` + `web/template.html` (WebAssembly front end), `build.sh` (no Gradle).
+- `consoles/ps1/src/game.c`: integer-only C core shared by PS1, N64 and Dreamcast (Android stopped using it in 1.4.0). `platform.h` = button bits (BTN_CAM = 512), `main_psx.c` = PS1 front end, `simtest.c` = host test.
+- `android/`: since 1.4.0 the PC game in JavaScript/WebGL2: `web/motor.js` (renderer), `web/mundo.js` (data, track, car physics, AI), `web/som.js` (audio), `web/jogo.js` (states, HUD, cockpit, input, loop), `web/template.html` (page + touch pads), `web/ceu/*.jpg` (skies), `build.sh` (no Gradle), `ferramentas/exportar_android.py` exports the 3D models.
 - `consoles/megadrive`, `neogeo`, `portatil` (Game Boy and Game Gear): C. `consoles/snes/main.s`: 65816 assembly.
 - `consoles/n64`: bare-metal MIPS. `boot.S`, `n64.ld`, `main_n64.c` (VI frame buffer, PIF pad, AI audio + music streamed from ROM), `gen_music.sh`, `build.sh`. Reuses `ps1/src/game.c` and `soft.c` unchanged.
 - `consoles/font.h`: shared 5x7 font (ASCII 32-95 only; no `|` or `\`).
@@ -99,6 +100,8 @@ Builds compiled does not mean emulator tested. Say which systems were actually r
 - Emulator: `tools/dreamcast/fetch_flycast.sh` / the AppImage in `tools/dreamcast/` (2.7; extract with `--appimage-extract`). Run under xvfb with `SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1`. Without BIOS files in `~/.local/share/flycast/data` flycast uses REIOS (HLE), which boots only an UNSCRAMBLED `1ST_READ.BIN` (the default in build.sh; `SCRAMBLE=1` scrambles). With the real BIOS the disc just shows the BIOS menu (unresolved). Keys in flycast: Return = Start, x = A, d = Y-like camera (worked in shots).
 - BIOS (`dc_boot.bin`, `dc_flash.bin`) is never committed; the owner attaches it when needed (`tools/dreamcast/.gitignore` ignores `*.bin`).
 - Real hardware and the real-BIOS boot are unverified.
+- Release tarball layout: `dc-kallistios-2.2.2-built.tar.xz` has a top folder `kallistios/`, so extract it into `$HOME` (NOT into `~/kallistios`) and build with `KOS=$HOME/kallistios/kallistios`; extracting one level too deep gives `doc/environ.sh.sample: No such file`.
+- Known pre-existing quirk (1.3.0 too): in the Dreamcast smoke-test screenshot taken during the start countdown a wide red band is drawn across the sky; the race itself looks fine. Not caused by the 1.4.0 anti-shimmer changes (checked with `EXTRA=-DNOTAA` and the old game.c).
 
 ## 1.3.0 changes worth knowing (shared core `consoles/ps1/src/game.c`)
 - **Android HD build:** `android/build.sh` compiles `game.c` with `-DHD`: `platform.h` gives SCREEN_W 427 x SCREEN_H 240 (16:9) and `PIXEL_K 3`; `gfx_poly()` receives vertices in 1/PIXEL_K logical pixels (`poly2dk` clips in fine units, `poly2d` multiplies logical UI coordinates), `gfx_rect()` stays logical. Right-anchored UI uses `UI_R` (= SCREEN_W-320), centred UI `UI_C`. `#include "hd/malhas.h"` = denser car meshes (`gen_dados.py` writes both `src/malhas.h` and `src/hd/malhas.h`; `modelos_limpos.modelo(nome, hd=True)`), `DRAW_DIST` 52, `SUBDIV` (road drawn in two halves via `road_quads`), `NSTRIP` 5, `BUCKETS` 32. Output canvas 1281x720 (`web/template.html`). Icon: `android/icone.png` (copied by build.sh).
@@ -127,3 +130,29 @@ Read N from the ld65 message and aim for a few bytes of margin; then test the pa
 ## Emulators for screenshots (Linux, xvfb)
 - Mednafen (apt) runs SNES, Mega Drive, Game Boy, Game Gear: `/usr/games/mednafen -video.driver softfb -sound 0`, use `xdotool keydown/keyup` with 0.25 s. Keys: Return = Start, W/S = up/down, Tab = SNES Select. PS1 and Neo Geo need a BIOS (not available).
 - Android: unzip `assets/index.html` from the APK and open it in headless Chromium (Playwright). PC: Ursina under xvfb.
+
+## Android = the PC game (since 1.4.0, WebGL2/JavaScript)
+The owner asked for "the PC game code and visuals, ported to Android". `android/web/*.js` is a line-by-line port of the Python game; keep it in step with the PC.
+
+| PC (Python/Ursina) | Android (JavaScript) |
+|---|---|
+| `jogo/dados.py` (CARROS, PISTAS, VOLTAS) | `mundo.js` top (same numbers, colours as `[r,g,b]`) |
+| `jogo/obstaculos.py` | `mundo.js` `obstaculos()` (same LCG, so same trees/rocks) |
+| `jogo/pista.py` | `mundo.js` `Pista` (Catmull-Rom, relief, `consultar`, meshes, tyre fence, start gantry, scenery, props) |
+| `jogo/carro.py` (physics, `PilotoIA`) | `mundo.js` `Carro`, `PilotoIA` |
+| `jogo/shader.py` (`iluminado`, `iluminado_suave`) | `motor.js` single shader: `uSmooth` 0 = flat (derivatives), 1 = smooth car paint with specular + sky reflection; same fog |
+| `jogo/jogo.py` (states, HUD, camera, pause) | `jogo.js` |
+| `jogo/painel.py` (cockpit) | `jogo.js` `cockpit()` + `ESTILOS`, drawn with canvas 2D in console pixels (x3) |
+| `jogo/audio.py`, `jogo/sons.py` | `som.js` (Web Audio); effects are generated by `jogo/sons.py` at build time |
+- When you change a PC rule (physics number, camera, HUD text, cockpit style, a new option), change the same line in the JS in the same PR, and bump the version everywhere.
+- Conventions copied from Ursina: left-handed, y up, z forward, x right; heading `h` (deg) gives forward `(sin h, 0, cos h)`; `M4.Rx/Ry` are the standard matrices, `M4.Rz` is negated (Ursina `rotation_z` is clockwise from the camera); entity transform = T * Ry * Rx * Rz * S (`xf()`); camera FOV is horizontal (`M4.persp` divides by the aspect); sky is an equirect texture sampled per pixel.
+- Assets: `ferramentas/exportar_android.py <dir>` writes `pc.bin` + `pc.json` from `jogo/modelos/*.npz` (cars with the same smoothed normals/blended paint as `_malha`, props flat). `build.sh` adds the track PNGs (`pc/tex_*.png`), skies (`ceu/*.jpg`, from Ursina's textures), the engine and generated effects as `pc/som_*.ogg` and the music (`musica_*.ogg` stereo + mono). All loaded with XMLHttpRequest, so `MainActivity` enables file access from file URLs; do not remove those settings.
+- Scenery and rock/cactus variations use a JS PRNG (`Rng`), so they are not identical to the PC's Python `random`, but collisions use the same deterministic layout.
+- Input bits (touch pads, keyboard, gamepad): 1 left, 2 right, 4 up, 8 down, 16 accelerate, 32 brake, 64 handbrake, 128 start, 256 menu/pause (Android Back too), 512 camera, 1024 back to the track. `body` gets the class `abertura`/`menu`/`corrida` so CSS shows only the pads that make sense. Menus are also tappable (`J.alvos` hit boxes).
+- Layout: 1280x720 canvases (`#g` WebGL, `#u` 2D overlay). On 4:3 screens the CSS letterboxes (never stretches). The touch pads cover the PC's lower corners, so on Android the lower speed readout is centred and the minimap is at the top centre.
+- Test hooks: globals `J` (game state, `J.erro` holds the last JS error text and is also painted in red) and `window.__pronto` (assets loaded). Useful in Playwright: `iniciarCorrida()` after setting `J.sel_pista` / `J.sel_carro`.
+- Performance is unmeasured on real phones (each car is ~45k triangles); if low-end phones struggle, add distance culling for the AI cars in `Carro.desenhar` or use fewer triangles in `exportar_android.py`.
+
+## Anti-shimmer on PS1 / N64 / Dreamcast (since 1.4.0)
+- `consoles/ps1/src/game.c` `draw_world`: `calm` (0 up to 232/256 by segment 6+) blends the alternating stripe colours (`ground`, `road`, `edge`) and the sampled road texture strips toward their average with `mixc`/`avgc`. Cost zero. Tune the `6` (start) and `24` (slope) if the far stripes look too flat.
+- `consoles/dreamcast/main_dc.c`: temporal AA inside the `fb` -> `vram_s` conversion loop; blends with `prev_frame` only if green (6 bit), red and blue (5 bit, doubled) all differ by at most `TAA_LIMIAR` (10); a green-only test ghosted the red title screen into the sky. `-DNOTAA` disables it. PS1 itself has no framebuffer-read path, so it only gets the fade. Verified here only in the Dreamcast emulator smoke test, not on hardware.

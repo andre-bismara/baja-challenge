@@ -69,6 +69,15 @@ static int pad(void)
     return r;
 }
 
+/* Temporal anti-aliasing (1.4.0): each 30 Hz frame is averaged with the one before, but only where the two
+   differ little in all three channels (green 6 bits, red and blue doubled to the same scale, each within TAA_LIMIAR). That is exactly the texture/edge shimmer;
+   real motion (bigger changes) is shown as is, so there is no ghosting. Costs one extra read and write per
+   pixel in the loop that already converts the frame. Build with -DNOTAA to switch it off. */
+#ifndef TAA_LIMIAR
+#define TAA_LIMIAR 10
+#endif
+static uint16_t prev_frame[SCREEN_W * SCREEN_H];
+
 int main(int argc, char **argv)
 {
     snd_stream_hnd_t h;
@@ -103,7 +112,20 @@ int main(int argc, char **argv)
             game_render();
             for (i = 0; i < SCREEN_W * SCREEN_H; i++) {
                 uint32_t p = fb[i];
-                vram_s[i] = (uint16_t)(((p >> 8) & 0xF800) | ((p >> 5) & 0x07E0) | ((p >> 3) & 0x1F));
+                uint16_t n = (uint16_t)(((p >> 8) & 0xF800) | ((p >> 5) & 0x07E0) | ((p >> 3) & 0x1F));
+#ifndef NOTAA
+                {
+                    uint16_t o = prev_frame[i];
+                    int dg = (int)((n >> 5) & 63) - (int)((o >> 5) & 63);
+                    int dr = (int)(n >> 11) - (int)(o >> 11), db = (int)(n & 31) - (int)(o & 31);
+                    if (dg < 0) dg = -dg;
+                    if (dr < 0) dr = -dr;
+                    if (db < 0) db = -db;
+                    if (dg <= TAA_LIMIAR && dr * 2 <= TAA_LIMIAR && db * 2 <= TAA_LIMIAR) n = (uint16_t)((n & o) + (((n ^ o) & 0xF7DE) >> 1));   /* RGB565 average */
+                    prev_frame[i] = n;
+                }
+#endif
+                vram_s[i] = n;
             }
         }
     }

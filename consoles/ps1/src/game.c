@@ -236,6 +236,15 @@ static Color fade(Color c, Color to, int k) /* k: 0 = c, 256 = to */
     return r;
 }
 
+/* Anti-shimmer (1.4.0): the alternating stripe colours (and the sampled road texture) are blended with their
+   average as they get far away, so thin distant stripes stop flickering between frames. m: 0..256. */
+static Color mixc(Color a, Color b, int m)
+{
+    Color r = {(a.r * (256 - m) + b.r * m) >> 8, (a.g * (256 - m) + b.g * m) >> 8, (a.b * (256 - m) + b.b * m) >> 8};
+    return r;
+}
+static Color avgc(Color a, Color b) { Color r = {(a.r + b.r) >> 1, (a.g + b.g) >> 1, (a.b + b.b) >> 1}; return r; }
+
 /* ------------------------------------------------------------------ font */
 
 static const char FONT_CHARS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:/.-<>!+'";
@@ -862,17 +871,18 @@ static void draw_world(int camS)
         int fog = k < 14 ? 0 : (k - 14) * 256 / (DRAW_DIST - 13);
         int band = (seg >> 1) & 1;
         Vec *a = L[k], *b = L[k + 1];
-        Color ground = fade(band ? t->ground1 : t->ground2, t->sky2, fog);
-        Color road = fade(band ? t->road1 : t->road2, t->sky2, fog);
+        int calm = k < 6 ? 0 : (k - 6) * 24; if (calm > 232) calm = 232;     /* distance anti-shimmer */
+        Color ground = fade(mixc(band ? t->ground1 : t->ground2, avgc(t->ground1, t->ground2), calm), t->sky2, fog);
+        Color road = fade(mixc(band ? t->road1 : t->road2, avgc(t->road1, t->road2), calm), t->sky2, fog);
         Color rstrip[NSTRIP];
         for (i = 0; i < NSTRIP; i++) {   /* road surface texture: colours sampled from the track texture, blended across the width */
             int f = NSTRIP > 1 ? i * 512 / (NSTRIP - 1) : 0, i0 = f >> 8, fr = f & 255, i1 = i0 < 2 ? i0 + 1 : 2;
             const unsigned char *t0 = ROADTEX[trackNo][seg & 15][i0 > 2 ? 2 : i0], *t1 = ROADTEX[trackNo][seg & 15][i1];
             Color tc = {(t0[0] * (256 - fr) + t1[0] * fr) >> 8, (t0[1] * (256 - fr) + t1[1] * fr) >> 8,
                         (t0[2] * (256 - fr) + t1[2] * fr) >> 8};
-            rstrip[i] = fade(tc, t->sky2, fog);
+            rstrip[i] = fade(mixc(tc, avgc(t->road1, t->road2), calm), t->sky2, fog);
         }
-        Color edge = fade(band ? t->edge1 : t->edge2, t->sky2, fog);
+        Color edge = fade(mixc(band ? t->edge1 : t->edge2, avgc(t->edge1, t->edge2), calm), t->sky2, fog);
         if (a[2].z < -600 && b[2].z < -600) continue;
 #ifdef HD
         {   /* HD: two half segments, the middle row follows the true curve of the road */
