@@ -31,11 +31,16 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Build all after a swap: see commands in each section (PS1: `PSN00BSDK=/opt/tc/PSn00bSDK-0.24-Linux PS1_GCC=/opt/tc`; N64: `LIBDRAGON=~/libdragon`; Dreamcast: `KOS=~/kallistios/kallistios`; desktop: `python3 packaging/build_desktop.py tools/cache/desktop` takes ~5+ min, run it in the background).
 - PC race check: `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 python3 main.py`, wait 25 s, Return x3 (1.5 s apart), wait 10 s, hold Up 4 s, screenshot with `import -window root`.
 
+## ROM zips (since 1.2.3)
+- Mega Drive, SNES, Game Boy, Game Gear, Neo Geo (.neo) and N64 are delivered ONLY as `dist/BajaChallenge-<ver>-<Sys>.zip` (one ROM inside, deflate -9); the raw ROM is removed. PC, Android, PS1, Dreamcast and the Neo Geo MAME zip stay as before.
+- Done by `tools/zipar_rom.sh <rom...>` called at the end of each of those `consoles/*/build.sh`. `tools/testar_todos.sh` opens the zips directly (mednafen reads zip). The N64 test uses `build/baja.elf`, not the zip. Needs apt `zip`. `copiar_verificacao.py` still takes the extracted `.neo`.
+- In `SHA256SUMS.txt`/README list the `.zip` names.
+
 ## Versions and bump rule
 | Group | Systems | Current |
 |---|---|---|
-| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.2.2 |
-| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.2.2 |
+| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.2.3 |
+| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.2.3 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
 regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.txt`).

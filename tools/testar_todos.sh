@@ -29,10 +29,10 @@ sel() { [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]]; }
 ONLY="$*"
 MED="/usr/games/mednafen -video.driver softfb -sound 0"
 
-sel snes     && shot snes 8 "Return" 6 -- $MED "$D/BajaChallenge-$V-SNES.sfc"
-sel megadrive && shot megadrive 8 "Return" 6 -- $MED "$D/BajaChallenge-$V-MegaDrive.md"
-sel gameboy  && shot gameboy 6 "Return" 5 -- $MED "$D/BajaChallenge-$V-GameBoy.gb"
-sel gamegear && shot gamegear 6 "Return" 5 -- $MED "$D/BajaChallenge-$V-GameGear.gg"
+sel snes     && shot snes 8 "Return" 6 -- $MED "$D/BajaChallenge-$V-SNES.zip"
+sel megadrive && shot megadrive 8 "Return" 6 -- $MED "$D/BajaChallenge-$V-MegaDrive.zip"
+sel gameboy  && shot gameboy 6 "Return" 5 -- $MED "$D/BajaChallenge-$V-GameBoy.zip"
+sel gamegear && shot gamegear 6 "Return" 5 -- $MED "$D/BajaChallenge-$V-GameGear.zip"
 
 if sel n64; then
   if [ -f /usr/lib/x86_64-linux-gnu/mupen64plus/mupen64plus-video-angrylion-plus.so ] && [ -f consoles/n64/build/baja.elf ]; then
