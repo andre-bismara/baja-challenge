@@ -52,7 +52,7 @@ static int frames, secs, mins, race_frames, lap_start, best_lap, finish_frames;
 static int beep_left;
 static int spin_want = -1, spin_have = -1;
 static int spin, safe, spin_dir, rspin[RIVALS], rsafe[RIVALS], rlane[RIVALS];
-static int opt_stereo = 1, opt_sfx = 8, opt_music = 8, pause_row;
+static int opt_stereo = 1, opt_sfx = 8, opt_music = 8, pause_row, opt_mph;
 #define SPIN 80
 
 static const s16 RIVAL_LANE[RIVALS] = { -900, 800, 0 };
@@ -441,7 +441,7 @@ ranking:
     }
 }
 
-enum { P_RESUME, P_OUTPUT, P_SFX, P_MUSIC, P_QUIT, P_ROWS };
+enum { P_RESUME, P_OUTPUT, P_SFX, P_MUSIC, P_UNIT, P_QUIT, P_ROWS };
 
 static void pause_menu(void)
 {
@@ -451,6 +451,7 @@ static void pause_menu(void)
     if (pause_row == P_OUTPUT && (d || ok)) { opt_stereo ^= 1; changed = 1; crash_sound(d < 0 ? -1 : 1); }
     if (pause_row == P_SFX && d && opt_sfx + d >= 0 && opt_sfx + d <= 10) { opt_sfx += d; changed = 1; }
     if (pause_row == P_MUSIC && d && opt_music + d >= 0 && opt_music + d <= 10) { opt_music += d; changed = 1; }
+    if (pause_row == P_UNIT && (d || ok)) opt_mph ^= 1;           /* km/h or mph */
     if (changed) { volume_tables(); beep(1); }
     if ((hit & START) || (pause_row == P_RESUME && ok)) state = ST_RACE;
     else if ((hit & BTN_A) || (pause_row == P_QUIT && ok)) title_init();
@@ -590,6 +591,7 @@ static void build(void)
             else if (r == P_OUTPUT) { d = put_str(buf, "SAIDA: "); put_str(d, opt_stereo ? "ESTEREO" : "MONO"); }
             else if (r == P_SFX) { d = put_str(buf, "EFEITOS: "); put_num(d, opt_sfx, 1); }
             else if (r == P_MUSIC) { d = put_str(buf, "MUSICA: "); put_num(d, opt_music, 1); }
+            else if (r == P_UNIT) { d = put_str(buf, "VELOCIDADE: "); put_str(d, opt_mph ? "MPH" : "KM/H"); }
             else put_str(buf, "MENU PRINCIPAL");
             center(2 + r * 2, buf, r == pause_row);
             if (r == pause_row) print(10, 2 + r * 2, ">", 1);
@@ -602,16 +604,16 @@ static void build(void)
     }
 
     if (dash_up < 20) {
-        put_num(buf, speed >> 1, 3);
-        sprint(256, 208, buf, 0); sprint(282, 208, "KMH", 1);
+        put_num(buf, opt_mph ? mul(speed, 159) >> 9 : speed >> 1, 3);
+        sprint(256, 208, buf, 0); sprint(282, 208, opt_mph ? "MPH" : "KMH", 1);
         sprint(8, 208, CAR_NAMES[car], 1);
     }
     if (dash_up) {                                     /* dashboard: speed, rev bar and a wheel that turns */
         int base = 224 - dash_up, n = speed >> 3, i;
         char w[8];
         if (n > 24) n = 24;
-        put_num(buf, speed >> 1, 3);
-        sprint(20, base + 6, "KMH", 1); sprint(48, base + 6, buf, 0);
+        put_num(buf, opt_mph ? mul(speed, 159) >> 9 : speed >> 1, 3);
+        sprint(20, base + 6, opt_mph ? "MPH" : "KMH", 1); sprint(48, base + 6, buf, 0);
         sprint(244, base + 6, "RPM", 1);
         for (i = 0; i < 7; i++) w[i] = i < (n >> 2) + (speed ? 1 : 0) ? '=' : '.';
         w[7] = 0;

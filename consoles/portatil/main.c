@@ -61,7 +61,7 @@ static int16_t curve;
 static uint8_t air, air_len, accfrac, offroad, place, spin_dir;
 static uint8_t secs, mins, ticks, fin_s, fin_m, fin_t;
 static uint16_t camz;
-static uint8_t opt_stereo = 1, opt_sfx = 8, opt_music = 8, pause_row;
+static uint8_t opt_stereo = 1, opt_sfx = 8, opt_music = 8, pause_row, opt_mph;
 static uint8_t big_frame[4];
 static uint8_t nspr, last_spr;
 
@@ -568,7 +568,7 @@ static void bend_step(const Car *c)
     if (curve > target) curve -= curve - target > 1 ? 2 : 1;
 }
 
-enum { P_RESUME, P_OUTPUT, P_SFX, P_MUSIC, P_QUIT, P_ROWS };
+enum { P_RESUME, P_OUTPUT, P_SFX, P_MUSIC, P_UNIT, P_QUIT, P_ROWS };
 
 static uint8_t menu_changed;
 static void pause_menu(void)
@@ -581,6 +581,7 @@ static void pause_menu(void)
     if (pause_row == P_OUTPUT && (d || ok)) { opt_stereo ^= 1; crash(d < 0 ? -1 : 1); }
     if (pause_row == P_SFX && d && (int8_t)opt_sfx + d >= 0 && opt_sfx + d <= 10) { opt_sfx += d; changed = 1; }
     if (pause_row == P_MUSIC && d && (int8_t)opt_music + d >= 0 && opt_music + d <= 10) { opt_music += d; changed = 1; }
+    if (pause_row == P_UNIT && (d || ok)) { opt_mph ^= 1; menu_changed = 1; beep(1); }   /* km/h or mph */
     if (changed) { if (!opt_music) silence_notes(); beep(1); }
     if ((hit & J_START) || (pause_row == P_RESUME && ok)) state = ST_RACE;
     else if ((hit & J_B) || (pause_row == P_QUIT && ok)) title_init();
@@ -733,14 +734,15 @@ static void build(void)
         print(3, 2, "SOM:"); print(10, 2, opt_stereo ? "ESTEREO" : "MONO");
         print(3, 3, "EFEITOS:"); number(14, 3, opt_sfx, 2);
         print(3, 4, "MUSICA:"); number(14, 4, opt_music, 2);
-        center(5, "MENU PRINCIPAL");
+        print(3, 5, "VELOC.:"); print(11, 5, opt_mph ? "MPH" : "KM/H");
+        center(6, "MENU PRINCIPAL");
         print(pause_row == P_RESUME ? 3 : pause_row == P_QUIT ? 1 : 1, 1 + pause_row, ">");
     } else {
         print(0, 0, "VOLTA"); number(6, 0, me.lap >= LAPS ? LAPS : me.lap + 1, 1); print(7, 0, "/3");
         if (state == ST_FINISH) show_time(13, 0, fin_m, fin_s, fin_t);
         else show_time(13, 0, mins, secs, ticks);
         print(0, 1, "POS"); number(4, 1, place, 1); print(5, 1, "/4");
-        number(13, 1, me.speed >> 1, 3); print(17, 1, "KMH");
+        number(13, 1, opt_mph ? (uint16_t)((uint32_t)me.speed * 159 >> 9) : me.speed >> 1, 3); print(17, 1, opt_mph ? "MPH" : "KMH");
         if (dash_on) {                                  /* inside the car: revs and a wheel that turns */
             uint8_t n = (uint8_t)(me.speed >> 5), q;
             if (n > 7) n = 7;

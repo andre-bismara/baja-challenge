@@ -2,14 +2,35 @@
 #include "platform.h"
 #include "tables.h"
 #include "dados.h"
+#ifdef HD
+#include "hd/malhas.h"            /* denser car meshes for the Android build */
+#else
 #include "malhas.h"
+#endif
+
+#define UI_R        (SCREEN_W - 320)      /* extra width of the 16:9 view: shift right-anchored UI */
+#define UI_C        (UI_R / 2)            /* ... and centred UI */
+#define K           PIXEL_K
+#ifdef HD
+typedef long long Wide;                   /* the finer vertex grid needs 64-bit products */
+#define SUBDIV      2                     /* each road segment is drawn as two */
+#define NSTRIP      5                     /* lateral road strips */
+#else
+typedef int Wide;
+#define SUBDIV      1
+#define NSTRIP      3
+#endif
 
 #define SEGS        256       /* track segments per lap */
 #define SEG_LEN     1000      /* sub-units of progress per segment */
 #define TRACK_LEN   (SEGS * SEG_LEN)
 #define ROAD_W      (TRACKS[trackNo].half)
 #define WALL_X      (ROAD_W * 2)      /* the car cannot go further than this */
+#ifdef HD
+#define DRAW_DIST   52
+#else
 #define DRAW_DIST   36
+#endif
 #define FOCAL       200
 #define NEAR_Z      80
 #define LAPS        3
@@ -57,7 +78,7 @@ static const short VIEWS[CAM_COUNT][4] = { {1500, 330, 192, 90}, {950, 105, 224,
 static const short VIEW_TITLE[4] = {1500, 220, 192, 90};   /* car selection screen */
 static const short VIEW_SPLASH[4] = {1300, 150, 256, 90};  /* spinning car on the start screen */
 static int  camView, vBack = 1500, vUp = 220, vLat = 192, vDash = 90;
-static int  splashTick, yawExtra, rpmNow;
+static int  splashTick, yawExtra, rpmNow, gearNow = 1, optMph;
 
 static Vec  path[SEGS];
 static Car  player, rival[RIVALS];
@@ -147,22 +168,31 @@ static int clip_edge(const Point *in, int n, Point *out, int axis, int limit, in
         if (ia != ib) {
             Point c, t;
             if (va > vb) { int k = va; va = vb; vb = k; t = a; a = b; b = t; }
-            if (axis) { c.y = limit; c.x = a.x + (b.x - a.x) * (limit - va) / (vb - va); }
-            else      { c.x = limit; c.y = a.y + (b.y - a.y) * (limit - va) / (vb - va); }
+            if (axis) { c.y = limit; c.x = a.x + (int)((Wide)(b.x - a.x) * (limit - va) / (vb - va)); }
+            else      { c.x = limit; c.y = a.y + (int)((Wide)(b.y - a.y) * (limit - va) / (vb - va)); }
             out[m++] = c;
         }
     }
     return m;
 }
 
-static void poly2d(const Point *p, int n, Color c)
+/* Polygon in fine units (K per logical pixel), clipped to the screen. */
+static void poly2dk(const Point *p, int n, Color c)
 {
     Point a[16], b[16];
-    n = clip_edge(p, n, a, 0, 0, 0);            if (n < 3) return;
-    n = clip_edge(a, n, b, 0, SCREEN_W, 1);     if (n < 3) return;
-    n = clip_edge(b, n, a, 1, 0, 0);            if (n < 3) return;
-    n = clip_edge(a, n, b, 1, SCREEN_H, 1);     if (n < 3) return;
+    n = clip_edge(p, n, a, 0, 0, 0);                if (n < 3) return;
+    n = clip_edge(a, n, b, 0, SCREEN_W * K, 1);     if (n < 3) return;
+    n = clip_edge(b, n, a, 1, 0, 0);                if (n < 3) return;
+    n = clip_edge(a, n, b, 1, SCREEN_H * K, 1);     if (n < 3) return;
     gfx_poly(b, n, c.r, c.g, c.b);
+}
+
+/* Polygon in logical pixels (backdrop, dashboard). */
+static void poly2d(const Point *p, int n, Color c)
+{
+    Point q[16]; int i;
+    for (i = 0; i < n && i < 16; i++) { q[i].x = p[i].x * K; q[i].y = p[i].y * K; }
+    poly2dk(q, n, c);
 }
 
 /* Draws a view-space convex polygon (up to 4 corners) with near-plane clipping. */
@@ -185,10 +215,10 @@ static void poly3d(const Vec *v, int n, Color c)
     }
     if (m < 3) return;
     for (i = 0; i < m; i++) {
-        p[i].x = clampi(SCREEN_W / 2 + o[i].x * FOCAL / o[i].z, -8000, 8000);
-        p[i].y = clampi(SCREEN_H / 2 - o[i].y * FOCAL / o[i].z, -8000, 8000);
+        p[i].x = clampi(SCREEN_W * K / 2 + (int)((Wide)o[i].x * FOCAL * K / o[i].z), -8000 * K, 8000 * K);
+        p[i].y = clampi(SCREEN_H * K / 2 - (int)((Wide)o[i].y * FOCAL * K / o[i].z), -8000 * K, 8000 * K);
     }
-    poly2d(p, m, c);
+    poly2dk(p, m, c);
 }
 
 static void quad3d(Vec a, Vec b, Vec c, Vec d, Color col)
@@ -472,7 +502,7 @@ void game_init(void)
     snd_options(optStereo, optSfx, optMusic);
 }
 
-enum { P_RESUME, P_OUTPUT, P_SFX, P_MUSIC, P_QUIT, P_ROWS };
+enum { P_RESUME, P_OUTPUT, P_SFX, P_MUSIC, P_UNIT, P_QUIT, P_ROWS };
 
 static void pause_menu(int hit)
 {
@@ -482,6 +512,7 @@ static void pause_menu(int hit)
     if (pauseRow == P_OUTPUT && (d || (hit & BTN_ACCEL))) optStereo ^= 1;
     else if (pauseRow == P_SFX && d)   optSfx = clampi(optSfx + d, 0, 10);
     else if (pauseRow == P_MUSIC && d) optMusic = clampi(optMusic + d, 0, 10);
+    else if (pauseRow == P_UNIT && (d || (hit & BTN_ACCEL))) { optMph ^= 1; snd_beep(1); d = 0; }
     else d = 0;
     if (d || (pauseRow == P_OUTPUT && (hit & BTN_ACCEL))) { snd_options(optStereo, optSfx, optMusic); snd_beep(1); }
     if ((hit & BTN_START) || (pauseRow == P_RESUME && (hit & BTN_ACCEL))) state = ST_RACE;
@@ -559,8 +590,12 @@ void game_update(int btn)
         int lo = 0, g = 0, revs;     /* revs: 0..256 inside the current gear */
         while (g < d->ngears - 1 && player.speed > d->gears[g]) lo = d->gears[g++];
         revs = (g ? 110 : 0) + (player.speed - lo) * (g ? 146 : 256) / (d->gears[g] - lo);
+        if (g == d->ngears - 1 && g > 0) {   /* top gear: the revs settle at a steady value (no pitch wobble) */
+            int top = 110 + 146 * 62 / 100;  /* reached 62% of the way through the gear, then held */
+            revs = revs > top ? top : revs;
+        }
         revs = clampi(revs, 0, 270);
-        rpmNow = revs;
+        rpmNow = revs; gearNow = g + 1;
         snd_engine(d->tone * (154 + revs * 243 / 256) / 256, boosting,
                    state == ST_RACE || state == ST_COUNT || state == ST_FINISH);
     }
@@ -568,15 +603,23 @@ void game_update(int btn)
 
 /* ------------------------------------------------------------------ rendering */
 
+/* Horizontal pixels of the distant scenery for a heading (0..1023 = one full turn). The
+   scenery is far away, so it moves exactly like the view: turning right (heading grows)
+   slides it to the left, turning left slides it to the right. PANO is the width of the
+   whole circle in pixels (FOCAL * 2 pi). */
+#define PANO 1257
+static int pano_x(int heading) { return heading * PANO / 1024; }
+static int wrap(int v, int m) { v %= m; return v < 0 ? v + m : v; }
+
 static void draw_backdrop(int heading)
 {
     const Track *t = &TRACKS[trackNo];
-    int i, horizon = SCREEN_H / 2 + 6, sunX;
+    int i, horizon = SCREEN_H / 2 + 6, sunX, shift = pano_x(heading);
     for (i = 0; i < 12; i++) {
         Color c = fade(t->sky1, t->sky2, i * 256 / 11);
         gfx_rect(0, i * horizon / 12, SCREEN_W, horizon / 12 + 1, c.r, c.g, c.b);
     }
-    sunX = ((512 + 160 - heading * 2) & 2047) - 512;
+    sunX = wrap(SCREEN_W / 2 - shift + PANO / 2, PANO) - PANO / 2;      /* straight ahead at heading 0 */
     if (sunX > -60 && sunX < SCREEN_W + 60) { /* striped retro sun */
         for (i = 0; i < 40; i += 2) {
             int dy = i - 20, w = 0;
@@ -587,7 +630,7 @@ static void draw_backdrop(int heading)
         }
     }
     for (i = 0; i < 24; i++) {              /* horizon */
-        int x = ((i * 43 - heading * 3) & 1023) - 60, h = 10 + (i * 29) % 30, w = 20 + (i * 7) % 24;
+        int x = wrap(i * (PANO / 24) - shift + 100, PANO) - 100, h = 10 + (i * 29) % 30, w = 20 + (i * 7) % 24;
         Color c = fade(t->prop, t->sky2, trackNo == 1 ? 40 + (i & 1) * 50 : 110);
         Color d = fade(t->ground1, t->sky2, 90);
         Point p[4];
@@ -620,7 +663,11 @@ static Vec cpt(int lr, int up, int fw)
 /* Draws a car mesh: transform every vertex once, then paint group by group (hidden
    wheels, body, cabin, extras, visible wheels), skipping faces that point away
    and ordering the faces of each group from far to near. */
+#ifdef HD
+#define BUCKETS 32
+#else
 #define BUCKETS 16
+#endif
 static Point sp[MESH_MAX_V];
 static short depth[MESH_MAX_V];
 
@@ -644,7 +691,7 @@ static void draw_group(const Mesh *m, int g, int zmin, int span)
             Point p[4]; Color col;
             p[0] = sp[f->a]; p[1] = sp[f->b]; p[2] = sp[f->c]; p[3] = sp[f->d];
             col.r = f->r; col.g = f->g; col.b = f->bl;
-            poly2d(p, f->c == f->d ? 3 : 4, col);
+            poly2dk(p, f->c == f->d ? 3 : 4, col);
         }
 }
 
@@ -660,8 +707,8 @@ static void draw_mesh(const Mesh *m, int slot)
         if (z < zmin) zmin = z;
         if (z > zmax) zmax = z;
         if (z < NEAR_Z) continue;
-        sp[i].x = clampi(SCREEN_W / 2 + v.x * FOCAL / z, -2000, 2000);
-        sp[i].y = clampi(SCREEN_H / 2 - v.y * FOCAL / z, -2000, 2000);
+        sp[i].x = clampi(SCREEN_W * K / 2 + (int)((Wide)v.x * FOCAL * K / z), -2000 * K, 2000 * K);
+        sp[i].y = clampi(SCREEN_H * K / 2 - (int)((Wide)v.y * FOCAL * K / z), -2000 * K, 2000 * K);
     }
     if (zmin < NEAR_Z) return;                      /* partly behind the camera */
     span = zmax - zmin + 1;
@@ -780,6 +827,24 @@ static void draw_prop(Vec p, int kind, int h, int fog)
 #undef AT
 }
 
+/* Ground, kerbs and the road surface between two rows of six view-space points. */
+static void road_quads(const Vec *a, const Vec *b, Color ground, Color edge, const Color *rstrip)
+{
+    int i;
+    quad3d(a[0], a[1], b[1], b[0], ground);
+    quad3d(a[4], a[5], b[5], b[4], ground);
+    quad3d(a[1], a[2], b[2], b[1], edge);
+    quad3d(a[3], a[4], b[4], b[3], edge);
+    for (i = 0; i < NSTRIP; i++) {           /* lateral strips, each with its own texture colour */
+        Vec p0, p1, q0, q1;
+        p0.x = a[2].x + (a[3].x - a[2].x) * i / NSTRIP;       p0.y = a[2].y + (a[3].y - a[2].y) * i / NSTRIP;       p0.z = a[2].z + (a[3].z - a[2].z) * i / NSTRIP;
+        p1.x = a[2].x + (a[3].x - a[2].x) * (i+1) / NSTRIP;   p1.y = a[2].y + (a[3].y - a[2].y) * (i+1) / NSTRIP;   p1.z = a[2].z + (a[3].z - a[2].z) * (i+1) / NSTRIP;
+        q0.x = b[2].x + (b[3].x - b[2].x) * i / NSTRIP;       q0.y = b[2].y + (b[3].y - b[2].y) * i / NSTRIP;       q0.z = b[2].z + (b[3].z - b[2].z) * i / NSTRIP;
+        q1.x = b[2].x + (b[3].x - b[2].x) * (i+1) / NSTRIP;   q1.y = b[2].y + (b[3].y - b[2].y) * (i+1) / NSTRIP;   q1.z = b[2].z + (b[3].z - b[2].z) * (i+1) / NSTRIP;
+        quad3d(p0, p1, q1, q0, rstrip[i]);
+    }
+}
+
 static void draw_world(int camS)
 {
     const Track *t = &TRACKS[trackNo];
@@ -799,26 +864,28 @@ static void draw_world(int camS)
         Vec *a = L[k], *b = L[k + 1];
         Color ground = fade(band ? t->ground1 : t->ground2, t->sky2, fog);
         Color road = fade(band ? t->road1 : t->road2, t->sky2, fog);
-        Color rstrip[3];
-        for (i = 0; i < 3; i++) {   /* road surface texture: colours sampled from the track texture */
-            const unsigned char *tx = ROADTEX[trackNo][seg & 15][i];
-            Color tc = {tx[0], tx[1], tx[2]};
+        Color rstrip[NSTRIP];
+        for (i = 0; i < NSTRIP; i++) {   /* road surface texture: colours sampled from the track texture, blended across the width */
+            int f = NSTRIP > 1 ? i * 512 / (NSTRIP - 1) : 0, i0 = f >> 8, fr = f & 255, i1 = i0 < 2 ? i0 + 1 : 2;
+            const unsigned char *t0 = ROADTEX[trackNo][seg & 15][i0 > 2 ? 2 : i0], *t1 = ROADTEX[trackNo][seg & 15][i1];
+            Color tc = {(t0[0] * (256 - fr) + t1[0] * fr) >> 8, (t0[1] * (256 - fr) + t1[1] * fr) >> 8,
+                        (t0[2] * (256 - fr) + t1[2] * fr) >> 8};
             rstrip[i] = fade(tc, t->sky2, fog);
         }
         Color edge = fade(band ? t->edge1 : t->edge2, t->sky2, fog);
         if (a[2].z < -600 && b[2].z < -600) continue;
-        quad3d(a[0], a[1], b[1], b[0], ground);
-        quad3d(a[4], a[5], b[5], b[4], ground);
-        quad3d(a[1], a[2], b[2], b[1], edge);
-        quad3d(a[3], a[4], b[4], b[3], edge);
-        for (i = 0; i < 3; i++) {            /* three lateral strips, each with its own texture colour */
-            Vec p0 = a[2], p1 = a[2], q0 = b[2], q1 = b[2];
-            p0.x += (a[3].x - a[2].x) * i / 3;     p0.y += (a[3].y - a[2].y) * i / 3;     p0.z += (a[3].z - a[2].z) * i / 3;
-            p1.x += (a[3].x - a[2].x) * (i+1) / 3; p1.y += (a[3].y - a[2].y) * (i+1) / 3; p1.z += (a[3].z - a[2].z) * (i+1) / 3;
-            q0.x += (b[3].x - b[2].x) * i / 3;     q0.y += (b[3].y - b[2].y) * i / 3;     q0.z += (b[3].z - b[2].z) * i / 3;
-            q1.x += (b[3].x - b[2].x) * (i+1) / 3; q1.y += (b[3].y - b[2].y) * (i+1) / 3; q1.z += (b[3].z - b[2].z) * (i+1) / 3;
-            quad3d(p0, p1, q1, q0, rstrip[i]);
+#ifdef HD
+        {   /* HD: two half segments, the middle row follows the true curve of the road */
+            Vec m[6], c; int rx, rz;
+            const int OFF[6] = {-2800, -ROAD_W - 90, -ROAD_W, ROAD_W, ROAD_W + 90, 2800};
+            track_at((base + k - 1) * SEG_LEN + SEG_LEN / 2, &c, &rx, &rz);
+            for (i = 0; i < 6; i++) m[i] = to_view(c.x + ((rx * OFF[i]) >> 12), c.y, c.z + ((rz * OFF[i]) >> 12));
+            road_quads(a, m, ground, edge, rstrip);
+            road_quads(m, b, ground, edge, rstrip);
         }
+#else
+        road_quads(a, b, ground, edge, rstrip);
+#endif
         if (seg == 0) {                      /* start / finish line */
             for (i = 0; i < 8; i++) {
                 Vec p0 = a[2], p1 = a[2], q0 = b[2], q1 = b[2];
@@ -924,18 +991,43 @@ static void spoke(int cx, int cy, int r0, int r1, int a, int w, Color c)
     poly2d(p, 4, c);
 }
 
-/* A round gauge whose needle sweeps 270 degrees; t is 0..256, redFrom the start of the red zone. */
-static void gauge(int cx, int cy, int r, int t, int ticks, int redFrom, const char *label, int value)
+/* ---- inside the car (since 1.3.0): a simplified real dashboard, slightly different per car ---- */
+typedef struct {
+    Color dash, trim, face, needle, rim;
+    short gdx, gr, rimR, rimW;           /* gauge offset from the centre, gauge radius, wheel radius and rim thickness */
+    unsigned char spokes, shift, vents;  /* 2, 3 or 4 spokes; rev-light bar; air vents */
+} Cockpit;
+
+static const Cockpit COCKPITS[4] = {
+    /* Gaviao: classic coupe, chrome trim, two round dials */
+    { {30,32,40}, {176,180,190}, {14,16,22}, {255,140,30}, {96,94,104}, 66, 26, 58, 9, 3, 0, 0 },
+    /* Touro: rugged, big wheel with two thick spokes, vents */
+    { {56,36,22}, {214,108,30}, {24,16,12}, {255,200,60}, {128,88,58}, 70, 28, 62, 12, 2, 0, 1 },
+    /* Vespa: compact, small wheel, closer dials */
+    { {30,46,34}, {236,188,62}, {12,20,14}, {236,188,62}, {92,104,92}, 56, 22, 54, 8, 4, 0, 0 },
+    /* Lobo: rally, red trim and a rev-light bar */
+    { {22,22,26}, {218,28,30}, {10,10,14}, {255,70,50}, {70,70,78}, 62, 25, 52, 10, 3, 1, 0 },
+};
+
+static int speed_shown(void)               /* km/h or mph, as chosen in the pause menu */
 {
-    Color rim = {96,96,104}, face = {16,16,22}, white = {235,235,235}, red = {230,40,30}, ndl = {255,140,30};
+    return optMph ? player.speed * 159 / 512 : player.speed / 2;
+}
+
+/* A round gauge whose needle sweeps 270 degrees; t is 0..256, redFrom the start of the red zone. */
+static void gauge(int cx, int cy, int r, int t, int ticks, int redFrom, const char *label, int value, const Cockpit *ck)
+{
+    Color rim = ck->trim, white = {235,235,235}, red = {230,40,30};
     char buf[8]; int i;
     disc(cx, cy, r + 3, rim);
-    disc(cx, cy, r, face);
+    disc(cx, cy, r + 1, ck->dash);
+    disc(cx, cy, r, ck->face);
     for (i = 0; i <= ticks; i++) {
         int tt = i * 256 / ticks, a = 640 - tt * 3;
         spoke(cx, cy, r - 6, r - 1, a, 1, tt >= redFrom ? red : white);
+        if (i < ticks) spoke(cx, cy, r - 3, r - 1, a - 384 / ticks, 0, white);   /* minor tick */
     }
-    spoke(cx, cy, -5, r - 8, 640 - clampi(t, 0, 256) * 3, 2, ndl);
+    spoke(cx, cy, -5, r - 8, 640 - clampi(t, 0, 256) * 3, 2, ck->needle);
     disc(cx, cy, 3, rim);
     text(cx - (str_len(label) * 3 - 1), cy + 7, label, 1, 200, 200, 210);
     if (value >= 0) { put_num(buf, value, 3); text(cx - 8, cy + 15, buf, 1, 255, 255, 255); }
@@ -944,42 +1036,79 @@ static void gauge(int cx, int cy, int r, int t, int ticks, int redFrom, const ch
 /* Dashboard, two gauges and a steering wheel that turns with the car. up pushes it off screen. */
 static void draw_cockpit(int up)
 {
-    Color dash = {26,24,28}, edge = {70,66,72}, rim = {36,34,38}, grip = {255,140,30};
-    Point p[6]; int a = -steerAnim * 14, i, y = up;
-    p[0].x = 0;   p[0].y = 204 + y; p[1].x = 70;  p[1].y = 186 + y; p[2].x = 250; p[2].y = 186 + y;
-    p[3].x = 320; p[3].y = 204 + y; p[4].x = 320; p[4].y = 240 + y; p[5].x = 0;   p[5].y = 240 + y;
-    poly2d(p, 6, edge);
+    const Cockpit *ck = &COCKPITS[carNo];
+    Color roof = {14,14,16}, black = {8,8,10}, lit = ck->needle;
+    Point p[8]; int a = -steerAnim * 30, i, y = up, cx = SCREEN_W / 2, wy = 240 + y, R = ck->rimR, W = ck->rimW;
+    int roofH = 10 - up / 4;
+    if (roofH > 0) {                                  /* roof edge and rear-view mirror */
+        gfx_rect(0, 0, SCREEN_W, roofH, roof.r, roof.g, roof.b);
+        gfx_rect(cx - 22, 0, 44, roofH + 6, black.r, black.g, black.b);
+        gfx_rect(cx - 20, 0, 40, roofH + 4, 70, 90, 110);
+    }
+    /* dash top */
+    p[0].x = 0;            p[0].y = 210 + y; p[1].x = 40;           p[1].y = 192 + y;
+    p[2].x = SCREEN_W - 40; p[2].y = 192 + y; p[3].x = SCREEN_W;    p[3].y = 210 + y;
+    p[4].x = SCREEN_W;     p[4].y = 240 + y; p[5].x = 0;            p[5].y = 240 + y;
+    poly2d(p, 6, ck->trim);
     p[0].y += 3; p[1].y += 3; p[2].y += 3; p[3].y += 3;
-    poly2d(p, 6, dash);
-    gauge(54, 214 + y, 26, player.speed * 256 / 2 / 240, 12, 9999, "KMH", player.speed / 2);
-    gauge(266, 214 + y, 26, rpmNow * 256 / 270, 9, 210, "RPM", -1);
-    {   /* steering wheel: a ring of sixteen segments, three spokes and a marker at the top */
-        int cx = 160, cy = 240 + y;
+    poly2d(p, 6, ck->dash);
+    if (ck->vents)                                     /* air vents on both sides */
+        for (i = 0; i < 3; i++) {
+            gfx_rect(18, 206 + i * 5 + y, 40, 2, 6, 6, 8);
+            gfx_rect(SCREEN_W - 58, 206 + i * 5 + y, 40, 2, 6, 6, 8);
+        }
+    /* instrument hood above the wheel */
+    p[0].x = cx - 108; p[0].y = 222 + y; p[1].x = cx - 100; p[1].y = 172 + y; p[2].x = cx - 76; p[2].y = 164 + y;
+    p[3].x = cx + 76;  p[3].y = 164 + y; p[4].x = cx + 100; p[4].y = 172 + y; p[5].x = cx + 108; p[5].y = 222 + y;
+    poly2d(p, 6, ck->trim);
+    p[0].x += 2; p[1].x += 2; p[1].y += 2; p[2].y += 2; p[3].y += 2; p[4].y += 2; p[4].x -= 2; p[5].x -= 2; p[0].y += 0;
+    poly2d(p, 6, ck->dash);
+    {   /* dials: speed on the left, revs on the right, gear in the middle */
+        int kmax = optMph ? 150 : 240, t = speed_shown() * 256 / kmax;
+        char g[4];
+        gauge(cx - ck->gdx, 192 + y, ck->gr, t, optMph ? 10 : 12, 9999, optMph ? "MPH" : "KMH", speed_shown(), ck);
+        gauge(cx + ck->gdx, 192 + y, ck->gr, rpmNow * 256 / 270, 9, 210, "RPM", -1, ck);
+        gfx_rect(cx - 11, 166 + y, 22, 17, ck->trim.r, ck->trim.g, ck->trim.b);
+        gfx_rect(cx - 10, 167 + y, 20, 15, ck->face.r, ck->face.g, ck->face.b);
+        put_num(g, gearNow, 1);
+        text(cx - 5, 169 + y, g, 2, lit.r, lit.g, lit.b);
+        if (ck->shift)                                 /* rev lights above the hood */
+            for (i = 0; i < 8; i++) {
+                int on = rpmNow * 9 / 270 > i;
+                Color c = i < 5 ? (Color){40,220,80} : i < 7 ? (Color){250,210,40} : (Color){240,40,30};
+                gfx_rect(cx - 36 + i * 9, 154 + y, 7, 5, on ? c.r : 30, on ? c.g : 30, on ? c.b : 34);
+            }
+    }
+    {   /* steering wheel: a ring of sixteen segments, spokes, a hub and a marker at the top */
+        static const short SP[3][4] = {{0, 512, 0, 0}, {0, 512, 768, 0}, {0, 256, 512, 768}};
+        int n = ck->spokes == 2 ? 2 : ck->spokes == 3 ? 3 : 4, k = n == 2 ? 0 : n == 3 ? 1 : 2;
         for (i = 0; i < 16; i++) {
             Point q[4];
-            q[0] = on_circle(cx, cy, 52, a + i * 64); q[1] = on_circle(cx, cy, 52, a + i * 64 + 64);
-            q[2] = on_circle(cx, cy, 42, a + i * 64 + 64); q[3] = on_circle(cx, cy, 42, a + i * 64);
-            poly2d(q, 4, rim);
+            q[0] = on_circle(cx, wy, R, a + i * 64);     q[1] = on_circle(cx, wy, R, a + i * 64 + 64);
+            q[2] = on_circle(cx, wy, R - W, a + i * 64 + 64); q[3] = on_circle(cx, wy, R - W, a + i * 64);
+            poly2d(q, 4, ck->rim);
         }
-        spoke(cx, cy, 0, 46, a + 512, 4, rim); spoke(cx, cy, 0, 46, a, 4, rim); spoke(cx, cy, 0, 46, a + 768, 4, rim);
-        spoke(cx, cy, 41, 53, a + 256, 3, grip);
-        disc(cx, cy, 11, edge);
+        for (i = 0; i < n; i++) spoke(cx, wy, 0, R - W + 3, a + SP[k][i], n == 2 ? 6 : 4, ck->rim);
+        spoke(cx, wy, R - W - 1, R + 1, a + 256, 3, ck->needle);    /* top marker */
+        disc(cx, wy, 14, ck->trim);
+        disc(cx, wy, 11, ck->rim);
+        disc(cx, wy, 5, ck->trim);
     }
 }
 
 static void draw_hud(void)
 {
     char buf[32], *d;
-    int i, kmh = player.speed / 2;
+    int i, kmh = speed_shown();
     d = put_str(buf, "VOLTA "); d = put_num(d, curLap, 1); d = put_str(d, "/"); put_num(d, LAPS, 1);
     text_shadow(8, 8, buf, 1, 255, 255, 255);
     d = put_str(buf, "POS "); d = put_num(d, place, 1); d = put_str(d, "/"); put_num(d, RIVALS + 1, 1);
     text_shadow(8, 20, buf, 2, 255, 220, 60);
-    put_time(buf, raceTime); text_shadow(262, 8, buf, 1, 255, 255, 255);
-    if (bestLap) { d = put_str(buf, "MELHOR "); put_time(d, bestLap); text_shadow(220, 20, buf, 1, 120, 255, 200); }
+    put_time(buf, raceTime); text_shadow(262 + UI_R, 8, buf, 1, 255, 255, 255);
+    if (bestLap) { d = put_str(buf, "MELHOR "); put_time(d, bestLap); text_shadow(220 + UI_R, 20, buf, 1, 120, 255, 200); }
     if (vDash >= 40) {                       /* outside views: speed in the corner */
-        put_num(buf, kmh, 3); text_shadow(238, 208, buf, 3, 255, 255, 255);
-        text_shadow(294, 222, "KMH", 1, 255, 220, 60);
+        put_num(buf, kmh, 3); text_shadow(238 + UI_R, 208, buf, 3, 255, 255, 255);
+        text_shadow(294 + UI_R, 222, optMph ? "MPH" : "KMH", 1, 255, 220, 60);
         text_shadow(8, 212, CARS[carNo].name, 1, 255, 220, 60);
     }
     if (carNo == 3) {
@@ -991,11 +1120,11 @@ static void draw_hud(void)
     /* minimap */
     {
         static const unsigned char dot[4] = {0, 1, 2, 3};
-        for (i = 0; i < SEGS; i += 4) gfx_rect(272 + MINI[trackNo][i][0], 62 + MINI[trackNo][i][1], 2, 2, 250, 245, 230);
+        for (i = 0; i < SEGS; i += 4) gfx_rect(272 + UI_R + MINI[trackNo][i][0], 62 + MINI[trackNo][i][1], 2, 2, 250, 245, 230);
         for (i = 0; i <= RIVALS; i++) {
             const Car *c = i < RIVALS ? &rival[dot[i]] : &player;
             int k = ((c->s / SEG_LEN) % SEGS + SEGS) % SEGS, z = i < RIVALS ? 3 : 5;
-            gfx_rect(272 + MINI[trackNo][k][0] - z / 2, 62 + MINI[trackNo][k][1] - z / 2, z + 1, z + 1, c->col.r, c->col.g, c->col.b);
+            gfx_rect(272 + UI_R + MINI[trackNo][k][0] - z / 2, 62 + MINI[trackNo][k][1] - z / 2, z + 1, z + 1, c->col.r, c->col.g, c->col.b);
         }
     }
 }
@@ -1017,12 +1146,17 @@ void game_render(void)
     cam.y = (c.y > at.y ? c.y : (c.y + at.y) / 2) + vUp + player.air / 2;
 
     {
-        int best = 0, bestDot = -0x7fffffff, a;
-        for (a = 0; a < 1024; a += 4) {
-            int dot = isin(a) * (-camSin) + icos(a) * camCos;
+        int best = 0, bestDot = -0x7fffffff, a, lo, hi;
+        for (a = 0; a < 1024; a += 8) {                      /* coarse search ... */
+            int dot = isin(a) * camSin + icos(a) * camCos;   /* forward = (camSin, camCos) in the world */
             if (dot > bestDot) { bestDot = dot; best = a; }
         }
-        yawHeading = best;
+        lo = best - 8; hi = best + 8; bestDot = -0x7fffffff;
+        for (a = lo; a <= hi; a++) {                         /* ... then one step at a time: smooth scroll */
+            int dot = isin(a) * camSin + icos(a) * camCos;
+            if (dot > bestDot) { bestDot = dot; best = a; }
+        }
+        yawHeading = best & 1023;
     }
     draw_backdrop(yawHeading);
     draw_world(((camS % TRACK_LEN) + TRACK_LEN) % TRACK_LEN);
@@ -1070,19 +1204,20 @@ void game_render(void)
         text_center(50, "FORA DA PISTA", 1, 255, 255, 255);
     } else if (state == ST_PAUSE) {
         int row;
-        gfx_rect(56, 40, 208, 160, 24, 16, 12);
-        text_center(50, "PAUSA", 3, 255, 255, 255);
+        gfx_rect(56 + UI_C, 34, 208, 176, 24, 16, 12);
+        text_center(42, "PAUSA", 3, 255, 255, 255);
         for (row = 0; row < P_ROWS; row++) {
             int sel = row == pauseRow;
             if (row == P_RESUME) put_str(buf, "CONTINUAR");
             else if (row == P_OUTPUT) { d = put_str(buf, "SAIDA: "); put_str(d, optStereo ? "ESTEREO" : "MONO"); }
             else if (row == P_SFX) { d = put_str(buf, "EFEITOS: "); put_num(d, optSfx, 1); }
             else if (row == P_MUSIC) { d = put_str(buf, "MUSICA: "); put_num(d, optMusic, 1); }
+            else if (row == P_UNIT) { d = put_str(buf, "VELOCIDADE: "); put_str(d, optMph ? "MPH" : "KM/H"); }
             else put_str(buf, "MENU PRINCIPAL");
-            if (sel) gfx_rect(62, 84 + row * 18, 196, 15, 120, 60, 20);
-            text_center(88 + row * 18, buf, 1, 255, sel ? 220 : 255, sel ? 60 : 255);
+            if (sel) gfx_rect(62 + UI_C, 74 + row * 17, 196, 15, 120, 60, 20);
+            text_center(78 + row * 17, buf, 1, 255, sel ? 220 : 255, sel ? 60 : 255);
         }
-        text_center(182, "CIMA/BAIXO E ESQ/DIR", 1, 220, 180, 140);
+        text_center(190, "CIMA/BAIXO E ESQ/DIR", 1, 220, 180, 140);
     } else if (state == ST_FINISH) {
         text_center(40, place == 1 ? "VITORIA!" : "CHEGADA!", 4, 255, 220, 60);
         d = put_str(buf, "POSICAO "); put_num(d, place, 1);

@@ -2,7 +2,7 @@
 Unicode true
 !include "MUI2.nsh"
 Name "BAJA CHALLENGE"
-OutFile "${OUT}/BajaChallenge-1.2.3-Setup.exe"
+OutFile "${OUT}/BajaChallenge-1.3.0-Setup.exe"
 InstallDir "$PROGRAMFILES64\BAJA CHALLENGE"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
@@ -27,7 +27,7 @@ Section
   CreateShortcut "$SMPROGRAMS\BAJA CHALLENGE.lnk" "$INSTDIR\BajaChallenge.exe"
   CreateShortcut "$DESKTOP\BAJA CHALLENGE.lnk" "$INSTDIR\BajaChallenge.exe"
   WriteRegStr HKLM "${UNKEY}" "DisplayName" "BAJA CHALLENGE"
-  WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "1.2.3"
+  WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "1.3.0"
   WriteRegStr HKLM "${UNKEY}" "DisplayIcon" "$INSTDIR\BajaChallenge.exe"
   WriteRegStr HKLM "${UNKEY}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
 SectionEnd

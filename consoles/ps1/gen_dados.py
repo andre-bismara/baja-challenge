@@ -9,7 +9,7 @@ sys.path.insert(0, str(AQUI.parent)); sys.path.insert(0, str(AQUI.parent / 'comu
 from dados_console import CARROS, PISTAS, ORDEM, tracado, obstaculos
 from modelos_limpos import modelo, CARROS as MODELOS
 
-def malhas():
+def malhas(hd=False):
     """Car meshes (consoles/modelos_limpos.py) as C tables, with the lighting
     baked into each face colour. Faces are grouped so that the renderer can paint
     wheels, body, cabin and extras in the right order."""
@@ -19,7 +19,7 @@ def malhas():
          "typedef struct { int nv, halfW, halfL; short first[8]; short side[4]; const short (*v)[3]; const Face *f; } Mesh;"]
     meshes, maxv, maxf = [], 0, 0
     for k, nome in enumerate(ORDEM):
-        v, grupos = modelo(nome)
+        v, grupos = modelo(nome, hd)
         fs, first = [], [0]
         for g in grupos:
             for idx, cor in g:
@@ -77,6 +77,8 @@ for c, d in zip(CARROS, desc):
         len(c["marchas"]), lista([round(g * top) for g in c["marchas"]]), *MODELOS[ORDEM[len(o) - base]]["tinta"], round(c["tom"] * 256)))
 o.append("};")
 (AQUI / "src" / "malhas.h").write_text(malhas())
+(AQUI / "src" / "hd").mkdir(exist_ok=True)
+(AQUI / "src" / "hd" / "malhas.h").write_text(malhas(True))   # Android 1.3.0 (-DHD)
 
 
 def adpcm(x):

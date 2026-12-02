@@ -5,25 +5,25 @@ nesses aparelhos). Todas tem as 3 pistas, os 4 carros, 3 adversarios, 3 voltas,
 saltos, os novos carros, o motor gravado e as musicas (adaptados a cada
 aparelho). Creditos e licencas no README do projeto (uso nao comercial).
 
-PS1 - BajaChallenge-1.2.3-PS1.chd (3D com poligonos)
+PS1 - BajaChallenge-1.3.0-PS1.chd (3D com poligonos)
   Emuladores: DuckStation, SwanStation, Beetle PSX (estes exigem uma BIOS sua).
   X acelera, Quadrado freia, Circulo ou R1 freio de mao, setas viram,
   Start pausa; na pausa X confirma e Select volta ao menu.
   Menu: esquerda/direita = pista, cima/baixo = carro.
 
-MEGA DRIVE - BajaChallenge-1.2.3-MegaDrive.zip (pseudo-3D)
+MEGA DRIVE - BajaChallenge-1.3.0-MegaDrive.zip (pseudo-3D)
   Emuladores: BlastEm, Genesis Plus GX, Kega Fusion.
   B acelera, A freia, C freio de mao, Start pausa.
   Na pausa: B ou C confirma, A volta ao menu.
   Menu: esquerda/direita = pista, cima/baixo = carro.
 
-SUPER NINTENDO - BajaChallenge-1.2.3-SNES.zip (pseudo-3D em Mode 7)
+SUPER NINTENDO - BajaChallenge-1.3.0-SNES.zip (pseudo-3D em Mode 7)
   Emuladores: Snes9x, bsnes, Mesen.
   B acelera, Y freia, A ou R freio de mao, Start pausa,
   Na pausa: A ou B confirma, Select volta ao menu.
   Menu: esquerda/direita = pista, cima/baixo = carro.
 
-NEO GEO - BajaChallenge-1.2.3-NeoGeo.zip (.neo) / -MAME.zip (pseudo-3D com sprites)
+NEO GEO - BajaChallenge-1.3.0-NeoGeo.zip (.neo) / -MAME.zip (pseudo-3D com sprites)
   A acelera, B freia, C freio de mao, Start pausa.
   Na pausa: A confirma, B volta ao menu.
   Menu: esquerda/direita = pista, cima/baixo = carro.
@@ -31,7 +31,7 @@ NEO GEO - BajaChallenge-1.2.3-NeoGeo.zip (.neo) / -MAME.zip (pseudo-3D com sprit
   Para a BIOS original, copie antes a rotina de verificacao dela com
   consoles/neogeo/copiar_verificacao.py (veja o README).
 
-GAME BOY - BajaChallenge-1.2.3-GameBoy.zip      GAME GEAR - BajaChallenge-1.2.3-GameGear.zip
+GAME BOY - BajaChallenge-1.3.0-GameBoy.zip      GAME GEAR - BajaChallenge-1.3.0-GameGear.zip
   Game Boy: A acelera, B freia. Game Gear: botao 2 acelera, 1 freia.
   baixo = freio de mao, Start pausa.
   Na pausa: cima/baixo escolhem, esquerda/direita ajustam,
@@ -49,10 +49,10 @@ CAMERAS (4 vistas: traseira, mais perto, dentro do carro, so pista)
   PS1: Triangulo. SNES: Select. Mega Drive, Game Boy, Game Gear: Cima (na contagem e na corrida).
   Neo Geo: Cima/Baixo. Android: botao CAM (tecla C). PC/Mac: tecla C.
 
-NINTENDO 64 - BajaChallenge-1.2.3-N64.zip (mesmo nucleo do PS1, desenho por software)
+NINTENDO 64 - BajaChallenge-1.3.0-N64.zip (mesmo nucleo do PS1, desenho por software)
   Emuladores com plugin RDP preciso (ares, simple64, Project64 com angrylion). A acelera, B freia, L/R freio de mao,
   C-cima camera, Z volta, Start pausa. Testada no mupen64plus com plugin angrylion (boot de teste); hardware real nao verificado.
 
-DREAMCAST - BajaChallenge-1.2.3-Dreamcast.chd (KallistiOS, mesmo nucleo do PS1)
+DREAMCAST - BajaChallenge-1.3.0-Dreamcast.chd (KallistiOS, mesmo nucleo do PS1)
   A/gatilho direito acelera, X freia, B turbo, Y camera, gatilho esquerdo volta, Start pausa.
   Testado no flycast 2.7 (boot HLE); com a BIOS real so aparece o menu da BIOS; hardware real nao verificado.

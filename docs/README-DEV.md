@@ -16,7 +16,7 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).
 - PS1 and Neo Geo are SKIP (no BIOS, never committed): ask the owner to attach the BIOS if a real test is needed. PASS only means the picture is not blank; it is a smoke test, not gameplay verification.
 - apt: `xvfb xdotool imagemagick mednafen mupen64plus-ui-console mupen64plus-input-sdl mupen64plus-audio-sdl mupen64plus-rsp-hle libgl1-mesa-dri`; the angrylion plugin is in Release `dreamcast-toolchain-v1`. The mupen64plus binary is `/usr/games/mupen64plus` (not in PATH). Never run `pkill -f` with a pattern that appears in your own command line (it kills the shell).
-- Last run (1.2.2): PASS snes, megadrive, gameboy, gamegear, n64, dreamcast, core, pc, android; SKIP ps1, neogeo (PS1 was checked by hand with scph1001, see PS1 music).
+- Last run (1.3.0): PASS snes, megadrive, gameboy, gamegear, n64, dreamcast, core, android (pc checked by hand under Xvfb); SKIP ps1, neogeo. Earlier (1.2.2): PASS snes, megadrive, gameboy, gamegear, n64, dreamcast, core, pc, android; SKIP ps1, neogeo (PS1 was checked by hand with scph1001, see PS1 music).
 
 ## PS1 music: CD-XA ADPCM (since 1.2.1; playback verified in Mednafen with scph1001)
 - The 4 songs are XA-ADPCM streams in `MUSICA.XA` (file 1, channels 0..3 = menu, dunas, mata, canion), level B stereo 18.9 kHz, interleaved in 8 slots at single speed; slots 4..7 are silence. This made the `.chd` 9.9 MB instead of 50.5 MB (4 CD-audio tracks).
@@ -37,10 +37,11 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - In `SHA256SUMS.txt`/README list the `.zip` names.
 
 ## Versions and bump rule
+- Big feature set = +0.1 (1.2.x -> 1.3.0, all systems); small fix = +0.0.1. Bump every system every time.
 | Group | Systems | Current |
 |---|---|---|
-| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.2.3 |
-| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.2.3 |
+| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.3.0 |
+| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.3.0 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
 regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.txt`).
@@ -98,6 +99,26 @@ Builds compiled does not mean emulator tested. Say which systems were actually r
 - Emulator: `tools/dreamcast/fetch_flycast.sh` / the AppImage in `tools/dreamcast/` (2.7; extract with `--appimage-extract`). Run under xvfb with `SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1`. Without BIOS files in `~/.local/share/flycast/data` flycast uses REIOS (HLE), which boots only an UNSCRAMBLED `1ST_READ.BIN` (the default in build.sh; `SCRAMBLE=1` scrambles). With the real BIOS the disc just shows the BIOS menu (unresolved). Keys in flycast: Return = Start, x = A, d = Y-like camera (worked in shots).
 - BIOS (`dc_boot.bin`, `dc_flash.bin`) is never committed; the owner attaches it when needed (`tools/dreamcast/.gitignore` ignores `*.bin`).
 - Real hardware and the real-BIOS boot are unverified.
+
+## 1.3.0 changes worth knowing (shared core `consoles/ps1/src/game.c`)
+- **Android HD build:** `android/build.sh` compiles `game.c` with `-DHD`: `platform.h` gives SCREEN_W 427 x SCREEN_H 240 (16:9) and `PIXEL_K 3`; `gfx_poly()` receives vertices in 1/PIXEL_K logical pixels (`poly2dk` clips in fine units, `poly2d` multiplies logical UI coordinates), `gfx_rect()` stays logical. Right-anchored UI uses `UI_R` (= SCREEN_W-320), centred UI `UI_C`. `#include "hd/malhas.h"` = denser car meshes (`gen_dados.py` writes both `src/malhas.h` and `src/hd/malhas.h`; `modelos_limpos.modelo(nome, hd=True)`), `DRAW_DIST` 52, `SUBDIV` (road drawn in two halves via `road_quads`), `NSTRIP` 5, `BUCKETS` 32. Output canvas 1281x720 (`web/template.html`). Icon: `android/icone.png` (copied by build.sh).
+- **Backdrop heading:** `draw_backdrop(heading)` uses `forward = (camSin, camCos)` (it was mirrored before 1.3.0). Heading grows when turning right, the scenery scrolls left by `heading*PANO/1024` (PANO 1257 = FOCAL*2*pi).
+- **Cockpit:** `COCKPITS[car]` table in `game.c` (colours, dial radius/offset, wheel radius/rim/spokes, rev lights, vents) and `jogo/painel.py` (`ESTILOS`) for PC/Mac, same numbers. Wheel: right turn = clockwise (`a = -steerAnim*30` in game.c; Ursina `rotation_z = +dir_in*100`, Ursina positive rotation_z is clockwise).
+- **Engine pitch:** last gear holds a revs plateau (62% of the gear in game.c, `0.72` of the rev range in `jogo/carro.py`, no random limiter in top gear).
+- **Speed unit:** pause row `P_UNIT` / `ITENS_PAUSA "unidade"` (`audio.milhas` on PC). mph = km/h * 0.621 (game.c: `speed*159/512`; Mega Drive/Neo Geo `mul(speed,159)>>9`; SNES km/h*5/8).
+- **Aspect:** PC window 1280x720 (16:9), Android 16:9, PS1/N64/DC 4:3; the 8/16-bit consoles keep native resolution.
+
+## App icon (all versions)
+- Official artwork supplied by the owner: `packaging/icone-baja.png` (1024x1024, rounded corners, transparent corners) for Windows (`icone.ico`: exe, NSIS installer, MSI) and macOS (`icone.icns`), generated by `packaging/icone.py` at the start of `build_desktop.py`; `android/icone.png` (512x512 of the same artwork) is copied into the APK by `android/build.sh`. Never go back to the drawn placeholder icon.
+
+## SNES bank 0 is full: how to make code fit
+`ld65: Segment 'CODE' overflows memory area 'ROM0' by N bytes` happens almost every time something is added to `consoles/snes/main.s` (the title in the HEADER must also stay at exactly 21 characters). Do this, in order, until N is gone:
+1. Use the compact `TEXT str, x, y, pal` macro: it is `jsr text_inline` + 8 bytes of inline data (11 bytes instead of 21 per use; 22 uses in the file).
+2. Share routines and strings: one subroutine for repeated sequences (e.g. `unit_str` picks "KMH"/"MPH"), reuse an existing string instead of a new one, one `print` call per row.
+3. Temporaries: `$4204/$4206/$4214` are hardware registers (write-only for the divider inputs): never read `$4204` back; use `pha` ... `adc 1,s` ... `plx`.
+4. Replace repeated `lda #n / sta var` blocks by a table or a shared tail (`bra @changed`), drop dead code and unused strings (`grep` each label), shorten loops with `.repeat` only when it saves bytes.
+5. If still short, remove something else from bank 0 (move rarely used data to BANK1 only if mode7.bin leaves room: it does not).
+Read N from the ld65 message and aim for a few bytes of margin; then test the pause menu in mednafen (`Return` = Start, `s`/`d` = down/right).
 
 ## Compiled files and PRs
 - All compiled binaries are in `dist/` (checksums in `dist/SHA256SUMS.txt`). Screenshots: `docs/screenshots/`.
