@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Generates assets.h and musica.bin (tiles, maps, palettes, tables and sound) for BAJA CHALLENGE on Mega Drive."""
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'comum')); import texturas as TX
 import pathlib, random, re, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image, ImageDraw
@@ -162,6 +163,8 @@ grad = [[(64,64,160),(128,96,160),(192,128,128),(240,160,96),(240,192,128)],
 sun = [(255,224,96),(255,255,192),(255,192,64)]
 sil = [(192,144,96),(32,96,32),(128,48,32)]
 det = [(64,96,32),(16,64,16),(208,112,64)]
+for _i in range(3):                       # road surface colours come from the textures (comum/texturas.py)
+    _c = TX.cores(_i, 4); road_c[_i][2], road_c[_i][3] = _c[2], _c[1]
 arr("u16", "ROAD_COL", [md(*c) for t in road_c for c in t])
 pal1 = []
 for i in range(3):

@@ -4,11 +4,21 @@ import math
 import random
 
 import numpy as np
-from ursina import Entity, Mesh, Vec3, color, Cylinder, Cone, destroy
+from ursina import Entity, Mesh, Vec3, color, Cylinder, Cone, destroy, Texture
 
 from .dados import ORDEM_PISTAS, PISTAS
 from . import props
 from .obstaculos import obstaculos, ARVORE
+
+def _textura(caminho):
+    """Loads a road texture (jogo/texturas/*.png) with repeat wrapping."""
+    from PIL import Image
+    import pathlib
+    t = Texture(Image.open(pathlib.Path(__file__).resolve().parent.parent / caminho).convert("RGB"))
+    t.filtering = "mipmap"
+    t.repeat = True
+    return t
+
 
 ESPACO = 2.0        # metres between track samples
 BARRANCO = 11.0     # width of the off-track area up to the barrier
@@ -143,16 +153,24 @@ class Pista:
         verts, tris, cores, normais = [], [], [], []
         rng = np.random.default_rng(3)
 
-        def quad(a, b, c, e, cor):
-            base = len(verts)
-            verts.extend([a, b, c, e])
+        rv, rt, rc, rn, ru = [], [], [], [], []      # road surface: textured mesh (jogo/texturas)
+
+        def quad(a, b, c, e, cor, road=False, uv=None):
+            if road:
+                verts_, tris_, cores_, normais_ = rv, rt, rc, rn
+            else:
+                verts_, tris_, cores_, normais_ = verts, tris, cores, normais
+            base = len(verts_)
+            verts_.extend([a, b, c, e])
             n = np.cross(np.array(c) - np.array(a), np.array(b) - np.array(a))
             n = n / (np.linalg.norm(n) or 1)
             if n[1] < 0:
                 n = -n
-            normais.extend([tuple(n)] * 4)
-            cores.extend([cor] * 4)
-            tris.extend([base, base + 1, base + 2, base, base + 2, base + 3])
+            normais_.extend([tuple(n)] * 4)
+            cores_.extend([cor] * 4)
+            tris_.extend([base, base + 1, base + 2, base, base + 2, base + 3])
+            if road:
+                ru.extend(uv)
 
         def vert(i, off):
             i %= self.n
@@ -171,10 +189,18 @@ class Pista:
                 elif k in (1, 3):
                     cor = color.rgb32(200, 40, 35) if (i // 2) % 2 == 0 else color.rgb32(240, 240, 240)
                 else:
-                    cor = d["cor_pista"].tint(var)
+                    # road: white-ish tint over the texture; 1 texture tile = 6 m across, 6 m along
+                    cor = color.rgb32(*[int(235 + 200 * var)] * 3)
+                    v0, v1 = i * ESPACO / 6, (i + 1) * ESPACO / 6
+                    quad(a, e, c, b, cor, True, [(o1 / 6, v0), (o2 / 6, v0), (o2 / 6, v1), (o1 / 6, v1)])
+                    continue
                 quad(a, e, c, b, cor)
         malha = Mesh(vertices=verts, triangles=tris, colors=cores, normals=normais)
         self.chao_pista = Entity(parent=self.raiz, model=malha, double_sided=True)
+        tex = d.get("textura")
+        malha_r = Mesh(vertices=rv, triangles=rt, colors=rc, normals=rn, uvs=ru)
+        self.superficie = Entity(parent=self.raiz, model=malha_r, double_sided=True,
+                                 texture=_textura(tex) if tex else None)
 
         self.chao = Entity(parent=self.raiz, model=self._malha_chao(d["cor_chao"]), y=-0.03,
                            double_sided=True)

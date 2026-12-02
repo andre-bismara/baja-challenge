@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Generates assets.inc (graphics, tables, music and sound driver) for BAJA CHALLENGE on SNES."""
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'comum')); import texturas as TX
 import pathlib, random, re, sys, unicodedata
 from PIL import Image, ImageDraw
 here = pathlib.Path(__file__).resolve().parent
@@ -95,6 +96,7 @@ themes = [
   [(164,82,50),(146,68,38),(196,116,76),(178,100,64),(240,224,192),(160,32,16),(130,70,44),(96,48,32)]]
 skies = [((70,70,170),(250,185,120)), ((60,125,200),(185,225,195)), ((90,60,130),(245,170,110))]
 for i, th in enumerate(themes):
+    _c = TX.cores(i, 4); th[2], th[3] = _c[2], _c[1]   # road colours from the textures (comum/texturas.py)
     data(f"theme{i}", [rgb(*c) for c in th], True)
     a, b = skies[i]; tab = []
     for k in range(10):
