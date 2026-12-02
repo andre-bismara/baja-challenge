@@ -45,6 +45,7 @@ static int nsprites;
 static int state, track, car, timer, frame, pad, hit;
 static int speed, px, curve, place, sect, lap_no, air, air_len, frac, offroad;
 static int rcar[RIVALS], rspeed[RIVALS];
+static u8 cpal[6];                        /* palette line of each car (set_car_pals) */
 static s32 ppos, rpos[RIVALS];
 static u32 camz;
 static int sky_x;
@@ -69,6 +70,33 @@ static void vram_at(u16 a)  { CTRL32 = 0x40000000UL | ((u32)(a & 0x3FFF) << 16) 
 static void cram_at(u16 i)  { CTRL32 = 0xC0000000UL | ((u32)(i * 2) << 16); }
 static void copy(const u16 *src, int words) { while (words--) DATA = *src++; }
 
+/* Six cars, two palette lines: even cars use colours 1..7, odd cars 8..15, so a line holds one of each.
+   The player and the three rivals are 4 consecutive cars (mod 6): 2 even + 2 odd, they always fit. */
+static void set_car_pals(int c)
+{
+    int i, k;
+    for (i = 0; i < 4; i++) {
+        k = c + i; if (k >= 6) k -= 6;
+        cpal[k] = 2 + (i >> 1);
+        if (k & 1) { cram_at(16 * cpal[k] + 8); copy(CAR_COL + k * 8, 8); }
+        else       { cram_at(16 * cpal[k] + 1); copy(CAR_COL + k * 8, 7); }
+    }
+}
+
+/* Apocalypse track: lightning flashes the sky gradient (CRAM 24..28) at random */
+static const u16 FLASH[5] = { 0x0EEE, 0x0EEC, 0x0ECA, 0x0EA8, 0x0E86 };
+static u32 rnd = 0x1234567;
+static int bolt;
+static void lightning(void)
+{
+    rnd ^= rnd << 13; rnd ^= rnd >> 17; rnd ^= rnd << 5;
+    if (bolt > 0) bolt--;
+    else if ((rnd & 0x1FF) == 0) bolt = 7;
+    cram_at(24);
+    if (bolt > 0 && bolt != 4 && bolt != 2) copy(FLASH, 5);
+    else copy(SKY_PAL + track * 16 + 8, 5);
+}
+
 static void load_track_colours(void)
 {
     int y;
@@ -78,6 +106,7 @@ static void load_track_colours(void)
 
 static void animate_road(void)
 {
+    if (track == 4) lightning();
     const u16 *c = ROAD_COL + track * 7;
     int off = (camz >> 9) & 3, p, kind;
     cram_at(1);
@@ -99,12 +128,12 @@ static void video_init(void)
     CTRL32 = 0x40000010UL; DATA = 0; DATA = 0;       /* vertical scroll = 0 */
     cram_at(0);
     for (i = 0; i < 64; i++) DATA = 0;
-    vram_at(0); copy(TILES, TILE_COUNT * 16);
+    vram_at(0); copy(TILES, 1536 * 16);                 /* first tile block */
+    vram_at(0xD000); copy(TILES + 1664 * 16, (TILE_COUNT - 1664) * 16);   /* second block (new cars and props) */
     for (y = 0; y < 14; y++) {
         vram_at(PLANE_A + (y + 14) * 128);
         for (x = 0; x < 64; x++) DATA = ROAD_MAP[y * 64 + x];
     }
-    cram_at(32); copy(CAR_PAL, 32);
 }
 
 static void sprite(int x, int y, int size, u16 attr)
@@ -273,7 +302,7 @@ static int glide(int cur, int to)         /* a quarter of the way, at least one 
     return cur + st;
 }
 
-static void title_init(void) { state = ST_TITLE; speed = px = curve = air = spin = safe = 0; load_track_colours(); }
+static void title_init(void) { set_car_pals(car); state = ST_TITLE; speed = px = curve = air = spin = safe = 0; load_track_colours(); }
 
 static void start_race(void)
 {
@@ -284,9 +313,10 @@ static void start_race(void)
     frames = secs = mins = race_frames = lap_start = best_lap = 0;
     for (i = 0; i < RIVALS; i++) {
         rpos[i] = 2500 + mul(2200, i); rspeed[i] = 0;
-        rcar[i] = i + (i >= car);                          /* the other three cars */
+        rcar[i] = car + 1 + i; if (rcar[i] >= 6) rcar[i] -= 6;   /* the next three cars (mod 6) */
         rlane[i] = RIVAL_LANE[i]; rspin[i] = rsafe[i] = 0;
     }
+    set_car_pals(car);
     timer = 180; state = ST_COUNT; beep(0);
 }
 
@@ -467,10 +497,10 @@ static void update(void)
     case ST_TITLE:
         camz += 96;
         if (hit & (LEFT | RIGHT)) {
-            track += (hit & RIGHT) ? 1 : 2; if (track >= 3) track -= 3;
+            track += (hit & RIGHT) ? 1 : 4; if (track >= 5) track -= 5;
             load_track_colours(); beep(1);
         }
-        if (hit & (UP | DOWN)) { car = (car + ((hit & DOWN) ? 1 : 3)) & 3; beep(1); }
+        if (hit & (UP | DOWN)) { car += (hit & DOWN) ? 1 : 5; if (car >= 6) car -= 6; set_car_pals(car); beep(1); }
         if (hit & (START | BTN_B)) start_race();
         break;
     case ST_COUNT:
@@ -530,7 +560,7 @@ static void draw_car(int x, int bottom, int n, int c)
     static const u8 SIZE[4] = { 4, 3, 2, 1 };
     int k = n >= 62 ? 0 : n >= 40 ? 1 : n >= 18 ? 2 : 3;
     int w = SIZE[k] * 8;
-    sprite(x - w / 2, bottom - w, SIZE[k], ((2 + (c >> 1)) << 13) | CAR_TILES[c][k]);
+    sprite(x - w / 2, bottom - w, SIZE[k], ((u16)cpal[c] << 13) | CAR_TILES[c][k]);
 }
 
 static void scenery(void);
@@ -543,14 +573,16 @@ static void build(void)
     for (i = 0; i < 112; i++) road_scroll[i] = -96 + shift_at(i + 1) + lateral_at(i + 1);
 
     if (state == ST_SPLASH) {                          /* start screen: cars spinning, one after the other */
-        int c = (splash_t >> 8) & 3, k = (splash_t >> 3) & 7;
+        int c = (splash_t >> 8) & 255, k = (splash_t >> 3) & 7;
+        while (c >= 6) c -= 6;
+        if (!k && !(splash_t & 7)) set_car_pals(c);
         center(1, "B A J A   C H A L L E N G E", 1);
         center(3, "CORRIDA OFF-ROAD", 0);
         if (!k) draw_car(160, 188, 112, c);
         else {                                         /* angles 45..180; the other side is mirrored */
             int mirror = k > 4;
             spin_want = (c << 2) + (mirror ? 8 - k : k) - 1;
-            sprite(160 - 16, 188 - 32, 4, ((2 + (c >> 1)) << 13) | (mirror ? 0x0800 : 0) | SPIN_SLOT);
+            sprite(160 - 16, 188 - 32, 4, ((u16)cpal[c] << 13) | (mirror ? 0x0800 : 0) | SPIN_SLOT);
         }
         if (splash_t & 32) sprint(118, 108, "APERTE START", 1);
         sprint(62, 208, "COPYRIGHT 2026 ANDRE BISMARA", 0);
@@ -641,7 +673,7 @@ static void build(void)
         else {                      /* angles 45..180; the other side is mirrored */
             int mirror = k > 4;
             spin_want = (car << 2) + (mirror ? 8 - k : k) - 1;
-            sprite(x - 16, 214 - 32, 4, ((2 + (car >> 1)) << 13) | (mirror ? 0x0800 : 0) | SPIN_SLOT);
+            sprite(x - 16, 214 - 32, 4, ((u16)cpal[car] << 13) | (mirror ? 0x0800 : 0) | SPIN_SLOT);
         }
     } else if (cam_drop < 100) draw_car(x, 214 - y + cam_drop, 112, car);
     {
