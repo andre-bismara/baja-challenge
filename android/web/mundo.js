@@ -307,7 +307,7 @@ class Pista {
 }
 
 // ------------------------------------------------------------------ cars (jogo/carro.py)
-const GRAVIDADE = 22.0, TEMPO_GIRO = 1.35;
+const GRAVIDADE = 22.0, TEMPO_GIRO = 1.35, ESCALA_VISUAL = 1.10, TEMPO_AVISO_BATIDA = 0.9;   // since 1.4.1: no spin on crash; cars drawn 10% larger
 
 function malhaDoPacote(buf, ref, expandir) {
   const f32 = (r) => new Float32Array(buf, r.o, r.n), u8 = (r) => new Uint8Array(buf, r.o, r.n);
@@ -328,7 +328,7 @@ class Carro {
     this.x = p.px[idx] + p.dx[idx] * lateral; this.z = p.pz[idx] + p.dz[idx] * lateral; this.y = p.y[idx];
     this.vy = 0; this.no_ar = false; this.h = p.direcaoGraus(idx); this.vx = this.vz = this.vf = this.vl = 0;
     this.rpm = this.d.rpm_marcha_lenta; this.marcha = 1; this.turbo = 0; this.fora = false; this.lateral = lateral;
-    this.acel = this.freio = this.dir_in = 0; this.freio_mao = false; this.tempo_ar = 0; this.giro = this.imune = 0;
+    this.acel = this.freio = this.dir_in = 0; this.freio_mao = false; this.tempo_ar = 0; this.giro = this.imune = this.aviso_batida = 0;
     this.inclinacao = this.rolagem = 0; this.corpo_rx = this.corpo_rz = this.corpo_y = 0;
     this.atualizarVisual(0);
   }
@@ -343,7 +343,7 @@ class Carro {
     dt = Math.min(dt, 1 / 30);
     const d = this.d, p = this.pista, travado = !podeAndar, freio = travado ? 0 : this.freio;
     if (this.giro > 0) { this.girar(dt, tempoCorrida); return; }
-    this.imune = Math.max(0, this.imune - dt);
+    this.imune = Math.max(0, this.imune - dt); this.aviso_batida = Math.max(0, this.aviso_batida - dt);
     const acel = freio > 0.05 ? 0 : this.acel, ax = this.x, az = this.z;
     let h = rad(this.h), fx = Math.sin(h), fz = Math.cos(h), rx = Math.cos(h), rz = -Math.sin(h);
     let vf = this.vx * fx + this.vz * fz, vl = this.vx * rx + this.vz * rz;
@@ -443,18 +443,17 @@ class Carro {
       const alcance = raio + 1.05, t = m2 > 1e-9 ? clamp(((ox - ax) * mx + (oz - az) * mz) / m2, 0, 1) : 1;
       const px = ax + mx * t, pz = az + mz * t, dd = Math.hypot(px - ox, pz - oz);
       if (dd >= alcance) continue;
-      const forca = Math.hypot(this.vx, this.vz);
-      if (forca < 3) {
-        const nx = dd > 1e-3 ? (px - ox) / dd : 1, nz = dd > 1e-3 ? (pz - oz) / dd : 0;
-        this.x = ox + nx * alcance; this.z = oz + nz * alcance; this.vx = this.vz = 0; return true;
-      }
-      const h = rad(this.h), lado = (ox - px) * Math.cos(h) - (oz - pz) * Math.sin(h), sinal = lado > 0 ? -1 : 1;
-      const nx = dd > 1e-3 ? (px - ox) / dd : Math.cos(h) * sinal, nz = dd > 1e-3 ? (pz - oz) / dd : -Math.sin(h) * sinal;
-      this.x = ox + nx * alcance + Math.cos(h) * sinal * 0.9; this.z = oz + nz * alcance - Math.sin(h) * sinal * 0.9;
-      this.vx = this.vz = this.vf = this.vl = this.vy = 0; this.giro = TEMPO_GIRO;
-      const alvo = this.pista.direcaoGraus(this.idx), volta = mod(alvo - this.h + 180, 360) - 180;
-      this.h_final = this.h + volta; this.giro_total = sinal * 720 - volta;
-      if (this.ao_bater) this.ao_bater(this, Math.max(10, forca));
+      const forca = Math.hypot(this.vx, this.vz), h = rad(this.h), rx = Math.cos(h), rz = -Math.sin(h);
+      // natural bump (1.4.1): see jogo/carro.py; the heading never changes, so the screen does not spin
+      const nx = dd > 1e-3 ? (px - ox) / dd : rx, nz = dd > 1e-3 ? (pz - oz) / dd : rz;
+      this.x = ox + nx * (alcance + 0.05); this.z = oz + nz * (alcance + 0.05);
+      const vn = this.vx * nx + this.vz * nz;
+      if (vn < 0) { this.vx -= 1.25 * vn * nx; this.vz -= 1.25 * vn * nz; }
+      const kick = Math.min(3, 0.25 * forca) * (nx * rx + nz * rz >= 0 ? 1 : -1);
+      this.vx = this.vx * 0.8 + rx * kick; this.vz = this.vz * 0.8 + rz * kick;
+      this.vf = Math.max(-1.5, (this.vx * Math.sin(h) + this.vz * Math.cos(h)) * 0.7); this.vl = this.vx * rx + this.vz * rz; this.vy = 0;
+      this.imune = 0.3;
+      if (forca >= 3) { this.aviso_batida = TEMPO_AVISO_BATIDA; if (this.ao_bater) this.ao_bater(this, Math.max(10, forca)); }
       return true;
     }
     return false;
@@ -500,11 +499,11 @@ class Carro {
   }
   desenhar() {
     if (!this.visivel) return;
-    const raiz = xf([this.x, this.y, this.z], [this.inclinacao, this.h, this.rolagem]), m = this.modelo;
+    const raiz = xf([this.x, this.y, this.z], [this.inclinacao, this.h, this.rolagem], [ESCALA_VISUAL, ESCALA_VISUAL, ESCALA_VISUAL]), m = this.modelo;
     R.draw(m.corpoMesh, M4.mul(raiz, xf([0, this.corpo_y, 0], [this.corpo_rx, 0, this.corpo_rz])));
     m.eixos.forEach((e, k) => {
       const r = this.rodas[k];
-      R.draw(m.rodasMesh[k], M4.mul(raiz, M4.mul(xf(e, [0, r.angulo, 0]), M4.Rx(r.giro))), { offset: true });
+      R.draw(m.rodasMesh[k], M4.mul(raiz, M4.mul(xf(e, [0, r.angulo, 0], [0.97, 0.97, 0.97]), M4.Rx(r.giro))), { offset: true });
     });
     R.draw(m.sombra, M4.mul(raiz, xf([0, 0.04, 0], [90, 0, 0], [m.sx, m.sz, 1])), { unlit: true });
   }

@@ -13,7 +13,9 @@ from .pista import ESPACO
 from .shader import iluminado_suave
 
 GRAVIDADE = 22.0
-TEMPO_GIRO = 1.35       # seconds spinning after hitting a tree or rock
+TEMPO_GIRO = 1.35       # (unused since 1.4.1: crashes no longer spin the car)
+ESCALA_VISUAL = 1.10    # cars drawn 10% larger; physics and collisions keep the real size (1.4.1)
+TEMPO_AVISO_BATIDA = 0.9
 
 
 # ====================================================================== model
@@ -79,7 +81,8 @@ class _Roda:
         roda = Entity(parent=self.giro, model=copy(malha), double_sided=True, shader=iluminado_suave)
         # the tyre sits inside the fender: a depth bias keeps the two surfaces from fighting
         # (z-fighting) when the front wheels turn
-        roda.setDepthOffset(1)
+        roda.setDepthOffset(2)
+        roda.scale = 0.97                      # a hair smaller: no coplanar surfaces left to flicker (1.4.1)
 
 
 def construir_modelo(chave, pai):
@@ -105,7 +108,7 @@ class Carro:
         self.pista = pista
         self.jogador = jogador
         self.nome_piloto = nome_piloto or dados["nome"]
-        self.raiz = Entity()
+        self.raiz = Entity(scale=ESCALA_VISUAL)
         self.corpo, self.rodas = construir_modelo(chave, self.raiz)
         self.vmax = dados["vel_max"] / 3.6
         self.som = None
@@ -137,7 +140,7 @@ class Carro:
         self.acel = self.freio = self.dir_in = 0.0
         self.freio_mao = False
         self.tempo_ar = 0.0
-        self.giro = self.imune = 0.0
+        self.giro = self.imune = self.aviso_batida = 0.0
         self.inclinacao = self.rolagem = 0.0
         self._atualizar_visual(0.0)
 
@@ -177,6 +180,7 @@ class Carro:
             self._girar(dt, tempo_corrida)
             return
         self.imune = max(0.0, self.imune - dt)
+        self.aviso_batida = max(0.0, self.aviso_batida - dt)
         acel = 0.0 if freio > 0.05 else self.acel          # the brake wins
         antes_x, antes_z = self.x, self.z
         h = math.radians(self.h)
@@ -359,27 +363,33 @@ class Carro:
             if d >= alcance:
                 continue
             forca = math.hypot(self.vx, self.vz)
-            if forca < 3.0:                      # a gentle touch just pushes back
-                nx, nz = ((px - ox) / d, (pz - oz) / d) if d > 1e-3 else (1.0, 0.0)
-                self.x, self.z = ox + nx * alcance, oz + nz * alcance
-                self.vx = self.vz = 0.0
-                return True
+            # natural bump (1.4.1): push the car out of the object, bounce the part of the
+            # speed that points into it, keep most of the sliding part and add a small kick
+            # to the open side. The heading never changes, so the screen does not spin.
             h = math.radians(self.h)
-            lado = (ox - px) * math.cos(h) - (oz - pz) * math.sin(h)    # >0: object on the right
-            sinal = -1.0 if lado > 0 else 1.0
-            nx = (px - ox) / d if d > 1e-3 else math.cos(h) * sinal
-            nz = (pz - oz) / d if d > 1e-3 else -math.sin(h) * sinal
-            # stop just outside the object, shifted to the open side
-            self.x = ox + nx * alcance + math.cos(h) * sinal * 0.9
-            self.z = oz + nz * alcance - math.sin(h) * sinal * 0.9
-            self.vx = self.vz = self.vf = self.vl = self.vy = 0.0
-            self.giro = TEMPO_GIRO
-            alvo = self.pista.direcao_graus(self.idx)
-            volta = (alvo - self.h + 180) % 360 - 180
-            self.h_final = self.h + volta
-            self.giro_total = sinal * 720 - volta
-            if self.ao_bater:
-                self.ao_bater(self, max(10.0, forca))
+            rx, rz = math.cos(h), -math.sin(h)
+            if d > 1e-3:
+                nx, nz = (px - ox) / d, (pz - oz) / d
+            else:
+                nx, nz = rx, rz
+            self.x, self.z = ox + nx * (alcance + 0.05), oz + nz * (alcance + 0.05)
+            vn = self.vx * nx + self.vz * nz
+            if vn < 0:
+                self.vx -= (1 + 0.25) * vn * nx
+                self.vz -= (1 + 0.25) * vn * nz
+            lado = nx * rx + nz * rz                    # >0: the object is on the left of the car
+            kick = min(3.0, 0.25 * forca) * (1 if lado >= 0 else -1)
+            self.vx = self.vx * 0.8 + rx * kick
+            self.vz = self.vz * 0.8 + rz * kick
+            fx, fz = math.sin(h), math.cos(h)
+            self.vf = max(-1.5, (self.vx * fx + self.vz * fz) * 0.7)
+            self.vl = self.vx * rx + self.vz * rz
+            self.vy = 0.0
+            self.imune = 0.3
+            if forca >= 3.0:
+                self.aviso_batida = TEMPO_AVISO_BATIDA
+                if self.ao_bater:
+                    self.ao_bater(self, max(10.0, forca))
             return True
         return False
 

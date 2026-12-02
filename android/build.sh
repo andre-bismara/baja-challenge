@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds dist/BajaChallenge-1.4.0-Android.apk without Gradle or the NDK.
-# Since 1.4.0 the Android game is the PC game ported to WebGL2/JavaScript (android/web/*.js): same
+# Builds dist/BajaChallenge-1.4.1-Android.apk without Gradle or the NDK.
+# Since 1.4.1 the Android game is the PC game ported to WebGL2/JavaScript (android/web/*.js): same
 # physics, tracks, 3D car models, textures, cockpits, music and sounds as the PC (see docs/README-DEV.md).
 # Ubuntu packages: aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless ffmpeg
 # and python3 with numpy. Signing: set KEYSTORE and KS_PASS to keep the same key between releases
@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ANDROID_JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
-OUT=$PWD/../dist/BajaChallenge-1.4.0-Android.apk
+OUT=$PWD/../dist/BajaChallenge-1.4.1-Android.apk
 B=$(mktemp -d)
 mkdir -p "$B/assets/pc" "$B/assets/ceu" "$B/classes" "$B/res/drawable" ../dist
 

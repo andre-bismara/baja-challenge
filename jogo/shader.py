@@ -73,7 +73,7 @@ iluminado.continuous_input["camera_world_position"] = _pos_camera
 
 
 def definir_neblina(cor, inicio=150.0, fim=900.0):
-    for sh in (iluminado, iluminado_suave):
+    for sh in (iluminado, iluminado_suave, ceu_neblina):
         sh.default_input["neblina_cor"] = cor
         sh.default_input["neblina_inicio"] = inicio
         sh.default_input["neblina_fim"] = fim
@@ -146,3 +146,45 @@ void main() {
     "camera_world_position": Vec3(0, 0, 0),
 })
 iluminado_suave.continuous_input["camera_world_position"] = _pos_camera
+
+
+# Sky dome (1.4.1): the far ground is tinted with the fog colour, so the sky fades into that same
+# colour at the horizon; otherwise the two meet in a thin line that flickers.
+ceu_neblina = Shader(name="ceu_neblina", language=Shader.GLSL, vertex="""
+#version 130
+uniform mat4 p3d_ModelViewProjectionMatrix;
+in vec4 p3d_Vertex;
+in vec2 p3d_MultiTexCoord0;
+in vec4 p3d_Color;
+uniform vec2 texture_scale;
+uniform vec2 texture_offset;
+out vec2 uvs;
+out vec4 vertex_color;
+out vec3 direcao;
+
+void main() {
+    gl_Position = p3d_ModelViewProjectionMatrix * p3d_Vertex;
+    uvs = (p3d_MultiTexCoord0 * texture_scale) + texture_offset;
+    vertex_color = p3d_Color;
+    direcao = p3d_Vertex.xyz;
+}
+""", fragment="""
+#version 130
+uniform sampler2D p3d_Texture0;
+uniform vec4 p3d_ColorScale;
+uniform vec4 neblina_cor;
+in vec2 uvs;
+in vec4 vertex_color;
+in vec3 direcao;
+out vec4 cor;
+
+void main() {
+    cor = texture(p3d_Texture0, uvs) * p3d_ColorScale * vertex_color;
+    float y = normalize(direcao).y;
+    cor.rgb = mix(cor.rgb, neblina_cor.rgb, (1.0 - smoothstep(-0.02, 0.10, y)) * neblina_cor.a);
+}
+""", default_input={
+    "texture_scale": Vec2(1, 1),
+    "texture_offset": Vec2(0, 0),
+    "neblina_cor": color.rgba32(200, 200, 210, 0),
+})

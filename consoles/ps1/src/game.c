@@ -32,6 +32,7 @@ typedef int Wide;
 #define DRAW_DIST   36
 #endif
 #define FOCAL       200
+static int focalNow = FOCAL;         /* wider view at speed (1.4.1): set every frame in game_render */
 #define NEAR_Z      80
 #define LAPS        3
 #define RIVALS      3
@@ -62,7 +63,8 @@ typedef struct {
     int finish;   /* race time in frames, 0 = still racing */
     int lane, top, kind;
     int air, vair, rsp;
-    int spin, dir, safe;  /* crash: frames left spinning, direction, grace frames */
+    int spin, dir, safe;  /* crash: (spin unused since 1.4.1), side the car bounces to, grace frames */
+    int slide;            /* sideways distance still to travel after a crash */
     Color col;
 } Car;
 
@@ -73,7 +75,7 @@ enum { ST_SPLASH, ST_TITLE, ST_COUNT, ST_RACE, ST_PAUSE, ST_FINISH };
    rows a little every game step instead of cutting. */
 enum { CAM_REAR, CAM_NEAR, CAM_INSIDE, CAM_TRACK, CAM_COUNT };
 /* distance behind the car (in track units, about 0.4 world units each), height, share of the car's sideways offset (/256), dashboard hide (px) */
-static const short VIEWS[CAM_COUNT][4] = { {1500, 330, 192, 90}, {950, 105, 224, 90},
+static const short VIEWS[CAM_COUNT][4] = { {1500, 330, 192, 90}, {950, 160, 224, 90},
                                            {-40, 92, 256, 0}, {-300, 150, 256, 90} };
 static const short VIEW_TITLE[4] = {1500, 220, 192, 90};   /* car selection screen */
 static const short VIEW_SPLASH[4] = {1300, 150, 256, 90};  /* spinning car on the start screen */
@@ -215,8 +217,8 @@ static void poly3d(const Vec *v, int n, Color c)
     }
     if (m < 3) return;
     for (i = 0; i < m; i++) {
-        p[i].x = clampi(SCREEN_W * K / 2 + (int)((Wide)o[i].x * FOCAL * K / o[i].z), -8000 * K, 8000 * K);
-        p[i].y = clampi(SCREEN_H * K / 2 - (int)((Wide)o[i].y * FOCAL * K / o[i].z), -8000 * K, 8000 * K);
+        p[i].x = clampi(SCREEN_W * K / 2 + (int)((Wide)o[i].x * focalNow * K / o[i].z), -8000 * K, 8000 * K);
+        p[i].y = clampi(SCREEN_H * K / 2 - (int)((Wide)o[i].y * focalNow * K / o[i].z), -8000 * K, 8000 * K);
     }
     poly2dk(p, m, c);
 }
@@ -320,7 +322,7 @@ static void set_car(Car *c, int kind)
 {
     c->kind = kind;
     c->col.r = CARS[kind].r; c->col.g = CARS[kind].g; c->col.b = CARS[kind].b;
-    c->s = 0; c->x = 0; c->speed = 0; c->finish = 0; c->air = 0; c->vair = 0; c->rsp = 0; c->spin = 0; c->safe = 0; c->dir = 1;
+    c->s = 0; c->x = 0; c->speed = 0; c->finish = 0; c->air = 0; c->vair = 0; c->rsp = 0; c->spin = 0; c->safe = 0; c->dir = 1; c->slide = 0;
 }
 
 static void start_race(void)
@@ -374,9 +376,11 @@ static void hit_obstacles(Car *c, int before, int oldX)
         if (d < -60 || d > moved + 60) continue;       /* only what the car really touches (car half length 60) */
         if (iabs(c->x - ox) >= reach) continue;
         c->dir = (oldX < ox) ? -1 : 1;                 /* which flank was hit */
-        c->spin = SPIN_FRAMES; c->speed = 0; c->air = 0; c->vair = 0;
-        c->s = before + (d > 60 ? d - 60 : 0);          /* stop against the object */
-        c->x = ox + c->dir * (reach + 4);
+        /* natural bump (1.4.1): lose most of the speed, slide off to the open side, never spin */
+        c->speed = c->speed * 35 / 100; c->air = 0; c->vair = 0;
+        c->s = before + (d > 60 ? d - 60 : 0);
+        c->slide = ox + c->dir * (reach + 4) - c->x;
+        c->safe = FPS * 2 / 3;
         if (c == &player) { snd_pan(-c->dir * 200); snd_hit(); accFrac = 0; boost = 0; }
         return;
     }
@@ -384,6 +388,7 @@ static void hit_obstacles(Car *c, int before, int oldX)
 
 static void spin_tick(Car *c)
 {
+    if (c->slide) { int st = clampi(c->slide, -22, 22); c->x += st; c->slide -= st; }
     if (c->spin) { if (!--c->spin) c->safe = FPS * 3 / 2; }
     else if (c->safe) c->safe--;
 }
@@ -663,8 +668,10 @@ static void draw_backdrop(int heading)
 static Vec cbase; static int crx, crz, cfx, cfz, croll;
 
 /* Car coordinates (right, up, forward) to view coordinates. */
+#define CAR_ZOOM 282                        /* cars drawn 10% larger (since 1.4.1): 256 = 1.0 */
 static Vec cpt(int lr, int up, int fw)
 {
+    lr = lr * CAR_ZOOM >> 8; up = up * CAR_ZOOM >> 8; fw = fw * CAR_ZOOM >> 8;
     return to_view(cbase.x + ((crx * lr + cfx * fw) >> 12), cbase.y + up - (lr * croll >> 8),
                    cbase.z + ((crz * lr + cfz * fw) >> 12));
 }
@@ -716,8 +723,8 @@ static void draw_mesh(const Mesh *m, int slot)
         if (z < zmin) zmin = z;
         if (z > zmax) zmax = z;
         if (z < NEAR_Z) continue;
-        sp[i].x = clampi(SCREEN_W * K / 2 + (int)((Wide)v.x * FOCAL * K / z), -2000 * K, 2000 * K);
-        sp[i].y = clampi(SCREEN_H * K / 2 - (int)((Wide)v.y * FOCAL * K / z), -2000 * K, 2000 * K);
+        sp[i].x = clampi(SCREEN_W * K / 2 + (int)((Wide)v.x * focalNow * K / z), -2000 * K, 2000 * K);
+        sp[i].y = clampi(SCREEN_H * K / 2 - (int)((Wide)v.y * focalNow * K / z), -2000 * K, 2000 * K);
     }
     if (zmin < NEAR_Z) return;                      /* partly behind the camera */
     span = zmax - zmin + 1;
@@ -1145,6 +1152,7 @@ void game_render(void)
     Vec c, at; int rx, rz, camS, yawHeading, camX;
     char buf[40], *d;
 
+    focalNow = FOCAL - (state >= ST_RACE ? player.speed * 22 / CARS[carNo].top : 0);
     camS = player.s - vBack;
     track_at(camS + 750, &c, &rx, &rz);
     camSin = -rz; camCos = rx;               /* forward = (-rz, rx) */

@@ -14,7 +14,7 @@ from .carro import Carro, PilotoIA, construir_modelo
 from .dados import CARROS, ORDEM_CARROS, PISTAS, ORDEM_PISTAS, VOLTAS
 from .painel import Painel
 from .pista import Pista
-from .shader import definir_neblina
+from .shader import definir_neblina, ceu_neblina
 from .sons import gerar_todos
 
 PILOTOS_IA = ["Rita Poeira", "Zé Lameiro", "Duda Turbo", "Caio Cascalho", "Bia Barranco"]
@@ -39,6 +39,7 @@ class Jogo(Entity):
         self.efeitos = Efeitos(self.pasta_sons)
         self.musica = Musica()
         self.ceu = Sky()
+        self.ceu.shader = ceu_neblina
         self.estado = None
         self.ui = []
         self.pista = None
@@ -80,6 +81,7 @@ class Jogo(Entity):
         self._limpar_ui()
         self._limpar_corrida()
         definir_neblina(color.rgba32(0, 0, 0, 0))
+        self.ceu.set_shader_input("neblina_cor", color.rgba32(0, 0, 0, 0))
         self.estado = "abertura"
         self.t_abertura = 0.0
         self.carro_abertura = -1
@@ -114,6 +116,7 @@ class Jogo(Entity):
         self._limpar_ui()
         self._limpar_corrida()
         definir_neblina(color.rgba32(0, 0, 0, 0))
+        self.ceu.set_shader_input("neblina_cor", color.rgba32(0, 0, 0, 0))
         self.estado = "menu"
         self.musica.tocar("menu")
         camera.parent = scene
@@ -215,6 +218,7 @@ class Jogo(Entity):
         dados_p = PISTAS[ORDEM_PISTAS[self.sel_pista]]
         self.ceu.texture = dados_p["ceu"]
         definir_neblina(dados_p["neblina"], 120, 700)
+        self.ceu.set_shader_input("neblina_cor", dados_p["neblina"])
         self.pista = Pista(dados_p, semente=self.sel_pista + 11)
         self.pista.chave = ORDEM_PISTAS[self.sel_pista]  # picks the music track
         chave_j = ORDEM_CARROS[self.sel_carro]
@@ -483,7 +487,7 @@ class Jogo(Entity):
         if modo == 0:
             return alvo - fwd * 9.5 + Vec3(0, 3.6, 0), alvo + fwd * 5 + Vec3(0, 1.0, 0)
         if modo == 1:
-            return alvo - fwd * 5.0 + Vec3(0, 2.0, 0), alvo + fwd * 4 + Vec3(0, 1.0, 0)
+            return alvo - fwd * 5.0 + Vec3(0, 2.8, 0), alvo + fwd * 4 + Vec3(0, 1.0, 0)
         if modo == 2:                                          # driver's eyes
             return alvo + fwd * 0.3 + Vec3(0, 1.25, 0), alvo + fwd * 20 + Vec3(0, 1.1, 0)
         return alvo + fwd * 3.2 + Vec3(0, 1.5, 0), alvo + fwd * 24 + Vec3(0, 0.9, 0)
@@ -511,7 +515,7 @@ class Jogo(Entity):
             camera.position = lerp(camera.position, desejada, k)
         camera.lookAt(olhar)
         fov_base = lerp(self.FOV[self.camera_ant], self.FOV[self.camera_modo], e)
-        camera.fov = lerp(camera.fov, fov_base + min(14, abs(c.vf) * 0.3), min(1.0, dt * 2))
+        camera.fov = lerp(camera.fov, fov_base + min(22, abs(c.vf) * 0.48), min(1.0, dt * 2))
         # the player's car disappears once the camera is inside or ahead of it
         c.raiz.visible = (camera.position - c.raiz.position).length() > 3.3
         # dashboard slides up as the camera reaches the driver's seat
@@ -559,7 +563,7 @@ class Jogo(Entity):
         self.h_rpm_txt.text = f"{c.rpm:5.0f} rpm"
         if self.painel:
             self.cockpit.atualizar(vel, audio.milhas, c.rpm, c.d["rpm_max"], c.marcha, c.dir_in)
-        if c.giro > 0:
+        if c.aviso_batida > 0:
             self.h_aviso.text = "Batida!"
         elif c.fora and not c.no_ar and self.estado == "corrida":
             self.h_aviso.text = "Fora da pista!"
