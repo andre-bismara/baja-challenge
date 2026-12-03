@@ -41,6 +41,13 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - `bash tools/cache/instalar_build.sh` (Ubuntu 24.04, root): installs `apt-build/` and `build-wheels/` (ziglang split in parts), the test tools, and downloads once the pre-built PSn00bSDK, sh-elf and KallistiOS from Release `dreamcast-toolchain-v1` (checksums in `SHA256SUMS-release.txt`; they stay out of git, in `tools/cache/toolchains/`). It prints the build commands. GBDK and psxavenc are already in the cache.
 - Checked 2026-12-03 on a machine that already had these packages: PS1, Dreamcast and Android rebuilt. Not tried on a clean machine; base image libraries are not cached.
 
+## Framerate on PS1 / N64 / Dreamcast (2026-12-03)
+- `soft.c` (N64, Dreamcast): spans are filled with 4 precomputed dither colours and one slope division per polygon edge. Host benchmark, one race scene: 0.547 -> 0.237 ms/frame; a few simtest frames differ by 1-2 pixels.
+- N64: frame buffer written through the cache with one write-back per line (`cache 0x19`); 30 fps cap by CP0 count, extra game updates after slow frames. Dreamcast: time-based 30 Hz pacing with extra updates.
+- PS1: `DRAW_DIST` 36 -> 30 (`__MIPSEL__` in `game.c`).
+- Test status: N64 (picture, sound), Dreamcast (picture) and core PASS. PS1 built, not run (no BIOS). Real fps was not measured on any console or emulator.
+- Known issue, also in the previous build: in flycast the Dreamcast sound stops a few seconds into the race (previous sources with a 45 s wait also end silent), so `som dreamcast` can FAIL depending on timing.
+
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).

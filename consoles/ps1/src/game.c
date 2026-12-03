@@ -28,6 +28,8 @@ typedef int Wide;
 #define WALL_X      (ROAD_W * 2)      /* the car cannot go further than this */
 #ifdef HD
 #define DRAW_DIST   52
+#elif defined(__MIPSEL__)          /* PS1: shorter view distance to hold 30 fps */
+#define DRAW_DIST   30
 #else
 #define DRAW_DIST   36
 #endif

@@ -59,6 +59,9 @@ signed. The console and Android versions are adaptations; their code is in
 [`consoles/`](consoles) and [`android/`](android), and the packaging scripts are
 in [`packaging/`](packaging). The in-game text is in Portuguese.
 
+## Smoother PS1, Nintendo 64 and Dreamcast
+Faster software renderer (N64, Dreamcast), better 30 fps pacing (N64, Dreamcast) and a slightly shorter view distance on PS1. Real frame rate not yet measured on hardware.
+
 ## What is new in 1.5.1 (fix: +0.0.1)
 
 - **PlayStation music fixed:** the songs were silent; the drive mode is now set when each song starts.
@@ -382,6 +385,9 @@ Instruções: [PC e Mac](dist/LEIAME-PC-Mac.txt) · [consoles](dist/LEIAME-Conso
 Os instaladores de PC e Mac não têm assinatura digital. As versões de console
 e Android são adaptações; o código está em [`consoles/`](consoles) e [`android/`](android), e o empacotamento em
 [`packaging/`](packaging).
+
+## PS1, Nintendo 64 e Dreamcast mais fluidos
+Desenho por software mais rápido (N64, Dreamcast), ritmo de 30 fps corrigido (N64, Dreamcast) e distância de visão um pouco menor no PS1. A taxa real de quadros ainda não foi medida no console.
 
 ## Novidades da 1.5.1 (correção: +0.0.1)
 
