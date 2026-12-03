@@ -86,6 +86,13 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - PC car models: experimental only (`gen_pc.py meshes` + `-DPC_CARS`). Reduced to about 1200 triangles they show holes and wrong faces in game, so they are NOT enabled; the HD console cars stay. Next idea: rebuild clean meshes (remesh) or give each car a hand-tuned version of the PC shape.
 - Test status: PS2 (PCSX2) picture and sound PASS, 29-30 fps on track 1; Dreamcast (flycast) picture and sound PASS, fps not measured; core PASS. Other tracks not checked on screen; N64 and PS1 unchanged.
 
+## PC visuals on PS1 / N64, and PS1 speed
+- `consoles/comum/gen_pc.py header` writes `ps1/src/pc_tex.h` (git-ignored): 512x128 skies, 128x128 roads, ABGR1555. PS1 uploads the current track to VRAM (sky x=512, road x=320); N64 (`-DN64_TEX`) draws them in `soft.c`. `gfx_road` takes u/v with 256 = one tile; `TexT` is int on PS1, float elsewhere.
+- PSn00bSDK `setTexWindow` takes the raw mask (128 texels = 16), not pixels. With a wrong value the road shows stripes of sky and ground.
+- PS1 was ~12 fps before this (never measured earlier). The limit is CPU time in `game_render`. Fixes: trivial accept/reject in clipping, car mesh vertices shared (`gen_dados.py`, about 1500 -> 500), one car-to-view matrix, `-O3`, `DRAW_DIST` 16, `TEX_DIST` 8, flat far road.
+- To measure: temporary `FntPrint` overlay in `main_psx.c` with `GetRCnt(RCntCNT1)` hblanks around `game_render` (budget about 480).
+- Test status: PS1, N64, Dreamcast, PS2 and core PASS (picture and sound). PS1 29-30 fps and PS2 30 fps in the emulators, first track. N64 and Dreamcast fps not measured; other tracks not looked at on PS1/N64; no real hardware. Dreamcast countdown still shows the old red band at the top. N64 does not use the RCP (software renderer).
+
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).

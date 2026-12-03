@@ -65,16 +65,16 @@ void gfx_set_road(int i, const void *data)
 }
 
 static void tvertex(float x, float y, float u, float v, int last);
-void gfx_road(const float (*p)[4], int n, int track)
+void gfx_road(const TexT (*p)[4], int n, int track)
 {
     int k, lo = 1, hi = n - 1;
     if (track < 0 || track > 4 || !road_ok[track] || n < 3) return;
     depth += 0.001f;
     pvr_prim(&road_hdr[track], sizeof(pvr_poly_hdr_t));
-    tvertex(p[0][0], p[0][1], p[0][2], p[0][3], 0);
+    tvertex(p[0][0], p[0][1], p[0][2] / 256, p[0][3] / 256, 0);
     for (k = 1; k < n; k++) {
         const float *q = p[(k & 1) ? lo++ : hi--];
-        tvertex(q[0], q[1], q[2], q[3], k == n - 1);
+        tvertex(q[0], q[1], q[2] / 256, q[3] / 256, k == n - 1);
     }
     pvr_prim(&hdr, sizeof hdr);
 }

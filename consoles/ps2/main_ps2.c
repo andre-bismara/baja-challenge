@@ -78,7 +78,7 @@ int gfx_sky(int track, int shift, int pano, int horizon)
 
 static GSTEXTURE road;
 static void *road_data[5];
-void gfx_road(const float (*p)[4], int n, int track)
+void gfx_road(const TexT (*p)[4], int n, int track)
 {
     static int loaded = -1;
     u64 white = GS_SETREG_RGBAQ(0x78, 0x78, 0x78, 0x80, 0);       /* the PC tints the road about 235/255 */
@@ -86,9 +86,9 @@ void gfx_road(const float (*p)[4], int n, int track)
     if (track < 0 || track > 4 || !road_data[track]) return;
     if (loaded != track) { road.Mem = road_data[track]; SyncDCache(road.Mem, (char *)road.Mem + 256 * 256 * 2); gsKit_texture_upload(gs, &road); loaded = track; }
     for (k = 2; k < n; k++)
-        gsKit_prim_triangle_texture_3d(gs, &road, SX(p[0][0]), SY(p[0][1]), 1, p[0][2] * 256, p[0][3] * 256,
-                                       SX(p[k-1][0]), SY(p[k-1][1]), 1, p[k-1][2] * 256, p[k-1][3] * 256,
-                                       SX(p[k][0]), SY(p[k][1]), 1, p[k][2] * 256, p[k][3] * 256, white);
+        gsKit_prim_triangle_texture_3d(gs, &road, SX(p[0][0]), SY(p[0][1]), 1, p[0][2], p[0][3],
+                                       SX(p[k-1][0]), SY(p[k-1][1]), 1, p[k-1][2], p[k-1][3],
+                                       SX(p[k][0]), SY(p[k][1]), 1, p[k][2], p[k][3], white);
 }
 
 /* ------------------------------------------------------------------ audio */
