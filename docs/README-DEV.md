@@ -76,6 +76,11 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Test: `PCSX2=<extracted AppImage> BIOS=<ps2 bios> bash tools/testar_ps2.sh` (PCSX2 v2.2.0 from GitHub; apt `pulseaudio pulseaudio-utils`, run `apt-get --fix-broken install` first if needed). The EE console prints `stat fps= peak= track=`.
 - Test status (PCSX2, SCPH-39001, software renderer): boot, picture, pad, menu music and race audio PASS; 29-30 fps in the first 25 s of the first track. Other tracks and real hardware not tested.
 
+## PC visuals on PS2 / Dreamcast, step 1: skies
+- `consoles/comum/gen_ceu.py` turns the PC sky panoramas into 1024x256 textures (SKY0-4.TEX on the disc); `gfx_sky` draws them in both ports.
+- Pending: road/ground textures and PC 3D models on PS2 and Dreamcast; then N64 and PS1.
+- Test status: PS2 (PCSX2) race and sound PASS, about 30 fps; Dreamcast (flycast) picture and sound PASS. Only the first track's sky was checked on screen.
+
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).

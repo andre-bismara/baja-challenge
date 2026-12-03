@@ -44,6 +44,12 @@ void snd_pan(int pan);
    Called every frame; the platform only acts when the value changes. */
 void snd_track(int track);
 
+#if defined(PS2_GS) || defined(DC_PVR)
+#define SKY_IMAGE 1
+/* Draws the PC sky panorama of a track above the horizon (logical pixels); shift = scroll, pano = full turn.
+   Returns 0 when the image is not available, and the caller draws the gradient sky. */
+int gfx_sky(int track, int shift, int pano, int horizon);
+#endif
 void game_init(void);
 void game_update(int buttons); /* fixed 30 Hz step */
 void game_render(void);

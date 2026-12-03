@@ -722,12 +722,16 @@ static void draw_backdrop(int heading)
     int i, horizon = SCREEN_H / 2 + 6, sunX, shift = pano_x(heading);
     int fl = trackNo == 4 && flashT > 0 ? (flashT > 10 ? 230 : flashT * 22) : 0;       /* lightning flash */
     const Color white = {235,238,255};
-    for (i = 0; i < 12; i++) {
+    int image = 0;
+#ifdef SKY_IMAGE
+    if (!fl) image = gfx_sky(trackNo, wrap(shift, PANO), PANO, horizon);
+#endif
+    for (i = 0; !image && i < 12; i++) {
         Color c = fade(fade(t->sky1, t->sky2, i * 256 / 11), white, fl);
         gfx_rect(0, i * horizon / 12, SCREEN_W, horizon / 12 + 1, c.r, c.g, c.b);
     }
     sunX = wrap(SCREEN_W / 2 - shift + PANO / 2, PANO) - PANO / 2;      /* straight ahead at heading 0 */
-    if (sunX > -60 && sunX < SCREEN_W + 60) { /* striped retro sun */
+    if (!image && sunX > -60 && sunX < SCREEN_W + 60) { /* striped retro sun */
         for (i = 0; i < 40; i += 2) {
             int dy = i - 20, w = 0;
             Color c = fade(t->sun, t->sky2, i * 3);
