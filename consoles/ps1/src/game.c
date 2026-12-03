@@ -2,7 +2,9 @@
 #include "platform.h"
 #include "tables.h"
 #include "dados.h"
-#ifdef HIDETAIL
+#ifdef PC_CARS
+#include "pc/malhas.h"             /* experimental: PC car models, decimated (consoles/comum/gen_pc.py) */
+#elif defined(HIDETAIL)
 #include "hd/malhas.h"            /* denser car meshes for the Android build */
 #else
 #include "malhas.h"
@@ -28,6 +30,11 @@ typedef int Wide;
 #endif
 #define PROJ(v, z)  MULDIV(v, focalNow * K, z)
 
+#ifdef SKY_IMAGE
+#define PC_ROAD     1
+#else
+#define PC_ROAD     0
+#endif
 #define SEGS        256       /* track segments per lap */
 #define SEG_LEN     1000      /* sub-units of progress per segment */
 #define TRACK_LEN   (SEGS * SEG_LEN)
@@ -1014,6 +1021,58 @@ static void draw_prop(Vec p, int kind, int h, int fog)
 }
 
 /* Ground, kerbs and the road surface between two rows of six view-space points. */
+#ifdef SKY_IMAGE
+#define TEX_DIST   26              /* segments drawn with the PC road texture; farther ones use its colours */
+#define ROAD_TILES 2.2f            /* texture tiles across the road (6 m each on the PC) */
+static float roadV0, roadV1;       /* texture rows of the near and far edge being drawn */
+static int roadTex;
+
+/* Clips {x,y,u,v} against one screen edge. */
+static int clip_tex(float (*in)[4], int n, float (*out)[4], int axis, float limit, int upper)
+{
+    int i, j, m = 0;
+    for (i = 0; i < n; i++) {
+        float *a = in[i], *b = in[(i + 1) % n];
+        int ia = upper ? a[axis] <= limit : a[axis] >= limit, ib = upper ? b[axis] <= limit : b[axis] >= limit;
+        if (ia) { for (j = 0; j < 4; j++) out[m][j] = a[j]; m++; }
+        if (ia != ib) { float t = (limit - a[axis]) / (b[axis] - a[axis]); for (j = 0; j < 4; j++) out[m][j] = a[j] + (b[j] - a[j]) * t; m++; }
+    }
+    return m;
+}
+
+/* One textured quad in view space: p0 p1 near edge, q1 q0 far edge. Split in depth so that the
+   affine texture mapping of the hardware does not bend close to the camera. */
+static void tex_quad(Vec p0, Vec p1, Vec q1, Vec q0, float u0, float u1, float v0, float v1, int depth)
+{
+    float in[4][5] = {{p0.x, p0.y, p0.z, u0, v0}, {p1.x, p1.y, p1.z, u1, v0}, {q1.x, q1.y, q1.z, u1, v1}, {q0.x, q0.y, q0.z, u0, v1}};
+    float s[8][4], a[16][4], b[16][4];
+    int i, n = 0, zn = p0.z < p1.z ? p0.z : p1.z, zf = q0.z > q1.z ? q0.z : q1.z;
+    if (depth < 3 && zf > NEAR_Z && zf * 3 > (zn > NEAR_Z ? zn : NEAR_Z) * 4) {
+        Vec m0 = {(p0.x + q0.x) / 2, (p0.y + q0.y) / 2, (p0.z + q0.z) / 2}, m1 = {(p1.x + q1.x) / 2, (p1.y + q1.y) / 2, (p1.z + q1.z) / 2};
+        tex_quad(m0, m1, q1, q0, u0, u1, (v0 + v1) / 2, v1, depth + 1);
+        tex_quad(p0, p1, m1, m0, u0, u1, v0, (v0 + v1) / 2, depth + 1);
+        return;
+    }
+    for (i = 0; i < 4; i++) {
+        float *c = in[i], *d = in[(i + 1) % 4], pt[2][5];
+        int ic = c[2] >= NEAR_Z, id = d[2] >= NEAR_Z, k = 0, j;
+        if (ic) { for (j = 0; j < 5; j++) pt[k][j] = c[j]; k++; }
+        if (ic != id) { float t = (NEAR_Z - c[2]) / (d[2] - c[2]); for (j = 0; j < 5; j++) pt[k][j] = c[j] + (d[j] - c[j]) * t; k++; }
+        for (j = 0; j < k; j++, n++) {
+            s[n][0] = SCREEN_W * K / 2 + pt[j][0] * focalNow * K / pt[j][2];
+            s[n][1] = SCREEN_H * K / 2 - pt[j][1] * focalNow * K / pt[j][2];
+            s[n][2] = pt[j][3]; s[n][3] = pt[j][4];
+        }
+    }
+    if (n < 3) return;
+    n = clip_tex(s, n, a, 0, 0, 0);             if (n < 3) return;
+    n = clip_tex(a, n, b, 0, SCREEN_W * K, 1);  if (n < 3) return;
+    n = clip_tex(b, n, a, 1, 0, 0);             if (n < 3) return;
+    n = clip_tex(a, n, b, 1, SCREEN_H * K, 1);  if (n < 3) return;
+    gfx_road((const float (*)[4])b, n, trackNo);
+}
+#endif
+
 static void road_quads(const Vec *a, const Vec *b, Color ground, Color edge, const Color *rstrip)
 {
     int i;
@@ -1027,6 +1086,9 @@ static void road_quads(const Vec *a, const Vec *b, Color ground, Color edge, con
         p1.x = a[2].x + (a[3].x - a[2].x) * (i+1) / NSTRIP;   p1.y = a[2].y + (a[3].y - a[2].y) * (i+1) / NSTRIP;   p1.z = a[2].z + (a[3].z - a[2].z) * (i+1) / NSTRIP;
         q0.x = b[2].x + (b[3].x - b[2].x) * i / NSTRIP;       q0.y = b[2].y + (b[3].y - b[2].y) * i / NSTRIP;       q0.z = b[2].z + (b[3].z - b[2].z) * i / NSTRIP;
         q1.x = b[2].x + (b[3].x - b[2].x) * (i+1) / NSTRIP;   q1.y = b[2].y + (b[3].y - b[2].y) * (i+1) / NSTRIP;   q1.z = b[2].z + (b[3].z - b[2].z) * (i+1) / NSTRIP;
+#ifdef SKY_IMAGE
+        if (roadTex) { tex_quad(p0, p1, q1, q0, i * ROAD_TILES / NSTRIP, (i + 1) * ROAD_TILES / NSTRIP, roadV0, roadV1, 0); continue; }
+#endif
         quad3d(p0, p1, q1, q0, rstrip[i]);
     }
 }
@@ -1067,7 +1129,14 @@ static void draw_world(int camS)
             const int OFF[6] = {-2800, -ROAD_W - 90, -ROAD_W, ROAD_W, ROAD_W + 90, 2800};
             track_at((base + k - 1) * SEG_LEN + SEG_LEN / 2, &c, &rx, &rz);
             for (i = 0; i < 6; i++) m[i] = to_view(c.x + ((rx * OFF[i]) >> 12), c.y, c.z + ((rz * OFF[i]) >> 12));
+#ifdef SKY_IMAGE
+            roadTex = k < TEX_DIST;
+            roadV0 = (seg & 1) * 0.5f; roadV1 = roadV0 + 0.25f;
+#endif
             road_quads(a, m, ground, edge, rstrip);
+#ifdef SKY_IMAGE
+            roadV0 += 0.25f; roadV1 += 0.25f;
+#endif
             road_quads(m, b, ground, edge, rstrip);
         }
 #else
@@ -1084,7 +1153,7 @@ static void draw_world(int camS)
                 p0.y = a[2].y + (a[3].y - a[2].y) * i / 8; p1.y = p0.y;
                 quad3d(p0, p1, q1, q0, (i & 1) ? c : d);
             }
-        } else if (k < 24) {                /* ruts in the dirt */
+        } else if (k < 24 && !PC_ROAD) {    /* ruts in the dirt (the PC texture has its own) */
             Vec p0 = a[2], p1 = a[2], q0 = b[2], q1 = b[2];
             Color c = fade(t->glow, road, 150);
             p0.x = (a[2].x * 72 + a[3].x * 28) / 100; p0.z = (a[2].z * 72 + a[3].z * 28) / 100;

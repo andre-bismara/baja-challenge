@@ -68,7 +68,7 @@ The Dreamcast version now draws with the PowerVR chip at 640x480. Frame rate not
 ## PlayStation 2 (experimental)
 `dist/BajaChallenge-1.5.1-PS2.chd`: PS2 build, tested in PCSX2 (video, controls, sound).
 
-PS2 and Dreamcast now show the PC sky images.
+PS2 and Dreamcast now show the PC sky images and road textures.
 
 ## What is new in 1.5.1 (fix: +0.0.1)
 
@@ -403,7 +403,7 @@ A versão de Dreamcast agora desenha pelo chip PowerVR em 640x480. A taxa de qua
 ## PlayStation 2 (experimental)
 `dist/BajaChallenge-1.5.1-PS2.chd`: versão para PS2, testada no PCSX2 (imagem, controle, som).
 
-PS2 e Dreamcast agora mostram os céus da versão PC.
+PS2 e Dreamcast agora mostram os céus e as texturas de pista da versão PC.
 
 ## Novidades da 1.5.1 (correção: +0.0.1)
 

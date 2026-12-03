@@ -22,3 +22,4 @@ docs/screenshots/teste/
 consoles/ps1/src/hd/malhas.h
 tools/cache/toolchains/
 tools/cache/build-wheels/ziglang-*.whl
+consoles/ps1/src/pc/
