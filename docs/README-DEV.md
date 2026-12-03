@@ -70,6 +70,11 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Test status: N64 (picture, sound), Dreamcast (picture) and core PASS. PS1 built, not run (no BIOS). Real fps was not measured on any console or emulator.
 - Known issue, also in the previous build: in flycast the Dreamcast sound stops a few seconds into the race (previous sources with a 45 s wait also end silent), so `som dreamcast` can FAIL depending on timing.
 
+## PlayStation 2 (first version, untested)
+- `consoles/ps2/`: shared core drawn by the GS (gsKit) at 640x448, 30 Hz, audsrv sound (music, engine, beeps). Toolchain: `bash consoles/ps2/get_toolchain.sh` (to /opt/ps2), build: `bash consoles/ps2/build.sh`.
+- Test status: builds and `chdman verify` passes. NOT booted in any emulator or console (needs a PS2 BIOS); picture, sound, controls and fps are unverified.
+- Not a port of the PC assets yet. PS1 rework still pending.
+
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).

@@ -2,7 +2,7 @@
 #ifndef PLATFORM_H
 #define PLATFORM_H
 
-#if defined(HD) || defined(DC_PVR)
+#if defined(HD) || defined(DC_PVR) || defined(PS2_GS)
 #define HIDETAIL 1        /* dense meshes, split road, longer view */
 #endif
 #ifdef HD
@@ -10,7 +10,7 @@
 #define SCREEN_W 427
 #define SCREEN_H 240
 #define PIXEL_K  3        /* gfx_poly() receives vertices in 1/PIXEL_K of a logical pixel */
-#elif defined(DC_PVR)
+#elif defined(DC_PVR) || defined(PS2_GS)   /* PS2: same grid, scaled to 640x448 */
 #define SCREEN_W 320      /* Dreamcast on the PowerVR chip: 640x480, vertices in half pixels */
 #define SCREEN_H 240
 #define PIXEL_K  2

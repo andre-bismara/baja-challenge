@@ -736,7 +736,7 @@ static void draw_backdrop(int heading)
         int x = wrap(i * (PANO / 24) - shift + 100, PANO) - 100, h = 10 + (i * 29) % 30, w = 20 + (i * 7) % 24;
         Color c = fade(t->prop, trackNo >= 3 ? t->sky1 : t->sky2, trackNo == 1 ? 40 + (i & 1) * 50 : trackNo >= 3 ? 150 : 110);
         Color d = fade(t->ground1, t->sky2, 90);
-        Point p[4];
+        Point p[5];
         if (x >= SCREEN_W + 40 || x + w < -40) continue;
         if (trackNo == 0) {                 /* dunes */
             p[0].x = x - 40; p[0].y = horizon; p[1].x = x + w / 2; p[1].y = horizon - h / 2; p[2].x = x + w + 40; p[2].y = horizon;
