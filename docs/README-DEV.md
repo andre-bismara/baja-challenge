@@ -93,6 +93,14 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - To measure: temporary `FntPrint` overlay in `main_psx.c` with `GetRCnt(RCntCNT1)` hblanks around `game_render` (budget about 480).
 - Test status: PS1, N64, Dreamcast, PS2 and core PASS (picture and sound). PS1 29-30 fps and PS2 30 fps in the emulators, first track. N64 and Dreamcast fps not measured; other tracks not looked at on PS1/N64; no real hardware. Dreamcast countdown still shows the old red band at the top. N64 does not use the RCP (software renderer).
 
+## PS1 / N64 cars from the PC models, and N64 on the RDP
+- Needs `pip install --break-system-packages numpy scipy scikit-image fast-simplification` before the PS1/N64 builds (also `core`, through `gen_dados.py`).
+- `consoles/comum/malha_pc.py`: voxel solid from the PC body (stray sheets with large area dropped, otherwise Onca falls apart), marching cubes, quadric reduction, colour from nearby PC faces, paint snapped to the menu colour; console wheels moved to the PC axles; `far=True` gives light wheels. Preview any change on all six cars before building.
+- `gen_dados.py`: `malhas.h` (PS1: body 280 / far 100, per-corner colours for Gouraud), `malhas_n64.h` (420 / 140). Rivals farther than 700 units use the light model (index kind + 6).
+- The PS2 compiler also defines `__MIPSEL__`: PS1-only code must test `PS1_HW` (the first PR #35 build gave the PS2 the PS1 road settings by mistake; fixed).
+- N64: `consoles/n64/gfx_rdp.c` builds the RDP command list on the CPU (the RSP is not used): 1-cycle flat triangles, bilinear 64x32 road texture, sky as texture rectangles, no Z-buffer. 32-bit colour image: the 16-bit VI mode showed a broken picture in angrylion (not investigated further). `gen_pc.py n64` writes the textures.
+- Test status: PS1, N64, Dreamcast, PS2, core PASS. PS1 29-30 fps (Mednafen, first track), PS2 30 fps (PCSX2). N64 fps NOT measured (emulator timing is not real); Dreamcast fps not measured. Only Gaviao on the first track was seen in game; the other five cars only in preview renders. No real hardware.
+
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).

@@ -131,6 +131,15 @@ void gfx_road(const TexT (*p)[4], int n, int track)
     }
 }
 
+void gfx_tri_shaded(const Point *p, const unsigned char *c)
+{
+    POLY_G3 *t = (POLY_G3 *)alloc_prim(sizeof(POLY_G3));
+    if (!t) return;
+    setPolyG3(t); setXY3(t, p[0].x, p[0].y, p[1].x, p[1].y, p[2].x, p[2].y);
+    setRGB0(t, c[0], c[1], c[2]); setRGB1(t, c[3], c[4], c[5]); setRGB2(t, c[6], c[7], c[8]);
+    link_prim(t);
+}
+
 /* ------------------------------------------------------------------ audio */
 #define ENGINE_ADDR 0x1010
 #define BEEP_ADDR   0x1020

@@ -44,9 +44,12 @@ void snd_pan(int pan);
    Called every frame; the platform only acts when the value changes. */
 void snd_track(int track);
 
-#if defined(PS2_GS) || defined(DC_PVR) || defined(N64_TEX) || defined(__MIPSEL__)
+#if defined(__MIPSEL__) && !defined(PS2_GS)   /* the PS2 compiler defines __MIPSEL__ too */
+#define PS1_HW 1
+#endif
+#if defined(PS2_GS) || defined(DC_PVR) || defined(N64_TEX) || defined(PS1_HW)
 #define SKY_IMAGE 1
-#ifdef __MIPSEL__
+#ifdef PS1_HW
 typedef int TexT;          /* the PS1 has no FPU */
 #else
 typedef float TexT;
@@ -56,6 +59,9 @@ typedef float TexT;
 int gfx_sky(int track, int shift, int pano, int horizon);
 /* Textured road polygon: n corners of {x, y (as in gfx_poly), u, v (256 = one tile)}. */
 void gfx_road(const TexT (*p)[4], int n, int track);
+#ifdef PS1_HW
+void gfx_tri_shaded(const Point *p, const unsigned char *rgb);   /* one colour per corner */
+#endif
 #endif
 void game_init(void);
 void game_update(int buttons); /* fixed 30 Hz step */

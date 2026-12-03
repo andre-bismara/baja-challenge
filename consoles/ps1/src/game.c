@@ -7,7 +7,11 @@
 #elif defined(HIDETAIL)
 #include "hd/malhas.h"            /* denser car meshes for the Android build */
 #else
+#ifdef N64_TEX
+#include "malhas_n64.h"
+#else
 #include "malhas.h"
+#endif
 #endif
 
 #define UI_R        (SCREEN_W - 320)      /* extra width of the 16:9 view: shift right-anchored UI */
@@ -44,7 +48,7 @@ typedef int Wide;
 #define DRAW_DIST   44
 #elif defined(HIDETAIL)
 #define DRAW_DIST   52
-#elif defined(__MIPSEL__)          /* PS1: shorter view distance to hold 30 fps */
+#elif defined(PS1_HW)          /* PS1: shorter view distance to hold 30 fps */
 #define DRAW_DIST   16
 #else
 #define DRAW_DIST   36
@@ -835,6 +839,15 @@ static Vec cpt(int lr, int up, int fw)
 static Point sp[MESH_MAX_V];
 static short depth[MESH_MAX_V];
 
+#ifdef PS1_HW
+static int onscreen(const Point *p, int n)
+{
+    int i;
+    for (i = 0; i < n; i++) if (p[i].x < 0 || p[i].x > SCREEN_W || p[i].y < 0 || p[i].y > SCREEN_H) return 0;
+    return 1;
+}
+#endif
+
 static void draw_group(const Mesh *m, int g, int zmin, int span)
 {
     static short head[BUCKETS], link[MESH_MAX_F];
@@ -855,6 +868,9 @@ static void draw_group(const Mesh *m, int g, int zmin, int span)
             Point p[4]; Color col;
             p[0] = sp[f->a]; p[1] = sp[f->b]; p[2] = sp[f->c]; p[3] = sp[f->d];
             col.r = f->r; col.g = f->g; col.b = f->bl;
+#ifdef PS1_HW
+            if (g == 4 && m->g && onscreen(p, 3)) { gfx_tri_shaded(p, m->g[j - m->first[4]]); continue; }
+#endif
             poly2dk(p, f->c == f->d ? 3 : 4, col);
         }
 }
@@ -864,12 +880,12 @@ static signed char wheelSeen[RIVALS + 1][4];       /* per car: wheel painted ove
 static void draw_mesh(const Mesh *m, int slot)
 {
     int i, zmin = 0x7fff, zmax = -0x7fff, span, side, fwd;
-#ifdef __MIPSEL__      /* PS1: one car-to-view matrix per car instead of two rotations per vertex */
+#ifdef PS1_HW      /* PS1: one car-to-view matrix per car instead of two rotations per vertex */
     Vec o = cpt(0, 0, 0), ax = cpt(4096, 0, 0), ay = cpt(0, 4096, 0), az = cpt(0, 0, 4096);
     ax.x -= o.x; ax.y -= o.y; ax.z -= o.z; ay.x -= o.x; ay.y -= o.y; ay.z -= o.z; az.x -= o.x; az.y -= o.y; az.z -= o.z;
 #endif
     for (i = 0; i < m->nv; i++) {
-#ifdef __MIPSEL__
+#ifdef PS1_HW
         int l = m->v[i][0], u = m->v[i][1], w = m->v[i][2];
         Vec v = {o.x + ((ax.x * l + ay.x * u + az.x * w) >> 12), o.y + ((ax.y * l + ay.y * u + az.y * w) >> 12),
                  o.z + ((ax.z * l + ay.z * u + az.z * w) >> 12)};
@@ -930,6 +946,9 @@ static void draw_car(const Car *car, int roll, int flame)
     }
     cbase = c; cbase.y += car->air + ((car->speed > 60) ? ((frameCount + s / 500) & 1) * 4 : 0); croll = roll;
     if (cpt(0, 0, -len).z < NEAR_Z * 2) return;
+#if defined(PS1_HW) || defined(N64_TEX)
+    if (car != &player && cpt(0, 0, 0).z > 700) m = &MESHES[car->kind + 6];   /* distant rivals: light model */
+#endif
     draw_mesh(m, car == &player ? RIVALS : (int)(car - rival));
     if (flame && (frameCount & 1)) {                    /* turbo flame at the exhaust */
         v[0] = cpt(-14, 38, -len); v[1] = cpt(14, 38, -len); v[2] = cpt(0, 52, -len - 50);
@@ -1042,7 +1061,7 @@ static void draw_prop(Vec p, int kind, int h, int fog)
 
 /* Ground, kerbs and the road surface between two rows of six view-space points. */
 #ifdef SKY_IMAGE
-#ifdef __MIPSEL__
+#ifdef PS1_HW
 #define TEX_DIST   8               /* segments drawn with the PC road texture; farther ones use its colours */
 #define TEX_SPLIT  1
 #define TEX_LIMIT  3000            /* keeps the integer clipping products inside 32 bits */
@@ -1115,7 +1134,7 @@ static void road_quads(const Vec *a, const Vec *b, Color ground, Color edge, con
     quad3d(a[4], a[5], b[5], b[4], ground);
     quad3d(a[1], a[2], b[2], b[1], edge);
     quad3d(a[3], a[4], b[4], b[3], edge);
-#ifdef __MIPSEL__      /* PS1: every polygon costs CPU, so two textured halves near and one flat quad far */
+#ifdef PS1_HW      /* PS1: every polygon costs CPU, so two textured halves near and one flat quad far */
     if (!roadTex) { quad3d(a[2], a[3], b[3], b[2], rstrip[1]); return; }
 #define STRIPS 2
 #else
