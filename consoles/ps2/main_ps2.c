@@ -1,0 +1,156 @@
+/* BAJA CHALLENGE - PlayStation 2 layer (ps2sdk + gsKit). The shared core (../ps1/src/game.c) sends its polygons
+   to the Graphics Synthesizer at 640x448; sound through audsrv; music and engine are read from the disc to RAM. */
+#include <kernel.h>
+#include <sifrpc.h>
+#include <loadfile.h>
+#include <iopcontrol.h>
+#include <sbv_patches.h>
+#include <libpad.h>
+#include <audsrv.h>
+#include <gsKit.h>
+#include <dmaKit.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <malloc.h>
+#include "platform.h"
+#include "soft.h"
+
+extern unsigned char audsrv_irx[]; extern unsigned int size_audsrv_irx;
+
+/* ------------------------------------------------------------------ video */
+static GSGLOBAL *gs;
+static volatile unsigned vblanks;
+static int on_vblank(int cause) { (void)cause; vblanks++; ExitHandler(); return 0; }
+
+static void gfx_init(void)
+{
+    gs = gsKit_init_global_custom(4 * 1024 * 1024, GS_RENDER_QUEUE_PER_POOLSIZE);
+    gs->PSM = GS_PSM_CT24; gs->ZBuffering = GS_SETTING_OFF; gs->DoubleBuffering = GS_SETTING_ON;
+    gs->PrimAAEnable = GS_SETTING_OFF;
+    dmaKit_init(D_CTRL_RELE_OFF, D_CTRL_MFD_OFF, D_CTRL_STS_UNSPEC, D_CTRL_STD_OFF, D_CTRL_RCYC_8, 1 << DMA_CHANNEL_GIF);
+    dmaKit_chan_init(DMA_CHANNEL_GIF);
+    gsKit_init_screen(gs);
+    gsKit_mode_switch(gs, GS_ONESHOT);
+    gsKit_add_vsync_handler(on_vblank);
+}
+
+#define SX(v) ((float)(v) * gs->Width / (SCREEN_W * PIXEL_K))
+#define SY(v) ((float)(v) * gs->Height / (SCREEN_H * PIXEL_K))
+static u64 colour(int r, int g, int b)
+{
+    r = r < 0 ? 0 : r > 255 ? 255 : r; g = g < 0 ? 0 : g > 255 ? 255 : g; b = b < 0 ? 0 : b > 255 ? 255 : b;
+    return GS_SETREG_RGBAQ(r, g, b, 0x80, 0);
+}
+
+void gfx_poly(const Point *p, int n, int r, int g, int b)
+{
+    u64 c = colour(r, g, b);
+    int k;
+    for (k = 2; k < n; k++)
+        gsKit_prim_triangle(gs, SX(p[0].x), SY(p[0].y), SX(p[k - 1].x), SY(p[k - 1].y), SX(p[k].x), SY(p[k].y), 1, c);
+}
+
+void gfx_rect(int x, int y, int w, int h, int r, int g, int b)
+{
+    gsKit_prim_sprite(gs, SX(x * PIXEL_K), SY(y * PIXEL_K), SX((x + w) * PIXEL_K), SY((y + h) * PIXEL_K), 1, colour(r, g, b));
+}
+
+/* ------------------------------------------------------------------ audio */
+static const char *FILES[7] = { "MENU", "DUNAS", "MATA", "CANION", "CIDADE", "APOCAL", "MOTOR" };
+static int16_t *data[7];
+static unsigned len[7];
+static int trk = -1, music_vol = 8, eng_rate, eng_on;
+static unsigned music_pos, eng_pos;
+
+void snd_track(int t) { if (t != trk) { trk = t; music_pos = 0; } }
+void snd_options(int st, int sfx, int mus) { (void)st; (void)sfx; music_vol = mus; }
+void snd_engine(int rate, int boosting, int on) { eng_rate = rate + (boosting ? 24 : 0); eng_on = on; }
+
+static void load_audio(void)
+{
+    int i;
+    for (i = 0; i < 7; i++) {
+        char path[40]; FILE *f; long n;
+        sprintf(path, "cdrom0:\\%s.RAW;1", FILES[i]);
+        f = fopen(path, "rb");
+        if (!f) { printf("audio %s: open fail\n", path); continue; }
+        fseek(f, 0, SEEK_END); n = ftell(f); fseek(f, 0, SEEK_SET);
+        data[i] = memalign(64, n);
+        if (data[i] && fread(data[i], 1, n, f) == (size_t)n) len[i] = n / 2;
+        printf("audio %s: %u samples\n", path, len[i]);
+        fclose(f);
+    }
+}
+
+#define CHUNK 1024                      /* 22050 Hz mono */
+static void audio_feed(void)
+{
+    static int16_t synth[CHUNK * 2], mix[CHUNK] __attribute__((aligned(64)));
+    while (audsrv_available() >= (int)sizeof mix) {
+        int i;
+        audio_render(synth, CHUNK * 2);             /* beeps and drums are made at 44100 Hz */
+        for (i = 0; i < CHUNK; i++) {
+            int v = synth[i * 2];
+            if (trk >= 0 && trk < 6 && len[trk]) { v += data[trk][music_pos] * music_vol / 14; if (++music_pos >= len[trk]) music_pos = 0; }
+            if (eng_on && len[6]) {
+                v += data[6][eng_pos >> 16] / 3;
+                eng_pos += (unsigned)eng_rate << 8;  /* rate 256 = recorded speed */
+                while ((eng_pos >> 16) >= len[6]) eng_pos -= len[6] << 16;
+            }
+            mix[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+        }
+        audsrv_play_audio((char *)mix, sizeof mix);
+    }
+}
+
+/* ------------------------------------------------------------------ system */
+static char padbuf[256] __attribute__((aligned(64)));
+static int pad(void)
+{
+    struct padButtonStatus s; int r = 0, b, st = padGetState(0, 0);
+    if ((st != PAD_STATE_STABLE && st != PAD_STATE_FINDCTP1) || !padRead(0, 0, &s)) return 0;
+    b = 0xffff ^ s.btns;
+    if (b & PAD_LEFT) r |= BTN_LEFT;
+    if (b & PAD_RIGHT) r |= BTN_RIGHT;
+    if (b & PAD_UP) r |= BTN_UP;
+    if (b & PAD_DOWN) r |= BTN_DOWN;
+    if (b & PAD_CROSS) r |= BTN_ACCEL;
+    if (b & PAD_SQUARE) r |= BTN_BRAKE;
+    if (b & PAD_CIRCLE) r |= BTN_BOOST;
+    if (b & PAD_START) r |= BTN_START;
+    if (b & PAD_SELECT) r |= BTN_BACK;
+    if (b & PAD_TRIANGLE) r |= BTN_CAM;
+    return r;
+}
+
+int main(void)
+{
+    struct audsrv_fmt_t fmt = { 22050, 16, 1 };
+    unsigned last;
+    SifInitRpc(0);
+    sbv_patch_enable_lmb();
+    SifLoadModule("rom0:SIO2MAN", 0, NULL);
+    SifLoadModule("rom0:PADMAN", 0, NULL);
+    SifLoadModule("rom0:LIBSD", 0, NULL);
+    SifExecModuleBuffer(audsrv_irx, size_audsrv_irx, 0, NULL, NULL);
+    gfx_init();
+    padInit(0); padPortOpen(0, 0, padbuf);
+    load_audio();
+    audsrv_init(); audsrv_set_format(&fmt); audsrv_set_volume(MAX_VOLUME);
+    game_init();
+    last = vblanks - 2;
+    for (;;) {
+        int steps, keys;
+        audio_feed();
+        if (vblanks - last < 2) continue;           /* 30 Hz on a 60 Hz screen */
+        keys = pad();
+        for (steps = 0; steps < 4 && vblanks - last >= 2; steps++) { game_update(keys); last += 2; }
+        if (steps == 4) last = vblanks;
+        game_render();
+        audio_feed();
+        gsKit_queue_exec(gs);
+        gsKit_sync_flip(gs);
+    }
+    return 0;
+}

@@ -65,6 +65,9 @@ Faster software renderer (N64, Dreamcast), better 30 fps pacing (N64, Dreamcast)
 ## Dreamcast: hardware rendering
 The Dreamcast version now draws with the PowerVR chip at 640x480. Frame rate not measured on hardware; music and engine sound now work in the emulator.
 
+## PlayStation 2 (experimental)
+`dist/BajaChallenge-1.5.1-PS2.chd`: first PS2 build, not tested yet.
+
 ## What is new in 1.5.1 (fix: +0.0.1)
 
 - **PlayStation music fixed:** the songs were silent; the drive mode is now set when each song starts.
@@ -394,6 +397,9 @@ Desenho por software mais rápido (N64, Dreamcast), ritmo de 30 fps corrigido (N
 
 ## Dreamcast: desenho por hardware
 A versão de Dreamcast agora desenha pelo chip PowerVR em 640x480. A taxa de quadros não foi medida no console; música e motor agora tocam no emulador.
+
+## PlayStation 2 (experimental)
+`dist/BajaChallenge-1.5.1-PS2.chd`: primeira versão para PS2, ainda não testada.
 
 ## Novidades da 1.5.1 (correção: +0.0.1)
 
