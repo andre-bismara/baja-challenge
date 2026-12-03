@@ -63,7 +63,7 @@ in [`packaging/`](packaging). The in-game text is in Portuguese.
 Faster software renderer (N64, Dreamcast), better 30 fps pacing (N64, Dreamcast) and a slightly shorter view distance on PS1. Real frame rate not yet measured on hardware.
 
 ## Dreamcast: hardware rendering
-The Dreamcast version now draws with the PowerVR chip at 640x480. Frame rate not measured on hardware; sound still has an open problem in the emulator.
+The Dreamcast version now draws with the PowerVR chip at 640x480. Frame rate not measured on hardware; music and engine sound now work in the emulator.
 
 ## What is new in 1.5.1 (fix: +0.0.1)
 
@@ -393,7 +393,7 @@ e Android são adaptações; o código está em [`consoles/`](consoles) e [`andr
 Desenho por software mais rápido (N64, Dreamcast), ritmo de 30 fps corrigido (N64, Dreamcast) e distância de visão um pouco menor no PS1. A taxa real de quadros ainda não foi medida no console.
 
 ## Dreamcast: desenho por hardware
-A versão de Dreamcast agora desenha pelo chip PowerVR em 640x480. A taxa de quadros não foi medida no console; o som ainda tem um problema em aberto no emulador.
+A versão de Dreamcast agora desenha pelo chip PowerVR em 640x480. A taxa de quadros não foi medida no console; música e motor agora tocam no emulador.
 
 ## Novidades da 1.5.1 (correção: +0.0.1)
 

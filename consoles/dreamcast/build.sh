@@ -18,6 +18,7 @@ if [ "${SCRAMBLE:-0}" = 1 ]; then $KOS/utils/scramble/scramble $B/baja.bin $B/cd
 for n in menu dunas mata canion cidade apocalipse; do
   ffmpeg -v error -y -t 34 -i ../../jogo/audio_arquivos/musica_$n.ogg -ac 1 -ar 22050 -f s16le $B/cd/musica_$n.raw
 done
+ffmpeg -v error -y -i ../../jogo/audio_arquivos/motor.wav -ac 1 -ar 22050 -f s16le $B/cd/motor.raw
 # IP.BIN: boot sector with the game title
 cat > $B/ip.txt <<'IPT'
 Hardware ID   : SEGA SEGAKATANA
