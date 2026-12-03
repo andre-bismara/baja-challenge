@@ -70,10 +70,16 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Test status: N64 (picture, sound), Dreamcast (picture) and core PASS. PS1 built, not run (no BIOS). Real fps was not measured on any console or emulator.
 - Known issue, also in the previous build: in flycast the Dreamcast sound stops a few seconds into the race (previous sources with a 45 s wait also end silent), so `som dreamcast` can FAIL depending on timing.
 
-## PlayStation 2 (first version, untested)
-- `consoles/ps2/`: shared core drawn by the GS (gsKit) at 640x448, 30 Hz, audsrv sound (music, engine, beeps). Toolchain: `bash consoles/ps2/get_toolchain.sh` (to /opt/ps2), build: `bash consoles/ps2/build.sh`.
-- Test status: builds and `chdman verify` passes. NOT booted in any emulator or console (needs a PS2 BIOS); picture, sound, controls and fps are unverified.
-- Not a port of the PC assets yet. PS1 rework still pending.
+## PlayStation 2
+- `consoles/ps2/`: shared core drawn by the GS (gsKit) at 640x448, 30 Hz, audsrv sound. Toolchain: `bash consoles/ps2/get_toolchain.sh` (/opt/ps2), build: `bash consoles/ps2/build.sh`.
+- Audio is read with libcdvd sector reads (about 12 s at boot, black screen); tracks are 60 s so all 7 files fit in RAM. `MULDIV` uses the FPU (64-bit divide is software on the EE); `DRAW_DIST` 44.
+- Test: `PCSX2=<extracted AppImage> BIOS=<ps2 bios> bash tools/testar_ps2.sh` (PCSX2 v2.2.0 from GitHub; apt `pulseaudio pulseaudio-utils`, run `apt-get --fix-broken install` first if needed). The EE console prints `stat fps= peak= track=`.
+- Test status (PCSX2, SCPH-39001, software renderer): boot, picture, pad, menu music and race audio PASS; 29-30 fps in the first 25 s of the first track. Other tracks and real hardware not tested.
+
+## PC visuals on PS2 / Dreamcast, step 1: skies
+- `consoles/comum/gen_ceu.py` turns the PC sky panoramas into 1024x256 textures (SKY0-4.TEX on the disc); `gfx_sky` draws them in both ports.
+- Pending: road/ground textures and PC 3D models on PS2 and Dreamcast; then N64 and PS1.
+- Test status: PS2 (PCSX2) race and sound PASS, about 30 fps; Dreamcast (flycast) picture and sound PASS. Only the first track's sky was checked on screen.
 
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).

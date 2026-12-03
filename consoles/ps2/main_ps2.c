@@ -7,6 +7,7 @@
 #include <sbv_patches.h>
 #include <libpad.h>
 #include <audsrv.h>
+#include <libcdvd.h>
 #include <gsKit.h>
 #include <dmaKit.h>
 #include <stdio.h>
@@ -56,6 +57,25 @@ void gfx_rect(int x, int y, int w, int h, int r, int g, int b)
     gsKit_prim_sprite(gs, SX(x * PIXEL_K), SY(y * PIXEL_K), SX((x + w) * PIXEL_K), SY((y + h) * PIXEL_K), 1, colour(r, g, b));
 }
 
+static GSTEXTURE sky;
+static void *sky_data[5];
+int gfx_sky(int track, int shift, int pano, int horizon)
+{
+    static int loaded = -1;
+    float u = shift * 1024.0f / pano, du = SCREEN_W * 1024.0f / pano, h = SY(horizon * PIXEL_K), w1;
+    u64 white = GS_SETREG_RGBAQ(0x80, 0x80, 0x80, 0x80, 0);
+    if (track < 0 || track > 4 || !sky_data[track]) return 0;
+    if (loaded != track) { sky.Mem = sky_data[track]; SyncDCache(sky.Mem, (char *)sky.Mem + 1024 * 256 * 2); gsKit_texture_upload(gs, &sky); loaded = track; }
+    if (u + du <= 1024) {
+        gsKit_prim_sprite_texture(gs, &sky, 0, 0, u, 0, gs->Width, h, u + du, 255, 1, white);
+    } else {                            /* the view crosses the seam of the panorama */
+        w1 = gs->Width * (1024 - u) / du;
+        gsKit_prim_sprite_texture(gs, &sky, 0, 0, u, 0, w1, h, 1024, 255, 1, white);
+        gsKit_prim_sprite_texture(gs, &sky, w1, 0, 0, 0, gs->Width, h, u + du - 1024, 255, 1, white);
+    }
+    return 1;
+}
+
 /* ------------------------------------------------------------------ audio */
 static const char *FILES[7] = { "MENU", "DUNAS", "MATA", "CANION", "CIDADE", "APOCAL", "MOTOR" };
 static int16_t *data[7];
@@ -67,23 +87,41 @@ void snd_track(int t) { if (t != trk) { trk = t; music_pos = 0; } }
 void snd_options(int st, int sfx, int mus) { (void)st; (void)sfx; music_vol = mus; }
 void snd_engine(int rate, int boosting, int on) { eng_rate = rate + (boosting ? 24 : 0); eng_on = on; }
 
+static void load_skies(void)
+{
+    sceCdRMode mode = { 0, SCECdSpinNom, SCECdSecS2048, 0 };
+    int i;
+    for (i = 0; i < 5; i++) {
+        char path[24]; sceCdlFILE f;
+        sprintf(path, "\\SKY%d.TEX;1", i);
+        if (!sceCdSearchFile(&f, path)) continue;
+        sky_data[i] = memalign(128, f.size);
+        if (!(sceCdRead(f.lsn, f.size / 2048, sky_data[i], &mode) && !sceCdSync(0) && sceCdGetError() == SCECdErNO)) { free(sky_data[i]); sky_data[i] = NULL; }
+        printf("sky %d: %s\n", i, sky_data[i] ? "ok" : "fail");
+    }
+    sky.Width = 1024; sky.Height = 256; sky.PSM = GS_PSM_CT16; sky.Filter = GS_FILTER_LINEAR;
+    sky.Vram = gsKit_vram_alloc(gs, gsKit_texture_size(1024, 256, GS_PSM_CT16), GSKIT_ALLOC_USERBUFFER);
+    gsKit_setup_tbw(&sky);
+}
+
 static void load_audio(void)
 {
+    sceCdRMode mode = { 0, SCECdSpinNom, SCECdSecS2048, 0 };   /* raw sector reads: fileio takes ~20 s per track */
     int i;
+    sceCdInit(SCECdINIT);
     for (i = 0; i < 7; i++) {
-        char path[40]; FILE *f; long n;
-        sprintf(path, "cdrom0:\\%s.RAW;1", FILES[i]);
-        f = fopen(path, "rb");
-        if (!f) { printf("audio %s: open fail\n", path); continue; }
-        fseek(f, 0, SEEK_END); n = ftell(f); fseek(f, 0, SEEK_SET);
-        data[i] = memalign(64, n);
-        if (data[i] && fread(data[i], 1, n, f) == (size_t)n) len[i] = n / 2;
+        char path[24]; sceCdlFILE f; unsigned n;
+        sprintf(path, "\\%s.RAW;1", FILES[i]);
+        if (!sceCdSearchFile(&f, path)) { printf("audio %s: not found\n", path); continue; }
+        n = (f.size + 2047) / 2048;
+        data[i] = memalign(64, n * 2048);
+        if (data[i] && sceCdRead(f.lsn, n, data[i], &mode) && !sceCdSync(0) && sceCdGetError() == SCECdErNO) len[i] = f.size / 2;
         printf("audio %s: %u samples\n", path, len[i]);
-        fclose(f);
     }
 }
 
 #define CHUNK 1024                      /* 22050 Hz mono */
+static int peak;
 static void audio_feed(void)
 {
     static int16_t synth[CHUNK * 2], mix[CHUNK] __attribute__((aligned(64)));
@@ -100,6 +138,7 @@ static void audio_feed(void)
             }
             mix[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
         }
+        for (i = 0; i < CHUNK; i++) if (abs(mix[i]) > peak) peak = abs(mix[i]);
         audsrv_play_audio((char *)mix, sizeof mix);
     }
 }
@@ -137,6 +176,7 @@ int main(void)
     gfx_init();
     padInit(0); padPortOpen(0, 0, padbuf);
     load_audio();
+    load_skies();
     audsrv_init(); audsrv_set_format(&fmt); audsrv_set_volume(MAX_VOLUME);
     game_init();
     last = vblanks - 2;
@@ -151,6 +191,11 @@ int main(void)
         audio_feed();
         gsKit_queue_exec(gs);
         gsKit_sync_flip(gs);
+        {   /* once every 5 s on the EE console: frames drawn and loudest sample sent */
+            static unsigned t0, frames;
+            frames++;
+            if (vblanks - t0 >= 300) { printf("stat fps=%u peak=%d track=%d\n", frames * 60 / (vblanks - t0), peak, trk); t0 = vblanks; frames = 0; peak = 0; }
+        }
     }
     return 0;
 }

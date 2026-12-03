@@ -11,9 +11,10 @@ cp build/BAJA.ELF build/cd/BAJA.ELF; ${PS2DEV}/ee/bin/mips64r5900el-ps2-elf-stri
 printf 'BOOT2 = cdrom0:\\BAJA.ELF;1\r\nVER = 1.00\r\nVMODE = NTSC\r\n' > build/cd/SYSTEM.CNF
 A=../../jogo/audio_arquivos
 for p in menu:MENU dunas:DUNAS mata:MATA canion:CANION cidade:CIDADE apocalipse:APOCAL; do
-  ffmpeg -v error -y -t 90 -i $A/musica_${p%:*}.ogg -ac 1 -ar 22050 -f s16le build/cd/${p#*:}.RAW
+  ffmpeg -v error -y -t 60 -i $A/musica_${p%:*}.ogg -ac 1 -ar 22050 -f s16le build/cd/${p#*:}.RAW
 done
 ffmpeg -v error -y -i $A/motor.wav -ac 1 -ar 22050 -f s16le build/cd/MOTOR.RAW
+python3 ../comum/gen_ceu.py ps2 build/cd
 genisoimage -quiet -sysid PLAYSTATION -V BAJA_CHALLENGE -o build/baja.iso build/cd
 mkdir -p ../../dist
 chdman createcd -i build/baja.iso -o ../../dist/BajaChallenge-1.5.1-PS2.chd -f

@@ -18,6 +18,38 @@ void gfx_init(void)
     pvr_poly_compile(&hdr, &cxt);
 }
 
+static pvr_ptr_t sky_tex[5];
+static pvr_poly_hdr_t sky_hdr[5];
+void gfx_set_sky(int i, const void *data)
+{
+    pvr_poly_cxt_t cxt;
+    sky_tex[i] = pvr_mem_malloc(1024 * 256 * 2);
+    if (!sky_tex[i]) return;
+    pvr_txr_load(data, sky_tex[i], 1024 * 256 * 2);
+    pvr_poly_cxt_txr(&cxt, PVR_LIST_OP_POLY, PVR_TXRFMT_RGB565 | PVR_TXRFMT_NONTWIDDLED, 1024, 256, sky_tex[i], PVR_FILTER_BILINEAR);
+    cxt.gen.culling = PVR_CULLING_NONE;
+    pvr_poly_compile(&sky_hdr[i], &cxt);
+}
+
+static void tvertex(float x, float y, float u, float v, int last)
+{
+    pvr_vertex_t p;
+    p.flags = last ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
+    p.x = x; p.y = y; p.z = depth; p.u = u; p.v = v; p.argb = 0xFFFFFFFF; p.oargb = 0;
+    pvr_prim(&p, sizeof p);
+}
+
+int gfx_sky(int track, int shift, int pano, int horizon)
+{
+    float u = (float)shift / pano, u1 = u + (float)SCREEN_W / pano, h = horizon * 2.0f;
+    if (track < 0 || track > 4 || !sky_tex[track]) return 0;
+    depth += 0.001f;
+    pvr_prim(&sky_hdr[track], sizeof(pvr_poly_hdr_t));     /* the texture repeats, so the seam needs no split */
+    tvertex(0, 0, u, 0, 0); tvertex(640, 0, u1, 0, 0); tvertex(0, h, u, 0.998f, 0); tvertex(640, h, u1, 0.998f, 1);
+    pvr_prim(&hdr, sizeof hdr);
+    return 1;
+}
+
 void gfx_begin(void)
 {
     pvr_wait_ready();

@@ -4,7 +4,7 @@ S = ../ps1/src
 EE_OBJS = build/main_ps2.o build/game.o build/soft.o build/audsrv_irx.o
 EE_CFLAGS += -O3 -DPS2_GS -DNO_SOFT_GFX -I$(S) -I$(GSKIT)/include
 EE_LDFLAGS += -L$(GSKIT)/lib
-EE_LIBS = -lgskit -ldmakit -laudsrv -lpad -lpatches
+EE_LIBS = -lgskit -ldmakit -laudsrv -lcdvd -lpad -lpatches
 all: $(EE_BIN)
 build/main_ps2.o: main_ps2.c
 	$(EE_CC) $(EE_CFLAGS) $(EE_INCS) -c $< -o $@

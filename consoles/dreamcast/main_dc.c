@@ -53,6 +53,19 @@ static int16_t *gd_load(const char *name, uint32_t *samples)
 /* Everything is read once at boot (about 9 MB of the 16 MB of RAM): no disc access while playing. */
 static int16_t *track_data[6], *motor;
 static uint32_t track_len[6], motor_len;
+void gfx_set_sky(int i, const void *data);
+static void load_skies(void)
+{
+    char name[12]; uint32_t n; int i;
+    for (i = 0; i < 5; i++) {
+        int16_t *p;
+        sprintf(name, "SKY%d.TEX", i);
+        p = gd_load(name, &n);
+        if (p) { gfx_set_sky(i, p); free(p); }
+        printf("sky %d: %s\n", i, p ? "ok" : "fail");
+    }
+}
+
 static void load_tracks(void)
 {
     int t;
@@ -134,6 +147,7 @@ int main(int argc, char **argv)
     (void)argc; (void)argv;
     gfx_init();
     load_tracks();
+    load_skies();
     snd_stream_init();
     h = snd_stream_alloc(stream_cb, 16384);
     snd_stream_start(h, 44100, 0);
