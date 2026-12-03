@@ -29,6 +29,14 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - BIOS folder link, encrypted (AES-256-CBC, PBKDF2; the passphrase is only in the owner's skill): `U2FsdGVkX1+vZPb4oh/twgBp4OvL5ERmCbLzMzHVV3ReGMC3SpGssn8jjXIy14WvcLPwfE/N5IwREekikmcyfB5b0xOIBTEWkNOeYjtrbRKyX8EZ8u87VAQTVEGm8JCz`
   Decrypt: `echo '<text>' | openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -a -A` (asks the passphrase).
 
+## Sound tests and 1.5.1 (2026-12-03)
+- `testar_todos.sh` also prints `som <system>`: audio captured with SDL's disk driver (PC: OpenAL `wave` driver), `tools/medir_som.py` fails on silence (RMS of the last 10 s <= 100). It does not judge quality. Android has no sound test.
+- `motor` (with `core`): `tools/teste_motor.c` runs the simtest and fails if the revs move in top gear.
+- PS1 music bug: `CdSearchFile` changes the drive mode, so `CdlModeRT|CdlModeSF` is now set inside `snd_track`. Always check `som ps1` after touching CD code.
+- Engine: top gear has fixed revs (`game.c` with 7/8 downshift hysteresis, `jogo/carro.py`, `android/web/mundo.js`). The 2D consoles were only rebuilt.
+- Dreamcast build here: extract the KOS tarball into `~/kallistios`, then `KOS=~/kallistios/kallistios/kallistios`.
+- Last run: PASS every picture and sound line (snes, megadrive, gamegear, n64, dreamcast, ps1, pc), core, motor, android (picture; failed once with an old http server on port 8799). Not verified: hardware, Windows/macOS installers, sound by ear, PS1 race, APK on a phone (signed with a new throwaway key: uninstall the old one first).
+
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).
@@ -59,8 +67,8 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Big feature set = +0.1 (1.3.0 -> 1.4.0, all systems); small fix = +0.0.1. Bump every system every time.
 | Group | Systems | Current |
 |---|---|---|
-| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.5.0 |
-| B | Mega Drive, SNES, Game Gear | 1.5.0 |
+| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.5.1 |
+| B | Mega Drive, SNES, Game Gear | 1.5.1 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
 regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.txt`).
@@ -68,7 +76,7 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 | Group | Where the version lives |
 |---|---|
 | PC | `jogo/__init__.py` (`VERSAO`), `packaging/build_desktop.py` (`VER`), `packaging/Info.plist`, `packaging/instalador.nsi` |
-| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.5.0 = 11), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
+| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.5.1 = 12), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
 | PS1 | `consoles/ps1/CMakeLists.txt`, `consoles/ps1/build.sh` |
 | N64 | `consoles/n64/build.sh` (output name) |
 | Consoles | output names in each `consoles/<sys>/build.sh` (`BajaChallenge-<ver>-<Sys>.<ext>`); Neo Geo also `empacotar.py`, `copiar_verificacao.py` |

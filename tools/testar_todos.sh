@@ -10,12 +10,15 @@ cd "$(dirname "$0")/.."
 R=$PWD; D=$R/dist; OUT=$R/docs/screenshots/teste; mkdir -p "$OUT"
 PATH="$PATH:$R/tools/cache/xdotool/bin"
 V=$(grep -oP 'VERSAO = "\K[^"]+' jogo/__init__.py)
-export LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy DISPLAY=:99
+SOM=$(mktemp -u).raw      # audio of each run, captured by SDL's disk driver
+export LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=disk SDL_DISKAUDIOFILE=$SOM ALSOFT_DRIVERS=wave ALSOFT_CONF=$SOM.conf DISPLAY=:99
+printf '[wave]\nfile=%s\n' "$SOM" > "$ALSOFT_CONF"   # PC: OpenAL writes the mix to the same file
 pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 800x600x24 >/dev/null 2>&1 & sleep 2; }
 
 # shot NAME WAIT_BEFORE_KEYS "KEYS" WAIT_AFTER -- command...   (keys held 0.3 s each, space separated)
 shot() {
   local n=$1 w1=$2 keys=$3 w2=$4; shift 5
+  rm -f "$SOM"
   "$@" >/dev/null 2>&1 & local p=$!
   sleep "$w1"
   for k in $keys; do xdotool keydown "$k"; sleep 0.3; xdotool keyup "$k"; sleep 0.5; done
@@ -25,10 +28,11 @@ shot() {
   # PASS when the picture has many distinct colours (a black/blank window has very few)
   local c; c=$(convert "$OUT/$n.png" -format %k info: 2>/dev/null || echo 0)
   if [ "${c:-0}" -gt 3 ]; then echo "PASS  $n ($c colours)"; else echo "FAIL  $n (only ${c:-0} colours: blank screen)"; fi
+  local r; if r=$(python3 -I "$R/tools/medir_som.py" "$SOM"); then echo "PASS  som $n (rms $r)"; else echo "FAIL  som $n (rms $r: silence or no capture)"; fi
 }
 sel() { [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]]; }
 ONLY="$*"
-MED="/usr/games/mednafen -video.driver softfb -sound 0"
+MED="/usr/games/mednafen -video.driver softfb -sound 1 -sound.driver sdl"
 
 sel snes     && shot snes 8 "Return" 6 -- $MED "$D/BajaChallenge-$V-SNES.zip"
 sel megadrive && shot megadrive 8 "Return" 6 -- $MED "$D/BajaChallenge-$V-MegaDrive.zip"
@@ -38,7 +42,7 @@ if sel n64; then
   if [ -f /usr/lib/x86_64-linux-gnu/mupen64plus/mupen64plus-video-angrylion-plus.so ] && [ -f consoles/n64/build/baja.elf ]; then
     # the shipped ROM uses the libdragon IPL3, which mupen64plus cannot boot: use the emulator-only ROM (see README-DEV)
     (cd consoles/n64 && python3 mktest.py build/baja.elf build/emu-test.z64 >/dev/null 2>&1)
-    shot n64 20 "Return x" 20 -- /usr/games/mupen64plus --gfx mupen64plus-video-angrylion-plus --audio dummy --rsp mupen64plus-rsp-hle consoles/n64/build/emu-test.z64
+    shot n64 20 "Return x" 20 -- /usr/games/mupen64plus --gfx mupen64plus-video-angrylion-plus --audio mupen64plus-audio-sdl --rsp mupen64plus-rsp-hle consoles/n64/build/emu-test.z64
   else echo "SKIP  n64 (needs the angrylion plugin and a fresh 'bash consoles/n64/build.sh' that leaves consoles/n64/build/baja.elf)"; fi
 fi
 
@@ -67,6 +71,8 @@ if sel core; then
   T=$(mktemp -d); python3 consoles/ps1/gen_dados.py >/dev/null 2>&1
   if gcc -O1 -w -Iconsoles/ps1/src -Iconsoles/ps1 consoles/ps1/simtest.c consoles/ps1/src/game.c consoles/ps1/src/soft.c -o $T/sim 2>/dev/null \
      && (cd $T && timeout 300 ./sim "$T/" >/dev/null 2>&1); then echo "PASS  core (simtest: 3 races finished)"; else echo "FAIL  core (simtest)"; fi
+  F="-O1 -w -Iconsoles/ps1/src -Iconsoles/ps1"
+  if gcc $F -Dsnd_engine=soft_snd_engine -c consoles/ps1/src/soft.c -o $T/soft.o && gcc $F consoles/ps1/simtest.c tools/teste_motor.c $T/soft.o -o $T/motor && (cd $T && timeout 300 ./motor "$T/" >/dev/null 2>motor.log); then echo "PASS  motor (fixed revs in top gear)"; else echo "FAIL  motor ($(grep ^motor $T/motor.log 2>/dev/null))"; fi
   rm -rf "$T"
 fi
 
