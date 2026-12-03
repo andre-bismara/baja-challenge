@@ -8,5 +8,5 @@ mkdir -p ../../dist
 W=$(mktemp -d)
 python3 gen_assets.py gg
 "$GBDK/bin/lcc" -mz80:gg -Wm-yo4 -Wf--opt-code-speed -Wf--max-allocs-per-node20000 -o "$W/baja.gg" main.c
-cp "$W/baja.gg" ../../dist/BajaChallenge-1.5.0-GameGear.gg
-bash ../../tools/zipar_rom.sh ../../dist/BajaChallenge-1.5.0-GameGear.gg
+cp "$W/baja.gg" ../../dist/BajaChallenge-1.5.1-GameGear.gg
+bash ../../tools/zipar_rom.sh ../../dist/BajaChallenge-1.5.1-GameGear.gg

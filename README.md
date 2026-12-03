@@ -33,24 +33,24 @@ Off-road 3D racing game written in **Python** with the
 
 ![Car and track selection menu](docs/menu.png)
 
-## Downloads (version 1.5.0, all systems)
+## Downloads (version 1.5.1, all systems)
 
 > **Neo Geo and Game Boy builds were removed** (after 1.5.0). Mentions of them in older release notes are history.
 
 
 | System | File |
 |---|---|
-| Windows 64-bit (installer) | [BajaChallenge-1.5.0-Setup.exe](dist/BajaChallenge-1.5.0-Setup.exe) |
-| Windows 64-bit (MSI) | [BajaChallenge-1.5.0-x64.msi](dist/BajaChallenge-1.5.0-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.5.0-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.5.0-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.5.0-macOS-Intel.dmg](dist/BajaChallenge-1.5.0-macOS-Intel.dmg) |
-| Android 7.0 or later | [BajaChallenge-1.5.0-Android.apk](dist/BajaChallenge-1.5.0-Android.apk) |
-| PlayStation (emulator) | [BajaChallenge-1.5.0-PS1.chd](dist/BajaChallenge-1.5.0-PS1.chd) |
-| Mega Drive (emulator) | [BajaChallenge-1.5.0-MegaDrive.zip](dist/BajaChallenge-1.5.0-MegaDrive.zip) |
-| Super Nintendo (emulator) | [BajaChallenge-1.5.0-SNES.zip](dist/BajaChallenge-1.5.0-SNES.zip) |
-| Nintendo 64 (emulator) | [BajaChallenge-1.5.0-N64.zip](dist/BajaChallenge-1.5.0-N64.zip) |
-| Dreamcast (emulator) | [BajaChallenge-1.5.0-Dreamcast.chd](dist/BajaChallenge-1.5.0-Dreamcast.chd) |
-| Game Gear | [BajaChallenge-1.5.0-GameGear.zip](dist/BajaChallenge-1.5.0-GameGear.zip) |
+| Windows 64-bit (installer) | [BajaChallenge-1.5.1-Setup.exe](dist/BajaChallenge-1.5.1-Setup.exe) |
+| Windows 64-bit (MSI) | [BajaChallenge-1.5.1-x64.msi](dist/BajaChallenge-1.5.1-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.5.1-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.5.1-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.5.1-macOS-Intel.dmg](dist/BajaChallenge-1.5.1-macOS-Intel.dmg) |
+| Android 7.0 or later | [BajaChallenge-1.5.1-Android.apk](dist/BajaChallenge-1.5.1-Android.apk) |
+| PlayStation (emulator) | [BajaChallenge-1.5.1-PS1.chd](dist/BajaChallenge-1.5.1-PS1.chd) |
+| Mega Drive (emulator) | [BajaChallenge-1.5.1-MegaDrive.zip](dist/BajaChallenge-1.5.1-MegaDrive.zip) |
+| Super Nintendo (emulator) | [BajaChallenge-1.5.1-SNES.zip](dist/BajaChallenge-1.5.1-SNES.zip) |
+| Nintendo 64 (emulator) | [BajaChallenge-1.5.1-N64.zip](dist/BajaChallenge-1.5.1-N64.zip) |
+| Dreamcast (emulator) | [BajaChallenge-1.5.1-Dreamcast.chd](dist/BajaChallenge-1.5.1-Dreamcast.chd) |
+| Game Gear | [BajaChallenge-1.5.1-GameGear.zip](dist/BajaChallenge-1.5.1-GameGear.zip) |
 
 To download, open the file on GitHub and click **Download raw file**.
 Instructions (in Portuguese): [PC and Mac](dist/LEIAME-PC-Mac.txt) ·
@@ -59,7 +59,13 @@ signed. The console and Android versions are adaptations; their code is in
 [`consoles/`](consoles) and [`android/`](android), and the packaging scripts are
 in [`packaging/`](packaging). The in-game text is in Portuguese.
 
-## What is new in 1.5.0 (major bump: +0.1)
+## What is new in 1.5.1 (fix: +0.0.1)
+
+- **PlayStation music fixed:** the songs were silent; the drive mode is now set when each song starts.
+- **Engine sound in top gear** (PC, Mac, Android, PS1, Nintendo 64, Dreamcast): the pitch stays fixed.
+- All systems rebuilt as 1.5.1.
+
+## What was new in 1.5.0 (major bump: +0.1)
 
 - **Camera fix (PC, Android):** the second view (rear, closer) used to glide in and then drift back out to the first view's distance, because it trailed the car with a lag that grew with speed. It is now rigid at 5 m; only the first view trails the car (with a speed lead so it no longer lags far behind).
 - **Music and sound mix (PC, Android):** the songs were re-mastered so they do not fight the engine: low-cut at 35 Hz, small cuts where the engine lives (about 180 Hz, 800 Hz, 2.5 kHz), a little extra bass and air, normalised to about -15 LUFS. Music level 0.62 and engine levels lowered (player 0.62, rivals 0.55, wind 0.28). Each race starts with the music 50% louder, fading over about 12 s.
@@ -352,24 +358,24 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 
 ![Menu de escolha de carro e pista](docs/menu.png)
 
-## Downloads (versão 1.5.0, todos os sistemas)
+## Downloads (versão 1.5.1, todos os sistemas)
 
 > **As builds de Neo Geo e Game Boy foram removidas** (depois da 1.5.0). Menções em notas antigas são histórico.
 
 
 | Sistema | Arquivo |
 |---|---|
-| Windows 64 bits (instalador) | [BajaChallenge-1.5.0-Setup.exe](dist/BajaChallenge-1.5.0-Setup.exe) |
-| Windows 64 bits (MSI) | [BajaChallenge-1.5.0-x64.msi](dist/BajaChallenge-1.5.0-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.5.0-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.5.0-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.5.0-macOS-Intel.dmg](dist/BajaChallenge-1.5.0-macOS-Intel.dmg) |
-| Android 7.0 ou superior | [BajaChallenge-1.5.0-Android.apk](dist/BajaChallenge-1.5.0-Android.apk) |
-| PlayStation (emulador) | [BajaChallenge-1.5.0-PS1.chd](dist/BajaChallenge-1.5.0-PS1.chd) |
-| Mega Drive (emulador) | [BajaChallenge-1.5.0-MegaDrive.zip](dist/BajaChallenge-1.5.0-MegaDrive.zip) |
-| Super Nintendo (emulador) | [BajaChallenge-1.5.0-SNES.zip](dist/BajaChallenge-1.5.0-SNES.zip) |
-| Nintendo 64 (emulador) | [BajaChallenge-1.5.0-N64.zip](dist/BajaChallenge-1.5.0-N64.zip) |
-| Dreamcast (emulador) | [BajaChallenge-1.5.0-Dreamcast.chd](dist/BajaChallenge-1.5.0-Dreamcast.chd) |
-| Game Gear | [BajaChallenge-1.5.0-GameGear.zip](dist/BajaChallenge-1.5.0-GameGear.zip) |
+| Windows 64 bits (instalador) | [BajaChallenge-1.5.1-Setup.exe](dist/BajaChallenge-1.5.1-Setup.exe) |
+| Windows 64 bits (MSI) | [BajaChallenge-1.5.1-x64.msi](dist/BajaChallenge-1.5.1-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.5.1-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.5.1-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.5.1-macOS-Intel.dmg](dist/BajaChallenge-1.5.1-macOS-Intel.dmg) |
+| Android 7.0 ou superior | [BajaChallenge-1.5.1-Android.apk](dist/BajaChallenge-1.5.1-Android.apk) |
+| PlayStation (emulador) | [BajaChallenge-1.5.1-PS1.chd](dist/BajaChallenge-1.5.1-PS1.chd) |
+| Mega Drive (emulador) | [BajaChallenge-1.5.1-MegaDrive.zip](dist/BajaChallenge-1.5.1-MegaDrive.zip) |
+| Super Nintendo (emulador) | [BajaChallenge-1.5.1-SNES.zip](dist/BajaChallenge-1.5.1-SNES.zip) |
+| Nintendo 64 (emulador) | [BajaChallenge-1.5.1-N64.zip](dist/BajaChallenge-1.5.1-N64.zip) |
+| Dreamcast (emulador) | [BajaChallenge-1.5.1-Dreamcast.chd](dist/BajaChallenge-1.5.1-Dreamcast.chd) |
+| Game Gear | [BajaChallenge-1.5.1-GameGear.zip](dist/BajaChallenge-1.5.1-GameGear.zip) |
 
 Para baixar, abra o arquivo no GitHub e clique em **Download raw file**.
 Instruções: [PC e Mac](dist/LEIAME-PC-Mac.txt) · [consoles](dist/LEIAME-Consoles.txt).
@@ -377,7 +383,13 @@ Os instaladores de PC e Mac não têm assinatura digital. As versões de console
 e Android são adaptações; o código está em [`consoles/`](consoles) e [`android/`](android), e o empacotamento em
 [`packaging/`](packaging).
 
-## Novidades da versão 1.5.0 (bump maior: +0.1)
+## Novidades da 1.5.1 (correção: +0.0.1)
+
+- **Música do PlayStation corrigida:** as músicas não tocavam; o modo do drive agora é definido ao iniciar cada música.
+- **Som do motor na última marcha** (PC, Mac, Android, PS1, Nintendo 64, Dreamcast): o tom fica fixo.
+- Todos os sistemas recompilados como 1.5.1.
+
+## Novidades anteriores: versão 1.5.0 (bump maior: +0.1)
 
 - **Correção da câmera (PC, Android):** a segunda vista (traseira mais perto) se aproximava e depois se afastava até ficar igual à primeira, porque seguia o carro com um atraso que crescia com a velocidade. Agora ela é rígida a 5 m; só a primeira vista segue o carro (com antecipação pela velocidade, para não ficar tão para trás).
 - **Mixagem de música e som (PC, Android):** as músicas foram remasterizadas para não brigar com o motor: corte de graves abaixo de 35 Hz, pequenos cortes onde o motor vive (cerca de 180 Hz, 800 Hz e 2,5 kHz), um pouco mais de grave e de brilho, normalizadas em cerca de -15 LUFS. Música em 0,62 e motores mais baixos (jogador 0,62, rivais 0,55, vento 0,28). A corrida começa com a música 50% mais alta, caindo em cerca de 12 s.

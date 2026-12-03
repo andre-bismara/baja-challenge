@@ -203,7 +203,7 @@ class Carro:
         alvo_rpm = rpm_rodas
         marcha_final = self.marcha == len(marchas)
         if marcha_final:                      # top gear: the revs settle at a steady value (stable pitch)
-            alvo_rpm = min(alvo_rpm, rl + 0.72 * (redline - rl))
+            alvo_rpm = rl + 0.72 * (redline - rl)
         if acel > 0 and (abs(vf) < 3 or self.no_ar):
             livre = self.no_ar or travado
             alvo_rpm = max(alvo_rpm, rl + acel * (0.95 if livre else 0.5) * (redline - rl))

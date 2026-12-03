@@ -453,7 +453,7 @@ class Carro {
     const faixa = this.marcha === 0 ? marchas[0] * this.vmax : marchas[this.marcha - 1] * this.vmax;
     let alvoRpm = rl + Math.abs(vf) / faixa * (redline - rl);
     const finalG = this.marcha === marchas.length;
-    if (finalG) alvoRpm = Math.min(alvoRpm, rl + 0.72 * (redline - rl));
+    if (finalG) alvoRpm = rl + 0.72 * (redline - rl);
     if (acel > 0 && (Math.abs(vf) < 3 || this.no_ar)) {
       const livre = this.no_ar || travado;
       alvoRpm = Math.max(alvoRpm, rl + acel * (livre ? 0.95 : 0.5) * (redline - rl));

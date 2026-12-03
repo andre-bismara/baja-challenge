@@ -683,11 +683,11 @@ void game_update(int btn)
         const CarDef *d = &CARS[carNo];
         int lo = 0, g = 0, revs;     /* revs: 0..256 inside the current gear */
         while (g < d->ngears - 1 && player.speed > d->gears[g]) lo = d->gears[g++];
+        /* hysteresis: once in top gear, only leave it below 7/8 of the shift speed */
+        if (gearNow == d->ngears && g == d->ngears - 2 && player.speed > d->gears[g] * 7 / 8) lo = d->gears[g++];
         revs = (g ? 110 : 0) + (player.speed - lo) * (g ? 146 : 256) / (d->gears[g] - lo);
-        if (g == d->ngears - 1 && g > 0) {   /* top gear: the revs settle at a steady value (no pitch wobble) */
-            int top = 110 + 146 * 62 / 100;  /* reached 62% of the way through the gear, then held */
-            revs = revs > top ? top : revs;
-        }
+        if (g == d->ngears - 1 && g > 0)     /* top gear: fixed revs, whatever the speed does */
+            revs = 110 + 146 * 62 / 100;
         revs = clampi(revs, 0, 270);
         rpmNow = revs; gearNow = g + 1;
         snd_engine(d->tone * (154 + revs * 243 / 256) / 256, boosting,

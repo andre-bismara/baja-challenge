@@ -188,6 +188,10 @@ void snd_track(int t)
     musicLoaded = t;
     musicFrames = 0;
     fl.file = 1; fl.chan = (uint8_t)t; fl.pad = 0;
+    {   /* set here: CdSearchFile reads the directory with its own drive mode */
+        uint8_t mode = CdlModeRT | CdlModeSF;
+        CdControlB(CdlSetmode, &mode, 0);
+    }
     CdControlB(CdlSetfilter, &fl, 0);
     CdControlB(CdlReadS, &xaPos, 0);     /* streams the song; the game never reads data sectors */
 }
