@@ -20,4 +20,3 @@ consoles/dreamcast/build/
 consoles/dreamcast/*.elf
 docs/screenshots/teste/
 consoles/ps1/src/hd/malhas.h
-tools/cache/xdotool/bin/
