@@ -1,0 +1,4 @@
+63935f73f39e59f4a204bb24cc171ce67e5d7fef888dc134b46c2253b1262b3f  angrylion-plus-mupen64plus-plugin.tar.xz
+d46fa80c04b88c852b5ee21f31e2945a92b4e946691bb171b833b653e934ea79  dc-kallistios-2.2.2-built.tar.xz
+9250deacf2840371cce49f11111d7b9be746d8fd40aa85410d940d77d4d72f42  dc-sh-elf-toolchain-gcc13.2.tar.xz
+83079478deb34697d2352fce55f906c41a7f35a7048961133eaabf8a3ad07dd5  psn00bsdk-0.24-and-gcc-mipsel-12.3.tar.xz
