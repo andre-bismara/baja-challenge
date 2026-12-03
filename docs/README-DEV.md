@@ -48,6 +48,20 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Test status: N64 (picture, sound), Dreamcast (picture) and core PASS. PS1 built, not run (no BIOS). Real fps was not measured on any console or emulator.
 - Known issue, also in the previous build: in flycast the Dreamcast sound stops a few seconds into the race (previous sources with a 45 s wait also end silent), so `som dreamcast` can FAIL depending on timing.
 
+## Dreamcast hardware renderer (stage 1)
+- `consoles/dreamcast/gfx_pvr.c` draws `game.c` polygons with the PowerVR chip at 640x480 (`-DDC_PVR`: PIXEL_K 2, dense meshes, split road, draw distance 52). The software frame buffer and TAA are gone.
+- Sound stream runs in its own thread; the 6 music tracks are loaded to RAM at boot (tracks 5 and 6 were never loaded before).
+- This is NOT yet a port of the PC game (no PC textures, sky images or 3D models). PS1 rework and a PS2 version are pending.
+- Toolchains: Release `dreamcast-toolchain-v1`, installed by `bash tools/cache/instalar_build.sh`. BIOS files never go into the repo.
+- Test status (flycast, HLE BIOS): picture PASS; `som dreamcast` still FAIL (audio is captured for a few seconds, then silence; cause unknown). Real BIOS, real hardware and fps not tested.
+
+## Framerate on PS1 / N64 / Dreamcast (2026-12-03)
+- `soft.c` (N64, Dreamcast): spans are filled with 4 precomputed dither colours and one slope division per polygon edge. Host benchmark, one race scene: 0.547 -> 0.237 ms/frame; a few simtest frames differ by 1-2 pixels.
+- N64: frame buffer written through the cache with one write-back per line (`cache 0x19`); 30 fps cap by CP0 count, extra game updates after slow frames. Dreamcast: time-based 30 Hz pacing with extra updates.
+- PS1: `DRAW_DIST` 36 -> 30 (`__MIPSEL__` in `game.c`).
+- Test status: N64 (picture, sound), Dreamcast (picture) and core PASS. PS1 built, not run (no BIOS). Real fps was not measured on any console or emulator.
+- Known issue, also in the previous build: in flycast the Dreamcast sound stops a few seconds into the race (previous sources with a 45 s wait also end silent), so `som dreamcast` can FAIL depending on timing.
+
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).

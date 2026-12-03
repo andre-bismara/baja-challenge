@@ -1,5 +1,5 @@
 /* BAJA CHALLENGE - Sega Dreamcast layer (KallistiOS). The shared game core (../ps1/src/game.c) draws with the
-   software renderer (../ps1/src/soft.c) into a 320x240 RGB565 frame buffer; controller through maple, sound
+   PowerVR chip (gfx_pvr.c) at 640x480 (audio synth in ../ps1/src/soft.c); controller through maple, sound
    through the AICA stream driver. Music files (22050 Hz mono s16le) are read from the disc, see build.sh. */
 #include <kos.h>
 #include <stdint.h>
@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include "platform.h"
 #include "soft.h"
+#include <kos/mutex.h>
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
 
@@ -18,17 +19,20 @@ static int trk = -2, trk_want = -1, music_vol = 8;
 void snd_track(int t) { trk_want = t; }
 void snd_options(int st, int sfx, int mus) { (void)st; (void)sfx; music_vol = mus; }
 
-static void load_track(int t)
+/* All tracks are read once at boot (about 9 MB of the 16 MB of RAM): no disc access while playing. */
+static int16_t *track_data[6];
+static uint32_t track_len[6];
+static void load_tracks(void)
 {
-    FILE *f; long n;
-    free(music); music = NULL; music_len = music_pos = 0;
-    if (t < 0 || t > 3) return;
-    f = fopen(TRACK_FILE[t], "rb");
-    if (!f) return;
-    fseek(f, 0, SEEK_END); n = ftell(f); fseek(f, 0, SEEK_SET);
-    music = malloc(n);
-    if (music && fread(music, 1, n, f) == (size_t)n) music_len = n / 2; else { free(music); music = NULL; }
-    fclose(f);
+    int t;
+    for (t = 0; t < 6; t++) {
+        FILE *f = fopen(TRACK_FILE[t], "rb"); long n;
+        if (!f) continue;
+        fseek(f, 0, SEEK_END); n = ftell(f); fseek(f, 0, SEEK_SET);
+        track_data[t] = malloc(n);
+        if (track_data[t] && fread(track_data[t], 1, n, f) == (size_t)n) track_len[t] = n / 2;
+        fclose(f);
+    }
 }
 
 #define CHUNK 2048                         /* samples per stream request, 44100 Hz mono */
@@ -69,68 +73,50 @@ static int pad(void)
     return r;
 }
 
-/* Temporal anti-aliasing (1.4.0): each 30 Hz frame is averaged with the one before, but only where the two
-   differ little in all three channels (green 6 bits, red and blue doubled to the same scale, each within TAA_LIMIAR). That is exactly the texture/edge shimmer;
-   real motion (bigger changes) is shown as is, so there is no ghosting. Costs one extra read and write per
-   pixel in the loop that already converts the frame. Build with -DNOTAA to switch it off. */
-#ifndef TAA_LIMIAR
-#define TAA_LIMIAR 10
-#endif
-static uint16_t prev_frame[SCREEN_W * SCREEN_H];
+void gfx_init(void);
+void gfx_begin(void);
+void gfx_end(void);
+
+/* The sound stream has its own thread, so a long frame or a disc read cannot starve it. */
+static mutex_t music_lock = MUTEX_INITIALIZER;
+static void *sound_thread(void *arg)
+{
+    snd_stream_hnd_t h = *(snd_stream_hnd_t *)arg;
+    for (;;) { mutex_lock(&music_lock); snd_stream_poll(h); mutex_unlock(&music_lock); thd_sleep(10); }
+    return NULL;
+}
 
 int main(int argc, char **argv)
 {
-    snd_stream_hnd_t h;
-    int keys, i, steps;
+    static snd_stream_hnd_t h;
+    int steps;
     uint64_t last;
     (void)argc; (void)argv;
-    vid_set_mode(DM_320x240, PM_RGB565);
-#ifndef NOSND
+    gfx_init();
+    load_tracks();
     snd_stream_init();
-    h = snd_stream_alloc(stream_cb, 4096);
+    h = snd_stream_alloc(stream_cb, 16384);
     snd_stream_start(h, 44100, 0);
-#endif
-#ifdef ONLYVID
-    for (;;) { for (i = 0; i < SCREEN_W * SCREEN_H; i++) vram_s[i] = (i % 320 < 160) ? 0xF800 : 0x001F; vid_waitvbl(); }
-#endif
+    thd_create(1, sound_thread, &h);
     game_init();
-#ifdef INITONLY
-    for (;;) { for (i = 0; i < SCREEN_W * SCREEN_H; i++) vram_s[i] = 0x07E0; vid_waitvbl(); }
-#endif
     last = timer_ms_gettime64() * 3;      /* in thirds of a ms: 100 = one 30 Hz step */
     for (;;) {
-        vid_waitvbl();
-#ifndef NOSND
-        snd_stream_poll(h);
-#endif
-        if (trk_want != trk) { trk = trk_want;
-#ifndef NOMUSIC
-            load_track(trk);
-#endif
+        if (trk_want != trk) {
+            int ok;
+            trk = trk_want; ok = trk >= 0 && trk < 6 && track_len[trk];
+            mutex_lock(&music_lock);
+            music = ok ? track_data[trk] : NULL; music_len = ok ? track_len[trk] : 0; music_pos = 0;
+            mutex_unlock(&music_lock);
         }
         if (timer_ms_gettime64() * 3 + 25 >= last + 100) {   /* 30 Hz; slow frames get extra updates */
-            keys = pad();
+            int keys = pad();
             for (steps = 0; steps < 4 && timer_ms_gettime64() * 3 + 25 >= last + 100; steps++) { game_update(keys); last += 100; }
             if (steps == 4) last = timer_ms_gettime64() * 3;
+            gfx_begin();
             game_render();
-            for (i = 0; i < SCREEN_W * SCREEN_H; i++) {
-                uint32_t p = fb[i];
-                uint16_t n = (uint16_t)(((p >> 8) & 0xF800) | ((p >> 5) & 0x07E0) | ((p >> 3) & 0x1F));
-#ifndef NOTAA
-                {
-                    uint16_t o = prev_frame[i];
-                    int dg = (int)((n >> 5) & 63) - (int)((o >> 5) & 63);
-                    int dr = (int)(n >> 11) - (int)(o >> 11), db = (int)(n & 31) - (int)(o & 31);
-                    if (dg < 0) dg = -dg;
-                    if (dr < 0) dr = -dr;
-                    if (db < 0) db = -db;
-                    if (dg <= TAA_LIMIAR && dr * 2 <= TAA_LIMIAR && db * 2 <= TAA_LIMIAR) n = (uint16_t)((n & o) + (((n ^ o) & 0xF7DE) >> 1));   /* RGB565 average */
-                    prev_frame[i] = n;
-                }
-#endif
-                vram_s[i] = n;
-            }
-        }
+            gfx_end();
+        } else
+            thd_sleep(2);
     }
     return 0;
 }

@@ -2,7 +2,7 @@
 #include "platform.h"
 #include "tables.h"
 #include "dados.h"
-#ifdef HD
+#ifdef HIDETAIL
 #include "hd/malhas.h"            /* denser car meshes for the Android build */
 #else
 #include "malhas.h"
@@ -11,7 +11,7 @@
 #define UI_R        (SCREEN_W - 320)      /* extra width of the 16:9 view: shift right-anchored UI */
 #define UI_C        (UI_R / 2)            /* ... and centred UI */
 #define K           PIXEL_K
-#ifdef HD
+#ifdef HIDETAIL
 typedef long long Wide;                   /* the finer vertex grid needs 64-bit products */
 #define SUBDIV      2                     /* each road segment is drawn as two */
 #define NSTRIP      5                     /* lateral road strips */
@@ -26,7 +26,7 @@ typedef int Wide;
 #define TRACK_LEN   (SEGS * SEG_LEN)
 #define ROAD_W      (TRACKS[trackNo].half)
 #define WALL_X      (ROAD_W * 2)      /* the car cannot go further than this */
-#ifdef HD
+#ifdef HIDETAIL
 #define DRAW_DIST   52
 #elif defined(__MIPSEL__)          /* PS1: shorter view distance to hold 30 fps */
 #define DRAW_DIST   30
@@ -797,7 +797,7 @@ static Vec cpt(int lr, int up, int fw)
 /* Draws a car mesh: transform every vertex once, then paint group by group (hidden
    wheels, body, cabin, extras, visible wheels), skipping faces that point away
    and ordering the faces of each group from far to near. */
-#ifdef HD
+#ifdef HIDETAIL
 #define BUCKETS 32
 #else
 #define BUCKETS 16
@@ -1048,7 +1048,7 @@ static void draw_world(int camS)
         }
         Color edge = fade(mixc(band ? t->edge1 : t->edge2, avgc(t->edge1, t->edge2), calm), t->sky2, fog);
         if (a[2].z < -600 && b[2].z < -600) continue;
-#ifdef HD
+#ifdef HIDETAIL
         {   /* HD: two half segments, the middle row follows the true curve of the road */
             Vec m[6], c; int rx, rz;
             const int OFF[6] = {-2800, -ROAD_W - 90, -ROAD_W, ROAD_W, ROAD_W + 90, 2800};
