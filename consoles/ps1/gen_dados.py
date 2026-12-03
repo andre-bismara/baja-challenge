@@ -33,6 +33,9 @@ def malhas(hd=False):
         side = [int(round(max(abs(v[i][0]) for idx, _ in grupos[w] for i in idx) * ESCALA)) *
                 (-1 if v[grupos[w][0][0][0]][0] < 0 else 1) for w in range(4)]
         vi = np.round(v * ESCALA).astype(int)
+        vi, again = np.unique(vi, axis=0, return_inverse=True)   # faces share corners: transform each only once
+        again = again.reshape(-1)
+        fs = [[int(again[i]) for i in t[:4]] + t[4:] for t in fs]
         h.append(f"static const short V{k}[{len(vi)}][3] = {{" + ",".join(lista(p) for p in vi.tolist()) + "};")
         h.append(f"static const Face F{k}[{len(fs)}] = {{" + ",".join(lista(t) for t in fs) + "};")
         meshes.append(f"{{{len(vi)},{np.abs(vi[:, 0]).max()},{np.abs(vi[:, 2]).max()},{lista(first)},{lista(side)},V{k},F{k}}}")

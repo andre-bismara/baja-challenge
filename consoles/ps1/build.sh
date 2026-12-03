@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 : "${PSN00BSDK:?defina a pasta do PSn00bSDK}" "${PS1_GCC:?defina a pasta do GCC mipsel}"
 python3 gen_dados.py
+python3 ../comum/gen_pc.py header src/pc_tex.h
 # music: WAVs -> CD-XA ADPCM (gen_xa.py, psxavenc from tools/cache), interleaved in audio/musica.xa
 mkdir -p audio
 for n in menu dunas mata canion cidade apocalipse; do

@@ -44,13 +44,18 @@ void snd_pan(int pan);
    Called every frame; the platform only acts when the value changes. */
 void snd_track(int track);
 
-#if defined(PS2_GS) || defined(DC_PVR)
+#if defined(PS2_GS) || defined(DC_PVR) || defined(N64_TEX) || defined(__MIPSEL__)
 #define SKY_IMAGE 1
+#ifdef __MIPSEL__
+typedef int TexT;          /* the PS1 has no FPU */
+#else
+typedef float TexT;
+#endif
 /* Draws the PC sky panorama of a track above the horizon (logical pixels); shift = scroll, pano = full turn.
    Returns 0 when the image is not available, and the caller draws the gradient sky. */
 int gfx_sky(int track, int shift, int pano, int horizon);
-/* Textured road polygon: n corners of {x, y (as in gfx_poly), u, v (1.0 = one tile)}. */
-void gfx_road(const float (*p)[4], int n, int track);
+/* Textured road polygon: n corners of {x, y (as in gfx_poly), u, v (256 = one tile)}. */
+void gfx_road(const TexT (*p)[4], int n, int track);
 #endif
 void game_init(void);
 void game_update(int buttons); /* fixed 30 Hz step */

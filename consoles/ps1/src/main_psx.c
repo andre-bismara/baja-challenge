@@ -9,6 +9,7 @@
 #include <psxcd.h>
 #include <hwregs_c.h>
 #include "platform.h"
+#include "pc_tex.h"     /* PC skies and roads, made by consoles/comum/gen_pc.py */
 #include "motor.h"      /* engine recording as SPU ADPCM, made by gen_dados.py */
 #include "faixas.h"     /* length of each music track on the CD */
 
@@ -63,6 +64,69 @@ void gfx_poly(const Point *p, int n, int r, int g, int b)
         if (!t) return;
         setPolyF3(t); setRGB0(t, r, g, b);
         setXY3(t, p[0].x, p[0].y, p[i].x, p[i].y, p[i + 1].x, p[i + 1].y);
+        link_prim(t);
+    }
+}
+
+/* PC skies and road textures: kept in RAM, the pair of the current track is copied to VRAM
+   (sky 512x128 at x=512, road 128x128 at x=320; the frame buffers use x < 320). */
+static int texTrack = -1, windowSet;
+static void use_textures(int track)
+{
+    RECT sky = {512, 0, 512, 128}, road = {320, 0, 128, 128};
+    if (track == texTrack) return;
+    DrawSync(0);
+    LoadImage(&sky, (const uint32_t *)SKY_TEX[track]);
+    LoadImage(&road, (const uint32_t *)ROAD_TEX[track]);
+    DrawSync(0);
+    texTrack = track;
+}
+
+int gfx_sky(int track, int shift, int pano, int horizon)
+{
+    int u = shift * 512 / pano, left = SCREEN_W * 512 / pano, x = 0, total = left;
+    if (track < 0 || track > 4) return 0;
+    use_textures(track);
+    while (left > 0) {
+        int in = u & 255, take = 256 - in < left ? 256 - in : left;
+        int x1 = (total - left + take) * SCREEN_W / total, ue = in + take > 255 ? 255 : in + take;
+        POLY_FT4 *q = (POLY_FT4 *)alloc_prim(sizeof(POLY_FT4));
+        if (!q) break;
+        setPolyFT4(q); setRGB0(q, 128, 128, 128);
+        setXY4(q, x, 0, x1, 0, x, horizon, x1, horizon);
+        setUV4(q, in, 0, ue, 0, in, 127, ue, 127);
+        q->tpage = getTPage(2, 0, 512 + ((u & 511) & 256), 0);
+        link_prim(q);
+        x = x1; u += take; left -= take;
+    }
+    return 1;
+}
+
+void gfx_road(const TexT (*p)[4], int n, int track)
+{
+    int k, i, bu = p[0][2], bv = p[0][3];
+    if (track < 0 || track > 4) return;
+    use_textures(track);
+    if (!windowSet) {                          /* the 128x128 road texture repeats */
+        DR_TWIN *w = (DR_TWIN *)alloc_prim(sizeof(DR_TWIN));
+        RECT r = {0, 0, 16, 16};   /* PSn00bSDK takes the raw mask: 128 texels / 8 */
+        if (!w) return;
+        setTexWindow(w, &r); link_prim(w); windowSet = 1;
+    }
+    for (i = 1; i < n; i++) { if (p[i][2] < bu) bu = p[i][2]; if (p[i][3] < bv) bv = p[i][3]; }
+    bu &= ~255; bv &= ~255;
+    for (k = 2; k < n; k++) {
+        POLY_FT3 *t = (POLY_FT3 *)alloc_prim(sizeof(POLY_FT3));
+        int c[3] = {0, k - 1, k}, uv[3][2];
+        if (!t) return;
+        for (i = 0; i < 3; i++) {
+            int u = (p[c[i]][2] - bu) / 2, v = (p[c[i]][3] - bv) / 2;
+            uv[i][0] = u > 255 ? 255 : u; uv[i][1] = v > 255 ? 255 : v;
+        }
+        setPolyFT3(t); setRGB0(t, 120, 120, 120);
+        setXY3(t, p[0][0], p[0][1], p[k - 1][0], p[k - 1][1], p[k][0], p[k][1]);
+        setUV3(t, uv[0][0], uv[0][1], uv[1][0], uv[1][1], uv[2][0], uv[2][1]);
+        t->tpage = getTPage(2, 0, 320, 0);
         link_prim(t);
     }
 }
@@ -271,6 +335,7 @@ int main(void)
         next = (uint8_t *)buf[cur].prim;
         ClearOTagR(buf[cur].ot, 1);
         tail = &buf[cur].ot[0];
+        windowSet = 0;
         game_render();
 
         DrawSync(0);

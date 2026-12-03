@@ -5,10 +5,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 : "${LIBDRAGON:?set LIBDRAGON to a git clone of DragonMinded/libdragon}"
 (cd ../ps1 && python3 gen_dados.py)
+python3 ../comum/gen_pc.py header ../ps1/src/pc_tex.h
 bash gen_music.sh
 S=../ps1/src; B=build; CC=mips-linux-gnu-gcc
 gcc -O2 -w -o $B/n64tool $LIBDRAGON/tools/n64tool.c
-F="-march=mips2 -mtune=vr4300 -mabi=32 -mno-abicalls -fno-pic -mno-shared -G0 -ffreestanding -nostdlib -fno-builtin -O2 -I$S -I$B"
+F="-DN64_TEX -march=mips2 -mtune=vr4300 -mabi=32 -mno-abicalls -fno-pic -mno-shared -G0 -ffreestanding -nostdlib -fno-builtin -O2 -I$S -I$B"
 # soft.c has silent stand-ins for these two; the N64 layer provides the real ones
 $CC $F -Dsnd_track=soft_snd_track -Dsnd_options=soft_snd_options -c $S/soft.c -o $B/soft.o
 $CC $F -c $S/game.c -o $B/game.o

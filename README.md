@@ -70,6 +70,10 @@ The Dreamcast version now draws with the PowerVR chip at 640x480. Frame rate not
 
 PS2 and Dreamcast now show the PC sky images and road textures.
 
+## PC visuals on PS1 and Nintendo 64
+
+PS1 and N64 now draw the PC skies and road textures on all five tracks. On the PS1 the speed went from about 12 to 29-30 fps (measured in Mednafen, first track). Car models are still the console ones. N64 real frame rate is not measured.
+
 ## What is new in 1.5.1 (fix: +0.0.1)
 
 - **PlayStation music fixed:** the songs were silent; the drive mode is now set when each song starts.
@@ -404,6 +408,10 @@ A versão de Dreamcast agora desenha pelo chip PowerVR em 640x480. A taxa de qua
 `dist/BajaChallenge-1.5.1-PS2.chd`: versão para PS2, testada no PCSX2 (imagem, controle, som).
 
 PS2 e Dreamcast agora mostram os céus e as texturas de pista da versão PC.
+
+## Visual do PC no PS1 e no Nintendo 64
+
+PS1 e N64 agora usam os céus e as texturas de pista do PC nas cinco pistas. No PS1 a velocidade foi de cerca de 12 para 29-30 fps (medido no Mednafen, primeira pista). Os carros continuam os dos consoles. O fps real do N64 não foi medido.
 
 ## Novidades da 1.5.1 (correção: +0.0.1)
 

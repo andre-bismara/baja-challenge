@@ -65,6 +65,58 @@ void gfx_poly(const Point *p, int n, int r, int g, int b)
 
 #endif
 
+#ifdef N64_TEX                          /* PC skies and road textures in software */
+#include "pc_tex.h"
+#define RGB32(c) (0xFF000000u | (((c) & 31u) << 19) | (((c) & 0x3E0u) << 6) | (((c) >> 7) & 0xF8u))
+int gfx_sky(int track, int shift, int pano, int horizon)
+{
+    static unsigned short column[SCREEN_W];
+    int x, y;
+    if (track < 0 || track > 4) return 0;
+    for (x = 0; x < SCREEN_W; x++) column[x] = (unsigned short)(((shift + x) * 512 / pano) & 511);
+    for (y = 0; y < horizon && y < SCREEN_H; y++) {
+        const unsigned short *src = SKY_TEX[track] + (y * 128 / horizon) * 512;
+        uint32_t *dst = fb + y * SCREEN_W;
+        for (x = 0; x < SCREEN_W; x++) { unsigned c = src[column[x]]; dst[x] = RGB32(c); }
+    }
+    return 1;
+}
+
+void gfx_road(const TexT (*p)[4], int n, int track)
+{
+    float top = 1e9f, bot = -1e9f;
+    int i, y;
+    if (track < 0 || track > 4) return;
+    for (i = 0; i < n; i++) { if (p[i][1] < top) top = p[i][1]; if (p[i][1] > bot) bot = p[i][1]; }
+    for (y = (int)(top + 0.5f); y < (int)(bot + 0.5f) && y < SCREEN_H; y++) {
+        float fy = y + 0.5f, lo = 1e9f, hi = -1e9f, ul = 0, vl = 0, uh = 0, vh = 0;
+        if (y < 0) continue;
+        for (i = 0; i < n; i++) {
+            const float *a = p[i], *b = p[(i + 1) % n];
+            if ((a[1] <= fy) != (b[1] <= fy)) {
+                float t = (fy - a[1]) / (b[1] - a[1]), x = a[0] + (b[0] - a[0]) * t;
+                float u = a[2] + (b[2] - a[2]) * t, v = a[3] + (b[3] - a[3]) * t;
+                if (x < lo) { lo = x; ul = u; vl = v; }
+                if (x > hi) { hi = x; uh = u; vh = v; }
+            }
+        }
+        if (hi > lo) {
+            int x0 = (int)(lo + 0.5f), x1 = (int)(hi + 0.5f), x;
+            float du = (uh - ul) / (hi - lo), dv = (vh - vl) / (hi - lo);
+            int u, v, su = (int)(du * 128), sv = (int)(dv * 128);      /* texel = unit / 2, in 24.8 */
+            uint32_t *dst = fb + y * SCREEN_W;
+            if (x0 < 0) x0 = 0;
+            if (x1 > SCREEN_W) x1 = SCREEN_W;
+            u = (int)((ul + du * (x0 + 0.5f - lo)) * 128); v = (int)((vl + dv * (x0 + 0.5f - lo)) * 128);
+            for (x = x0; x < x1; x++, u += su, v += sv) {
+                unsigned c = ROAD_TEX[track][(((v >> 8) & 127) << 7) | ((u >> 8) & 127)];
+                dst[x] = RGB32(c);
+            }
+        }
+    }
+}
+#endif
+
 /* ------------------------------------------------------------------ audio */
 /* Desktop test only: beeps and noise (the engine and music are real recordings
    played by each platform). */

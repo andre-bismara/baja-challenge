@@ -45,7 +45,7 @@ typedef int Wide;
 #elif defined(HIDETAIL)
 #define DRAW_DIST   52
 #elif defined(__MIPSEL__)          /* PS1: shorter view distance to hold 30 fps */
-#define DRAW_DIST   30
+#define DRAW_DIST   16
 #else
 #define DRAW_DIST   36
 #endif
@@ -212,6 +212,13 @@ static int clip_edge(const Point *in, int n, Point *out, int axis, int limit, in
 static void poly2dk(const Point *p, int n, Color c)
 {
     Point a[16], b[16];
+    int i, all = 0, any = 15;
+    for (i = 0; i < n; i++) {                /* most polygons are fully on or fully off the screen */
+        int o = (p[i].x < 0) | ((p[i].x > SCREEN_W * K) << 1) | ((p[i].y < 0) << 2) | ((p[i].y > SCREEN_H * K) << 3);
+        all |= o; any &= o;
+    }
+    if (any) return;
+    if (!all) { gfx_poly(p, n, c.r, c.g, c.b); return; }
     n = clip_edge(p, n, a, 0, 0, 0);                if (n < 3) return;
     n = clip_edge(a, n, b, 0, SCREEN_W * K, 1);     if (n < 3) return;
     n = clip_edge(b, n, a, 1, 0, 0);                if (n < 3) return;
@@ -230,8 +237,11 @@ static void poly2d(const Point *p, int n, Color c)
 /* Draws a view-space convex polygon (up to 4 corners) with near-plane clipping. */
 static void poly3d(const Vec *v, int n, Color c)
 {
-    Vec o[8]; Point p[8]; int i, m = 0;
-    for (i = 0; i < n; i++) {
+    Vec o[8]; Point p[8]; int i, m = 0, behind = 0;
+    for (i = 0; i < n; i++) behind += v[i].z < NEAR_Z;
+    if (behind == n) return;
+    if (!behind) { for (; m < n; m++) o[m] = v[m]; }
+    else for (i = 0; i < n; i++) {
         Vec a = v[i], b = v[(i + 1) % n];
         int ia = a.z >= NEAR_Z, ib = b.z >= NEAR_Z;
         if (ia) o[m++] = a;
@@ -854,8 +864,18 @@ static signed char wheelSeen[RIVALS + 1][4];       /* per car: wheel painted ove
 static void draw_mesh(const Mesh *m, int slot)
 {
     int i, zmin = 0x7fff, zmax = -0x7fff, span, side, fwd;
+#ifdef __MIPSEL__      /* PS1: one car-to-view matrix per car instead of two rotations per vertex */
+    Vec o = cpt(0, 0, 0), ax = cpt(4096, 0, 0), ay = cpt(0, 4096, 0), az = cpt(0, 0, 4096);
+    ax.x -= o.x; ax.y -= o.y; ax.z -= o.z; ay.x -= o.x; ay.y -= o.y; ay.z -= o.z; az.x -= o.x; az.y -= o.y; az.z -= o.z;
+#endif
     for (i = 0; i < m->nv; i++) {
+#ifdef __MIPSEL__
+        int l = m->v[i][0], u = m->v[i][1], w = m->v[i][2];
+        Vec v = {o.x + ((ax.x * l + ay.x * u + az.x * w) >> 12), o.y + ((ax.y * l + ay.y * u + az.y * w) >> 12),
+                 o.z + ((ax.z * l + ay.z * u + az.z * w) >> 12)};
+#else
         Vec v = cpt(m->v[i][0], m->v[i][1], m->v[i][2]);
+#endif
         int z = clampi(v.z, -30000, 30000);
         depth[i] = (short)z;
         if (z < zmin) zmin = z;
@@ -1022,45 +1042,60 @@ static void draw_prop(Vec p, int kind, int h, int fog)
 
 /* Ground, kerbs and the road surface between two rows of six view-space points. */
 #ifdef SKY_IMAGE
-#define TEX_DIST   26              /* segments drawn with the PC road texture; farther ones use its colours */
-#define ROAD_TILES 2.2f            /* texture tiles across the road (6 m each on the PC) */
-static float roadV0, roadV1;       /* texture rows of the near and far edge being drawn */
+#ifdef __MIPSEL__
+#define TEX_DIST   8               /* segments drawn with the PC road texture; farther ones use its colours */
+#define TEX_SPLIT  1
+#define TEX_LIMIT  3000            /* keeps the integer clipping products inside 32 bits */
+#elif defined(N64_TEX)
+#define TEX_DIST   12
+#define TEX_SPLIT  1
+#define TEX_LIMIT  8000
+#else
+#define TEX_DIST   26
+#define TEX_SPLIT  3
+#define TEX_LIMIT  100000
+#endif
+#define ROAD_U     563             /* 2.2 texture tiles across the road (6 m each on the PC), 256 = one */
+static int roadV0, roadV1;         /* texture rows of the near and far edge being drawn */
 static int roadTex;
 
+static TexT mix_tex(TexT a, TexT b, TexT num, TexT den) { return a + (b - a) * num / den; }
+static TexT lim_tex(TexT v) { return v < -TEX_LIMIT ? -TEX_LIMIT : v > TEX_LIMIT ? TEX_LIMIT : v; }
+
 /* Clips {x,y,u,v} against one screen edge. */
-static int clip_tex(float (*in)[4], int n, float (*out)[4], int axis, float limit, int upper)
+static int clip_tex(TexT (*in)[4], int n, TexT (*out)[4], int axis, int limit, int upper)
 {
     int i, j, m = 0;
     for (i = 0; i < n; i++) {
-        float *a = in[i], *b = in[(i + 1) % n];
+        TexT *a = in[i], *b = in[(i + 1) % n];
         int ia = upper ? a[axis] <= limit : a[axis] >= limit, ib = upper ? b[axis] <= limit : b[axis] >= limit;
         if (ia) { for (j = 0; j < 4; j++) out[m][j] = a[j]; m++; }
-        if (ia != ib) { float t = (limit - a[axis]) / (b[axis] - a[axis]); for (j = 0; j < 4; j++) out[m][j] = a[j] + (b[j] - a[j]) * t; m++; }
+        if (ia != ib) { for (j = 0; j < 4; j++) out[m][j] = mix_tex(a[j], b[j], limit - a[axis], b[axis] - a[axis]); out[m++][axis] = limit; }
     }
     return m;
 }
 
 /* One textured quad in view space: p0 p1 near edge, q1 q0 far edge. Split in depth so that the
    affine texture mapping of the hardware does not bend close to the camera. */
-static void tex_quad(Vec p0, Vec p1, Vec q1, Vec q0, float u0, float u1, float v0, float v1, int depth)
+static void tex_quad(Vec p0, Vec p1, Vec q1, Vec q0, int u0, int u1, int v0, int v1, int depth)
 {
-    float in[4][5] = {{p0.x, p0.y, p0.z, u0, v0}, {p1.x, p1.y, p1.z, u1, v0}, {q1.x, q1.y, q1.z, u1, v1}, {q0.x, q0.y, q0.z, u0, v1}};
-    float s[8][4], a[16][4], b[16][4];
+    TexT in[4][5] = {{p0.x, p0.y, p0.z, u0, v0}, {p1.x, p1.y, p1.z, u1, v0}, {q1.x, q1.y, q1.z, u1, v1}, {q0.x, q0.y, q0.z, u0, v1}};
+    static TexT s[8][4], a[16][4], b[16][4];
     int i, n = 0, zn = p0.z < p1.z ? p0.z : p1.z, zf = q0.z > q1.z ? q0.z : q1.z;
-    if (depth < 3 && zf > NEAR_Z && zf * 3 > (zn > NEAR_Z ? zn : NEAR_Z) * 4) {
+    if (depth < TEX_SPLIT && zf > NEAR_Z && zf * 3 > (zn > NEAR_Z ? zn : NEAR_Z) * 4) {
         Vec m0 = {(p0.x + q0.x) / 2, (p0.y + q0.y) / 2, (p0.z + q0.z) / 2}, m1 = {(p1.x + q1.x) / 2, (p1.y + q1.y) / 2, (p1.z + q1.z) / 2};
         tex_quad(m0, m1, q1, q0, u0, u1, (v0 + v1) / 2, v1, depth + 1);
         tex_quad(p0, p1, m1, m0, u0, u1, v0, (v0 + v1) / 2, depth + 1);
         return;
     }
     for (i = 0; i < 4; i++) {
-        float *c = in[i], *d = in[(i + 1) % 4], pt[2][5];
+        TexT *c = in[i], *d = in[(i + 1) % 4], pt[2][5];
         int ic = c[2] >= NEAR_Z, id = d[2] >= NEAR_Z, k = 0, j;
         if (ic) { for (j = 0; j < 5; j++) pt[k][j] = c[j]; k++; }
-        if (ic != id) { float t = (NEAR_Z - c[2]) / (d[2] - c[2]); for (j = 0; j < 5; j++) pt[k][j] = c[j] + (d[j] - c[j]) * t; k++; }
+        if (ic != id) { for (j = 0; j < 5; j++) pt[k][j] = mix_tex(c[j], d[j], NEAR_Z - c[2], d[2] - c[2]); pt[k++][2] = NEAR_Z; }
         for (j = 0; j < k; j++, n++) {
-            s[n][0] = SCREEN_W * K / 2 + pt[j][0] * focalNow * K / pt[j][2];
-            s[n][1] = SCREEN_H * K / 2 - pt[j][1] * focalNow * K / pt[j][2];
+            s[n][0] = lim_tex(SCREEN_W * K / 2 + pt[j][0] * focalNow * K / pt[j][2]);
+            s[n][1] = lim_tex(SCREEN_H * K / 2 - pt[j][1] * focalNow * K / pt[j][2]);
             s[n][2] = pt[j][3]; s[n][3] = pt[j][4];
         }
     }
@@ -1069,7 +1104,7 @@ static void tex_quad(Vec p0, Vec p1, Vec q1, Vec q0, float u0, float u1, float v
     n = clip_tex(a, n, b, 0, SCREEN_W * K, 1);  if (n < 3) return;
     n = clip_tex(b, n, a, 1, 0, 0);             if (n < 3) return;
     n = clip_tex(a, n, b, 1, SCREEN_H * K, 1);  if (n < 3) return;
-    gfx_road((const float (*)[4])b, n, trackNo);
+    gfx_road((const TexT (*)[4])b, n, trackNo);
 }
 #endif
 
@@ -1080,14 +1115,20 @@ static void road_quads(const Vec *a, const Vec *b, Color ground, Color edge, con
     quad3d(a[4], a[5], b[5], b[4], ground);
     quad3d(a[1], a[2], b[2], b[1], edge);
     quad3d(a[3], a[4], b[4], b[3], edge);
-    for (i = 0; i < NSTRIP; i++) {           /* lateral strips, each with its own texture colour */
+#ifdef __MIPSEL__      /* PS1: every polygon costs CPU, so two textured halves near and one flat quad far */
+    if (!roadTex) { quad3d(a[2], a[3], b[3], b[2], rstrip[1]); return; }
+#define STRIPS 2
+#else
+#define STRIPS NSTRIP
+#endif
+    for (i = 0; i < STRIPS; i++) {           /* lateral strips, each with its own texture colour */
         Vec p0, p1, q0, q1;
-        p0.x = a[2].x + (a[3].x - a[2].x) * i / NSTRIP;       p0.y = a[2].y + (a[3].y - a[2].y) * i / NSTRIP;       p0.z = a[2].z + (a[3].z - a[2].z) * i / NSTRIP;
-        p1.x = a[2].x + (a[3].x - a[2].x) * (i+1) / NSTRIP;   p1.y = a[2].y + (a[3].y - a[2].y) * (i+1) / NSTRIP;   p1.z = a[2].z + (a[3].z - a[2].z) * (i+1) / NSTRIP;
-        q0.x = b[2].x + (b[3].x - b[2].x) * i / NSTRIP;       q0.y = b[2].y + (b[3].y - b[2].y) * i / NSTRIP;       q0.z = b[2].z + (b[3].z - b[2].z) * i / NSTRIP;
-        q1.x = b[2].x + (b[3].x - b[2].x) * (i+1) / NSTRIP;   q1.y = b[2].y + (b[3].y - b[2].y) * (i+1) / NSTRIP;   q1.z = b[2].z + (b[3].z - b[2].z) * (i+1) / NSTRIP;
+        p0.x = a[2].x + (a[3].x - a[2].x) * i / STRIPS;       p0.y = a[2].y + (a[3].y - a[2].y) * i / STRIPS;       p0.z = a[2].z + (a[3].z - a[2].z) * i / STRIPS;
+        p1.x = a[2].x + (a[3].x - a[2].x) * (i+1) / STRIPS;   p1.y = a[2].y + (a[3].y - a[2].y) * (i+1) / STRIPS;   p1.z = a[2].z + (a[3].z - a[2].z) * (i+1) / STRIPS;
+        q0.x = b[2].x + (b[3].x - b[2].x) * i / STRIPS;       q0.y = b[2].y + (b[3].y - b[2].y) * i / STRIPS;       q0.z = b[2].z + (b[3].z - b[2].z) * i / STRIPS;
+        q1.x = b[2].x + (b[3].x - b[2].x) * (i+1) / STRIPS;   q1.y = b[2].y + (b[3].y - b[2].y) * (i+1) / STRIPS;   q1.z = b[2].z + (b[3].z - b[2].z) * (i+1) / STRIPS;
 #ifdef SKY_IMAGE
-        if (roadTex) { tex_quad(p0, p1, q1, q0, i * ROAD_TILES / NSTRIP, (i + 1) * ROAD_TILES / NSTRIP, roadV0, roadV1, 0); continue; }
+        if (roadTex) { tex_quad(p0, p1, q1, q0, i * ROAD_U / STRIPS, (i + 1) * ROAD_U / STRIPS, roadV0, roadV1, 0); continue; }
 #endif
         quad3d(p0, p1, q1, q0, rstrip[i]);
     }
@@ -1131,15 +1172,18 @@ static void draw_world(int camS)
             for (i = 0; i < 6; i++) m[i] = to_view(c.x + ((rx * OFF[i]) >> 12), c.y, c.z + ((rz * OFF[i]) >> 12));
 #ifdef SKY_IMAGE
             roadTex = k < TEX_DIST;
-            roadV0 = (seg & 1) * 0.5f; roadV1 = roadV0 + 0.25f;
+            roadV0 = (seg & 1) * 128; roadV1 = roadV0 + 64;
 #endif
             road_quads(a, m, ground, edge, rstrip);
 #ifdef SKY_IMAGE
-            roadV0 += 0.25f; roadV1 += 0.25f;
+            roadV0 += 64; roadV1 += 64;
 #endif
             road_quads(m, b, ground, edge, rstrip);
         }
 #else
+#ifdef SKY_IMAGE
+        roadTex = k < TEX_DIST; roadV0 = (seg & 1) * 128; roadV1 = roadV0 + 128;
+#endif
         road_quads(a, b, ground, edge, rstrip);
 #endif
         if (seg == 0) {                      /* start / finish line */
