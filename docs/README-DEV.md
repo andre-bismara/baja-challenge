@@ -16,6 +16,12 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Android (since 1.4.0, no clang/wasm any more): apt `aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless ffmpeg` + python3 with numpy, then `bash android/build.sh` (about 15 s). To test: Playwright is not needed, any Chrome works (see "Android = the PC game"). Other consoles: apt `cc65 gcc-m68k-linux-gnu z80asm gcc-mips-linux-gnu cmake ninja-build ffmpeg mame-tools zip` (N64 also needs `git clone https://github.com/DragonMinded/libdragon`).
 - SNES header: the title in `main.s` (HEADER segment) must be exactly 21 characters, else `ld65` overflows bank 0.
 
+## Smoke test tools, ready offline (Ubuntu 24.04 x86-64, root)
+- `bash tools/cache/instalar_testes.sh` installs from the cache: apt packages (`tools/cache/apt-noble/`), Python 3.13 wheels incl. Playwright (`linux-wheels/`), the angrylion plugin (`n64/`). Dependencies already in the base image are not cached.
+- N64 needs a fresh ELF: `LIBDRAGON=$PWD/tools/cache/n64/libdragon bash consoles/n64/build.sh` (n64tool from libdragon e356bf3, public domain), then `git checkout -- dist`.
+- Already in git: xdotool binary, flycast AppImage. NOT cached: Chrome (Android test uses the machine's google-chrome/chromium), PS1 BIOS (PS1 stays SKIP).
+- Run (2026-12-03): PASS snes, megadrive, gamegear, n64, dreamcast, core, pc, android; SKIP ps1. Tested on a machine that already had Chrome and the base libraries.
+
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).
