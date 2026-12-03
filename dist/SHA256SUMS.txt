@@ -9,4 +9,4 @@ e7d0a7345c35e2f7ce39bbc5e4091b1646eb2fe920f5a7d1322444ee6294c115  BajaChallenge-
 2dca5be32d0cb89c2259f9a14467d4e3cae9eea23abbd21f42c988bc18d4c663  BajaChallenge-1.5.1-macOS-AppleSilicon.dmg
 1aceb7b58808679e4449cc8e519697efb93fe11450b143b0492fccec3feefc8b  BajaChallenge-1.5.1-macOS-Intel.dmg
 b2b49dfa1df5f76de005d612032b0811840685b87ac62539b24e53acd0fea227  BajaChallenge-1.5.1-x64.msi
-f7337fe3e6186ce6c51ea6e6f04899f6aacf44705bf810fb185f015e5ad2efe2  BajaChallenge-1.5.1-PS2.chd
+e7b1bfb8051f73aad0f7f6bd3460199238164f6d9e7ff89788fb0672768cfaf4  BajaChallenge-1.5.1-PS2.chd

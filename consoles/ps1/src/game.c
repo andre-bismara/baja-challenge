@@ -21,12 +21,21 @@ typedef int Wide;
 #define NSTRIP      3
 #endif
 
+#ifdef PS2_GS      /* the EE has no 64-bit divide (very slow in software) but a fast single-precision FPU */
+#define MULDIV(a, b, c) ((int)((float)(a) * (float)(b) / (float)(c)))
+#else
+#define MULDIV(a, b, c) ((int)((Wide)(a) * (b) / (c)))
+#endif
+#define PROJ(v, z)  MULDIV(v, focalNow * K, z)
+
 #define SEGS        256       /* track segments per lap */
 #define SEG_LEN     1000      /* sub-units of progress per segment */
 #define TRACK_LEN   (SEGS * SEG_LEN)
 #define ROAD_W      (TRACKS[trackNo].half)
 #define WALL_X      (ROAD_W * 2)      /* the car cannot go further than this */
-#ifdef HIDETAIL
+#ifdef PS2_GS
+#define DRAW_DIST   44
+#elif defined(HIDETAIL)
 #define DRAW_DIST   52
 #elif defined(__MIPSEL__)          /* PS1: shorter view distance to hold 30 fps */
 #define DRAW_DIST   30
@@ -184,8 +193,8 @@ static int clip_edge(const Point *in, int n, Point *out, int axis, int limit, in
         if (ia != ib) {
             Point c, t;
             if (va > vb) { int k = va; va = vb; vb = k; t = a; a = b; b = t; }
-            if (axis) { c.y = limit; c.x = a.x + (int)((Wide)(b.x - a.x) * (limit - va) / (vb - va)); }
-            else      { c.x = limit; c.y = a.y + (int)((Wide)(b.y - a.y) * (limit - va) / (vb - va)); }
+            if (axis) { c.y = limit; c.x = a.x + MULDIV(b.x - a.x, limit - va, vb - va); }
+            else      { c.x = limit; c.y = a.y + MULDIV(b.y - a.y, limit - va, vb - va); }
             out[m++] = c;
         }
     }
@@ -231,8 +240,8 @@ static void poly3d(const Vec *v, int n, Color c)
     }
     if (m < 3) return;
     for (i = 0; i < m; i++) {
-        p[i].x = clampi(SCREEN_W * K / 2 + (int)((Wide)o[i].x * focalNow * K / o[i].z), -8000 * K, 8000 * K);
-        p[i].y = clampi(SCREEN_H * K / 2 - (int)((Wide)o[i].y * focalNow * K / o[i].z), -8000 * K, 8000 * K);
+        p[i].x = clampi(SCREEN_W * K / 2 + PROJ(o[i].x, o[i].z), -8000 * K, 8000 * K);
+        p[i].y = clampi(SCREEN_H * K / 2 - PROJ(o[i].y, o[i].z), -8000 * K, 8000 * K);
     }
     poly2dk(p, m, c);
 }
@@ -841,8 +850,8 @@ static void draw_mesh(const Mesh *m, int slot)
         if (z < zmin) zmin = z;
         if (z > zmax) zmax = z;
         if (z < NEAR_Z) continue;
-        sp[i].x = clampi(SCREEN_W * K / 2 + (int)((Wide)v.x * focalNow * K / z), -2000 * K, 2000 * K);
-        sp[i].y = clampi(SCREEN_H * K / 2 - (int)((Wide)v.y * focalNow * K / z), -2000 * K, 2000 * K);
+        sp[i].x = clampi(SCREEN_W * K / 2 + PROJ(v.x, z), -2000 * K, 2000 * K);
+        sp[i].y = clampi(SCREEN_H * K / 2 - PROJ(v.y, z), -2000 * K, 2000 * K);
     }
     if (zmin < NEAR_Z) return;                      /* partly behind the camera */
     span = zmax - zmin + 1;

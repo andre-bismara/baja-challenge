@@ -7,6 +7,7 @@
 #include <sbv_patches.h>
 #include <libpad.h>
 #include <audsrv.h>
+#include <libcdvd.h>
 #include <gsKit.h>
 #include <dmaKit.h>
 #include <stdio.h>
@@ -69,21 +70,22 @@ void snd_engine(int rate, int boosting, int on) { eng_rate = rate + (boosting ? 
 
 static void load_audio(void)
 {
+    sceCdRMode mode = { 0, SCECdSpinNom, SCECdSecS2048, 0 };   /* raw sector reads: fileio takes ~20 s per track */
     int i;
+    sceCdInit(SCECdINIT);
     for (i = 0; i < 7; i++) {
-        char path[40]; FILE *f; long n;
-        sprintf(path, "cdrom0:\\%s.RAW;1", FILES[i]);
-        f = fopen(path, "rb");
-        if (!f) { printf("audio %s: open fail\n", path); continue; }
-        fseek(f, 0, SEEK_END); n = ftell(f); fseek(f, 0, SEEK_SET);
-        data[i] = memalign(64, n);
-        if (data[i] && fread(data[i], 1, n, f) == (size_t)n) len[i] = n / 2;
+        char path[24]; sceCdlFILE f; unsigned n;
+        sprintf(path, "\\%s.RAW;1", FILES[i]);
+        if (!sceCdSearchFile(&f, path)) { printf("audio %s: not found\n", path); continue; }
+        n = (f.size + 2047) / 2048;
+        data[i] = memalign(64, n * 2048);
+        if (data[i] && sceCdRead(f.lsn, n, data[i], &mode) && !sceCdSync(0) && sceCdGetError() == SCECdErNO) len[i] = f.size / 2;
         printf("audio %s: %u samples\n", path, len[i]);
-        fclose(f);
     }
 }
 
 #define CHUNK 1024                      /* 22050 Hz mono */
+static int peak;
 static void audio_feed(void)
 {
     static int16_t synth[CHUNK * 2], mix[CHUNK] __attribute__((aligned(64)));
@@ -100,6 +102,7 @@ static void audio_feed(void)
             }
             mix[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
         }
+        for (i = 0; i < CHUNK; i++) if (abs(mix[i]) > peak) peak = abs(mix[i]);
         audsrv_play_audio((char *)mix, sizeof mix);
     }
 }
@@ -151,6 +154,11 @@ int main(void)
         audio_feed();
         gsKit_queue_exec(gs);
         gsKit_sync_flip(gs);
+        {   /* once every 5 s on the EE console: frames drawn and loudest sample sent */
+            static unsigned t0, frames;
+            frames++;
+            if (vblanks - t0 >= 300) { printf("stat fps=%u peak=%d track=%d\n", frames * 60 / (vblanks - t0), peak, trk); t0 = vblanks; frames = 0; peak = 0; }
+        }
     }
     return 0;
 }
