@@ -50,6 +50,35 @@ int gfx_sky(int track, int shift, int pano, int horizon)
     return 1;
 }
 
+static pvr_poly_hdr_t road_hdr[5];
+static int road_ok[5];
+void gfx_set_road(int i, const void *data)
+{
+    pvr_poly_cxt_t cxt;
+    pvr_ptr_t t = pvr_mem_malloc(256 * 256 * 2);
+    if (!t) return;
+    pvr_txr_load(data, t, 256 * 256 * 2);
+    pvr_poly_cxt_txr(&cxt, PVR_LIST_OP_POLY, PVR_TXRFMT_RGB565 | PVR_TXRFMT_NONTWIDDLED, 256, 256, t, PVR_FILTER_BILINEAR);
+    cxt.gen.culling = PVR_CULLING_NONE;
+    pvr_poly_compile(&road_hdr[i], &cxt);
+    road_ok[i] = 1;
+}
+
+static void tvertex(float x, float y, float u, float v, int last);
+void gfx_road(const float (*p)[4], int n, int track)
+{
+    int k, lo = 1, hi = n - 1;
+    if (track < 0 || track > 4 || !road_ok[track] || n < 3) return;
+    depth += 0.001f;
+    pvr_prim(&road_hdr[track], sizeof(pvr_poly_hdr_t));
+    tvertex(p[0][0], p[0][1], p[0][2], p[0][3], 0);
+    for (k = 1; k < n; k++) {
+        const float *q = p[(k & 1) ? lo++ : hi--];
+        tvertex(q[0], q[1], q[2], q[3], k == n - 1);
+    }
+    pvr_prim(&hdr, sizeof hdr);
+}
+
 void gfx_begin(void)
 {
     pvr_wait_ready();

@@ -81,6 +81,11 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Pending: road/ground textures and PC 3D models on PS2 and Dreamcast; then N64 and PS1.
 - Test status: PS2 (PCSX2) race and sound PASS, about 30 fps; Dreamcast (flycast) picture and sound PASS. Only the first track's sky was checked on screen.
 
+## PC visuals on PS2 / Dreamcast, step 2: road textures
+- `consoles/comum/gen_pc.py ps2|dc` makes ROAD0-4.TEX (256x256) from `jogo/texturas`; `tex_quad` in `game.c` clips and subdivides, `gfx_road` draws (first 26 segments; farther ones keep flat colours). The PC ground has no texture (plain colour), so the ground is unchanged.
+- PC car models: experimental only (`gen_pc.py meshes` + `-DPC_CARS`). Reduced to about 1200 triangles they show holes and wrong faces in game, so they are NOT enabled; the HD console cars stay. Next idea: rebuild clean meshes (remesh) or give each car a hand-tuned version of the PC shape.
+- Test status: PS2 (PCSX2) picture and sound PASS, 29-30 fps on track 1; Dreamcast (flycast) picture and sound PASS, fps not measured; core PASS. Other tracks not checked on screen; N64 and PS1 unchanged.
+
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).

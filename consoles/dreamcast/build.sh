@@ -20,6 +20,7 @@ for n in menu dunas mata canion cidade apocalipse; do
 done
 ffmpeg -v error -y -i ../../jogo/audio_arquivos/motor.wav -ac 1 -ar 22050 -f s16le $B/cd/motor.raw
 python3 ../comum/gen_ceu.py dc $B/cd
+python3 ../comum/gen_pc.py dc $B/cd
 # IP.BIN: boot sector with the game title
 cat > $B/ip.txt <<'IPT'
 Hardware ID   : SEGA SEGAKATANA

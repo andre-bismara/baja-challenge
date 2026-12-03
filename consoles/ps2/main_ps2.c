@@ -76,6 +76,21 @@ int gfx_sky(int track, int shift, int pano, int horizon)
     return 1;
 }
 
+static GSTEXTURE road;
+static void *road_data[5];
+void gfx_road(const float (*p)[4], int n, int track)
+{
+    static int loaded = -1;
+    u64 white = GS_SETREG_RGBAQ(0x78, 0x78, 0x78, 0x80, 0);       /* the PC tints the road about 235/255 */
+    int k;
+    if (track < 0 || track > 4 || !road_data[track]) return;
+    if (loaded != track) { road.Mem = road_data[track]; SyncDCache(road.Mem, (char *)road.Mem + 256 * 256 * 2); gsKit_texture_upload(gs, &road); loaded = track; }
+    for (k = 2; k < n; k++)
+        gsKit_prim_triangle_texture_3d(gs, &road, SX(p[0][0]), SY(p[0][1]), 1, p[0][2] * 256, p[0][3] * 256,
+                                       SX(p[k-1][0]), SY(p[k-1][1]), 1, p[k-1][2] * 256, p[k-1][3] * 256,
+                                       SX(p[k][0]), SY(p[k][1]), 1, p[k][2] * 256, p[k][3] * 256, white);
+}
+
 /* ------------------------------------------------------------------ audio */
 static const char *FILES[7] = { "MENU", "DUNAS", "MATA", "CANION", "CIDADE", "APOCAL", "MOTOR" };
 static int16_t *data[7];
@@ -102,6 +117,24 @@ static void load_skies(void)
     sky.Width = 1024; sky.Height = 256; sky.PSM = GS_PSM_CT16; sky.Filter = GS_FILTER_LINEAR;
     sky.Vram = gsKit_vram_alloc(gs, gsKit_texture_size(1024, 256, GS_PSM_CT16), GSKIT_ALLOC_USERBUFFER);
     gsKit_setup_tbw(&sky);
+}
+
+static void load_roads(void)
+{
+    sceCdRMode mode = { 0, SCECdSpinNom, SCECdSecS2048, 0 };
+    int i;
+    for (i = 0; i < 5; i++) {
+        char path[24]; sceCdlFILE f;
+        sprintf(path, "\\ROAD%d.TEX;1", i);
+        if (!sceCdSearchFile(&f, path)) continue;
+        road_data[i] = memalign(128, f.size);
+        if (!(sceCdRead(f.lsn, f.size / 2048, road_data[i], &mode) && !sceCdSync(0) && sceCdGetError() == SCECdErNO)) { free(road_data[i]); road_data[i] = NULL; }
+        printf("road %d: %s\n", i, road_data[i] ? "ok" : "fail");
+    }
+    road.Width = 256; road.Height = 256; road.PSM = GS_PSM_CT16; road.Filter = GS_FILTER_LINEAR;
+    road.Vram = gsKit_vram_alloc(gs, gsKit_texture_size(256, 256, GS_PSM_CT16), GSKIT_ALLOC_USERBUFFER);
+    gsKit_setup_tbw(&road);
+    gsKit_set_clamp(gs, GS_CMODE_REPEAT);
 }
 
 static void load_audio(void)
@@ -177,6 +210,7 @@ int main(void)
     padInit(0); padPortOpen(0, 0, padbuf);
     load_audio();
     load_skies();
+    load_roads();
     audsrv_init(); audsrv_set_format(&fmt); audsrv_set_volume(MAX_VOLUME);
     game_init();
     last = vblanks - 2;

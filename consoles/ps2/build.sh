@@ -15,6 +15,7 @@ for p in menu:MENU dunas:DUNAS mata:MATA canion:CANION cidade:CIDADE apocalipse:
 done
 ffmpeg -v error -y -i $A/motor.wav -ac 1 -ar 22050 -f s16le build/cd/MOTOR.RAW
 python3 ../comum/gen_ceu.py ps2 build/cd
+python3 ../comum/gen_pc.py ps2 build/cd
 genisoimage -quiet -sysid PLAYSTATION -V BAJA_CHALLENGE -o build/baja.iso build/cd
 mkdir -p ../../dist
 chdman createcd -i build/baja.iso -o ../../dist/BajaChallenge-1.5.1-PS2.chd -f

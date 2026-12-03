@@ -49,6 +49,8 @@ void snd_track(int track);
 /* Draws the PC sky panorama of a track above the horizon (logical pixels); shift = scroll, pano = full turn.
    Returns 0 when the image is not available, and the caller draws the gradient sky. */
 int gfx_sky(int track, int shift, int pano, int horizon);
+/* Textured road polygon: n corners of {x, y (as in gfx_poly), u, v (1.0 = one tile)}. */
+void gfx_road(const float (*p)[4], int n, int track);
 #endif
 void game_init(void);
 void game_update(int buttons); /* fixed 30 Hz step */

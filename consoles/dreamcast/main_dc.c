@@ -66,6 +66,19 @@ static void load_skies(void)
     }
 }
 
+void gfx_set_road(int i, const void *data);
+static void load_roads(void)
+{
+    char name[12]; uint32_t n; int i;
+    for (i = 0; i < 5; i++) {
+        int16_t *p;
+        sprintf(name, "ROAD%d.TEX", i);
+        p = gd_load(name, &n);
+        if (p) { gfx_set_road(i, p); free(p); }
+        printf("road %d: %s\n", i, p ? "ok" : "fail");
+    }
+}
+
 static void load_tracks(void)
 {
     int t;
@@ -148,6 +161,7 @@ int main(int argc, char **argv)
     gfx_init();
     load_tracks();
     load_skies();
+    load_roads();
     snd_stream_init();
     h = snd_stream_alloc(stream_cb, 16384);
     snd_stream_start(h, 44100, 0);
