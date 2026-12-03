@@ -35,6 +35,8 @@ Off-road 3D racing game written in **Python** with the
 
 ## Downloads (version 1.5.0, all systems)
 
+> **Neo Geo and Game Boy builds were removed** (after 1.5.0). Mentions of them in older release notes are history.
+
 
 | System | File |
 |---|---|
@@ -46,11 +48,8 @@ Off-road 3D racing game written in **Python** with the
 | PlayStation (emulator) | [BajaChallenge-1.5.0-PS1.chd](dist/BajaChallenge-1.5.0-PS1.chd) |
 | Mega Drive (emulator) | [BajaChallenge-1.5.0-MegaDrive.zip](dist/BajaChallenge-1.5.0-MegaDrive.zip) |
 | Super Nintendo (emulator) | [BajaChallenge-1.5.0-SNES.zip](dist/BajaChallenge-1.5.0-SNES.zip) |
-| Neo Geo (.neo, zipped) | [BajaChallenge-1.5.0-NeoGeo.zip](dist/BajaChallenge-1.5.0-NeoGeo.zip) |
-| Neo Geo (MAME) | [BajaChallenge-1.5.0-NeoGeo-MAME.zip](dist/BajaChallenge-1.5.0-NeoGeo-MAME.zip) |
 | Nintendo 64 (emulator) | [BajaChallenge-1.5.0-N64.zip](dist/BajaChallenge-1.5.0-N64.zip) |
 | Dreamcast (emulator) | [BajaChallenge-1.5.0-Dreamcast.chd](dist/BajaChallenge-1.5.0-Dreamcast.chd) |
-| Game Boy | [BajaChallenge-1.5.0-GameBoy.zip](dist/BajaChallenge-1.5.0-GameBoy.zip) |
 | Game Gear | [BajaChallenge-1.5.0-GameGear.zip](dist/BajaChallenge-1.5.0-GameGear.zip) |
 
 To download, open the file on GitHub and click **Download raw file**.
@@ -157,20 +156,12 @@ Applies to Windows (EXE and MSI), macOS (DMG), Android (APK) and PlayStation (CH
 ## Console versions
 
 Each version is adapted to its machine: low-polygon 3D on Android and PS1;
-sprite-based pseudo-3D on Mega Drive, Super Nintendo and Neo Geo; simplified
-pseudo-3D with chip sound on Game Boy and Game Gear.
+sprite-based pseudo-3D on Mega Drive and Super Nintendo; simplified
+pseudo-3D with chip sound on Game Gear.
 
 - **Mega Drive:** music and engine are mono; in stereo mode only crash sounds are
   panned.
-- **Game Boy:** racing runs at about 16 frames per second.
 - **Super Nintendo:** the picture may update at 30 frames per second.
-- **Neo Geo:** tested only in MAME with a minimal BIOS stand-in, not with an
-  original BIOS or on real hardware. No BIOS is included. The original BIOS needs
-  an SNK check routine in the cartridge, which is not distributed here: copy it
-  from your own BIOS with
-  `python3 consoles/neogeo/copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.5.0-NeoGeo.neo`.
-  For MAME, extract the ZIP and, with your `neogeo.zip` in `roms`, run
-  `mame neogeo bajachal -rompath "roms;extracted_folder" -hashpath extracted_folder/hash`.
 - **PlayStation:** this version builds and its logic was tested on a computer,
   but the disc was not tested in an emulator.
 
@@ -283,7 +274,7 @@ jogo/
   audio.py         # real-time mixing (pitch and crossfade by RPM)
   shader.py        # simple lighting for Windows and macOS
   jogo.py          # menu, race, HUD, minimap and results
-consoles/          # PS1, Mega Drive, SNES, Neo Geo, Game Boy and Game Gear
+consoles/          # PS1, Mega Drive, SNES, N64, Dreamcast and Game Gear
 android/           # Android adaptation
 ferramentas/       # converts the car models and prepares the audio
 packaging/         # desktop installers
@@ -363,6 +354,8 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 
 ## Downloads (versão 1.5.0, todos os sistemas)
 
+> **As builds de Neo Geo e Game Boy foram removidas** (depois da 1.5.0). Menções em notas antigas são histórico.
+
 
 | Sistema | Arquivo |
 |---|---|
@@ -374,11 +367,8 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 | PlayStation (emulador) | [BajaChallenge-1.5.0-PS1.chd](dist/BajaChallenge-1.5.0-PS1.chd) |
 | Mega Drive (emulador) | [BajaChallenge-1.5.0-MegaDrive.zip](dist/BajaChallenge-1.5.0-MegaDrive.zip) |
 | Super Nintendo (emulador) | [BajaChallenge-1.5.0-SNES.zip](dist/BajaChallenge-1.5.0-SNES.zip) |
-| Neo Geo (.neo, zipped) | [BajaChallenge-1.5.0-NeoGeo.zip](dist/BajaChallenge-1.5.0-NeoGeo.zip) |
-| Neo Geo (MAME) | [BajaChallenge-1.5.0-NeoGeo-MAME.zip](dist/BajaChallenge-1.5.0-NeoGeo-MAME.zip) |
 | Nintendo 64 (emulador) | [BajaChallenge-1.5.0-N64.zip](dist/BajaChallenge-1.5.0-N64.zip) |
 | Dreamcast (emulador) | [BajaChallenge-1.5.0-Dreamcast.chd](dist/BajaChallenge-1.5.0-Dreamcast.chd) |
-| Game Boy | [BajaChallenge-1.5.0-GameBoy.zip](dist/BajaChallenge-1.5.0-GameBoy.zip) |
 | Game Gear | [BajaChallenge-1.5.0-GameGear.zip](dist/BajaChallenge-1.5.0-GameGear.zip) |
 
 Para baixar, abra o arquivo no GitHub e clique em **Download raw file**.
@@ -484,20 +474,12 @@ Vale para Windows (EXE e MSI), macOS (DMG), Android (APK) e PlayStation (CHD).
 ## Versões de console
 
 Cada versão é adaptada aos limites do aparelho: Android e PS1 em 3D com poucos
-polígonos; Mega Drive, Super Nintendo e Neo Geo em pseudo-3D com sprites;
-Game Boy e Game Gear em pseudo-3D simplificado, com som do próprio chip.
+polígonos; Mega Drive e Super Nintendo em pseudo-3D com sprites;
+Game Gear em pseudo-3D simplificado, com som do próprio chip.
 
 - **Mega Drive:** música e motor são mono; no modo estéreo só os sons de batida
   vão para os lados.
-- **Game Boy:** a corrida roda a cerca de 16 quadros por segundo.
 - **Super Nintendo:** a imagem pode atualizar a 30 quadros por segundo.
-- **Neo Geo:** testado só no MAME com um substituto mínimo de BIOS; não foi
-  testado em BIOS original nem em aparelho real. A BIOS não acompanha o jogo.
-  A BIOS original exige no cartucho uma rotina de verificação da SNK, que não é
-  distribuída aqui: copie-a da sua BIOS com
-  `python3 consoles/neogeo/copiar_verificacao.py sp-s2.sp1 BajaChallenge-1.5.0-NeoGeo.neo`.
-  No MAME, extraia o ZIP e rode, com a sua `neogeo.zip` na pasta `roms`:
-  `mame neogeo bajachal -rompath "roms;pasta_extraida" -hashpath pasta_extraida/hash`.
 - **PlayStation:** esta versão compila e a lógica foi testada no computador, mas
   o disco não foi testado em emulador.
 
