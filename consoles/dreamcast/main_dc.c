@@ -5,13 +5,17 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <malloc.h>
+#include <dc/cdrom.h>
 #include "platform.h"
 #include "soft.h"
 #include <kos/mutex.h>
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
 
-static const char *TRACK_FILE[6] = { "/cd/musica_menu.raw", "/cd/musica_dunas.raw", "/cd/musica_mata.raw", "/cd/musica_canion.raw", "/cd/musica_cidade.raw", "/cd/musica_apocalipse.raw" };
+static const char *TRACK_FILE[6] = { "musica_menu.raw", "musica_dunas.raw", "musica_mata.raw", "musica_canion.raw", "musica_cidade.raw", "musica_apocalipse.raw" };
 static int16_t *music;                    /* current track, 22050 Hz mono */
 static uint32_t music_len, music_pos;     /* samples */
 static int trk = -2, trk_want = -1, music_vol = 8;
@@ -19,21 +23,52 @@ static int trk = -2, trk_want = -1, music_vol = 8;
 void snd_track(int t) { trk_want = t; }
 void snd_options(int st, int sfx, int mus) { (void)st; (void)sfx; music_vol = mus; }
 
-/* All tracks are read once at boot (about 9 MB of the 16 MB of RAM): no disc access while playing. */
-static int16_t *track_data[6];
-static uint32_t track_len[6];
+/* KallistiOS only mounts the CD area of a disc, and ours is a GD-ROM image with the files in the high density
+   area (LBA 45000), so /cd cannot open them: read that ISO 9660 volume by sector instead. */
+#define GD_FAD(lba) ((lba) + 150)
+static uint8_t sec[2048] __attribute__((aligned(32)));
+static uint32_t le32(const uint8_t *p) { return p[0] | (p[1] << 8) | (p[2] << 16) | ((uint32_t)p[3] << 24); }
+
+static int16_t *gd_load(const char *name, uint32_t *samples)
+{
+    uint32_t dir, left, off, lba, size, n;
+    uint8_t *data;
+    if (cdrom_read_sectors(sec, GD_FAD(45000 + 16), 1) != ERR_OK) return NULL;
+    dir = le32(sec + 156 + 2); left = (le32(sec + 156 + 10) + 2047) / 2048;
+    for (; left; left--, dir++) {
+        if (cdrom_read_sectors(sec, GD_FAD(dir), 1) != ERR_OK) return NULL;
+        for (off = 0; off < 2048 && sec[off]; off += sec[off]) {
+            const uint8_t *r = sec + off;
+            if (r[32] < strlen(name) || strncasecmp((const char *)r + 33, name, strlen(name))) continue;
+            lba = le32(r + 2); size = le32(r + 10); n = (size + 2047) / 2048;
+            data = memalign(32, n * 2048);
+            if (data && cdrom_read_sectors(data, GD_FAD(lba), n) != ERR_OK) { free(data); data = NULL; }
+            if (data) *samples = size / 2;
+            return (int16_t *)data;
+        }
+    }
+    return NULL;
+}
+
+/* Everything is read once at boot (about 9 MB of the 16 MB of RAM): no disc access while playing. */
+static int16_t *track_data[6], *motor;
+static uint32_t track_len[6], motor_len;
 static void load_tracks(void)
 {
     int t;
+    cdrom_reinit();
     for (t = 0; t < 6; t++) {
-        FILE *f = fopen(TRACK_FILE[t], "rb"); long n;
-        if (!f) continue;
-        fseek(f, 0, SEEK_END); n = ftell(f); fseek(f, 0, SEEK_SET);
-        track_data[t] = malloc(n);
-        if (track_data[t] && fread(track_data[t], 1, n, f) == (size_t)n) track_len[t] = n / 2;
-        fclose(f);
+        track_data[t] = gd_load(TRACK_FILE[t], &track_len[t]);
+        printf("audio %s: %u samples\n", TRACK_FILE[t], (unsigned)track_len[t]);
     }
+    motor = gd_load("motor.raw", &motor_len);
+    printf("audio motor.raw: %u samples\n", (unsigned)motor_len);
 }
+
+/* Engine recording: rate 256 = as recorded (22050 Hz), played at half a source sample per output sample. */
+static volatile int eng_rate, eng_on;
+static uint32_t eng_pos;                  /* 16.16 */
+void snd_engine(int rate, int boosting, int on) { eng_rate = rate + (boosting ? 24 : 0); eng_on = on; }
 
 #define CHUNK 2048                         /* samples per stream request, 44100 Hz mono */
 static int16_t mix[CHUNK] __attribute__((aligned(32)));
@@ -47,6 +82,11 @@ static void *stream_cb(snd_stream_hnd_t h, int req, int *got)
     for (i = 0; i < n; i++) {
         int v = tmp[i];
         if (music && music_len && music_vol > 0) v += music[(music_pos + (uint32_t)(i >> 1)) % music_len] * music_vol / 14;
+        if (eng_on && motor && motor_len) {
+            v += motor[(eng_pos >> 16) % motor_len] / 3;
+            eng_pos += (uint32_t)eng_rate << 7;          /* rate/256 * 0.5 in 16.16 */
+            if ((eng_pos >> 16) >= motor_len) eng_pos -= motor_len << 16;
+        }
         if (v > 32767) v = 32767; else if (v < -32768) v = -32768;
         mix[i] = (int16_t)v;
     }

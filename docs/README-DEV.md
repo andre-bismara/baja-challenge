@@ -53,7 +53,15 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Sound stream runs in its own thread; the 6 music tracks are loaded to RAM at boot (tracks 5 and 6 were never loaded before).
 - This is NOT yet a port of the PC game (no PC textures, sky images or 3D models). PS1 rework and a PS2 version are pending.
 - Toolchains: Release `dreamcast-toolchain-v1`, installed by `bash tools/cache/instalar_build.sh`. BIOS files never go into the repo.
-- Test status (flycast, HLE BIOS): picture PASS; `som dreamcast` still FAIL (audio is captured for a few seconds, then silence; cause unknown). Real BIOS, real hardware and fps not tested.
+- Sound fix: KallistiOS mounts only the CD area, so `/cd` could not open files on this GD-ROM image (music never played in earlier builds; only beeps). `main_dc.c` `gd_load` reads the ISO 9660 volume at LBA 45000 by sector. Engine sound added (`motor.raw`).
+- Test status (flycast, HLE BIOS): picture and sound PASS; all 6 tracks load. Real BIOS, real hardware and fps not tested.
+
+## Framerate on PS1 / N64 / Dreamcast (2026-12-03)
+- `soft.c` (N64, Dreamcast): spans are filled with 4 precomputed dither colours and one slope division per polygon edge. Host benchmark, one race scene: 0.547 -> 0.237 ms/frame; a few simtest frames differ by 1-2 pixels.
+- N64: frame buffer written through the cache with one write-back per line (`cache 0x19`); 30 fps cap by CP0 count, extra game updates after slow frames. Dreamcast: time-based 30 Hz pacing with extra updates.
+- PS1: `DRAW_DIST` 36 -> 30 (`__MIPSEL__` in `game.c`).
+- Test status: N64 (picture, sound), Dreamcast (picture) and core PASS. PS1 built, not run (no BIOS). Real fps was not measured on any console or emulator.
+- Known issue, also in the previous build: in flycast the Dreamcast sound stops a few seconds into the race (previous sources with a 45 s wait also end silent), so `som dreamcast` can FAIL depending on timing.
 
 ## Framerate on PS1 / N64 / Dreamcast (2026-12-03)
 - `soft.c` (N64, Dreamcast): spans are filled with 4 precomputed dither colours and one slope division per polygon edge. Host benchmark, one race scene: 0.547 -> 0.237 ms/frame; a few simtest frames differ by 1-2 pixels.
