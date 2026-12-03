@@ -3,7 +3,7 @@ BAJA CHALLENGE - versoes para emuladores
 As versoes de console sao ADAPTACOES do jogo (o original em Python nao roda
 nesses aparelhos). PS1, Nintendo 64 e Dreamcast (e Android/PC) tem 5 pistas,
 6 carros, corrida livre (1 a 10 voltas) e campeonato. O Mega Drive tambem tem 5 pistas e 6 carros
-(sem os modos, musicas encurtadas para ~90 s). SNES, Neo Geo, Game Boy e Game Gear
+(sem os modos, musicas encurtadas para ~90 s). SNES e Game Gear
 mantem as 3 primeiras pistas e os 4 primeiros carros, sem modos (memoria cheia). Todas tem 3 adversarios, saltos, o motor gravado e as
 musicas (adaptados a cada aparelho). Creditos e licencas no README do projeto (uso nao comercial).
 
@@ -26,16 +26,8 @@ SUPER NINTENDO - BajaChallenge-1.5.0-SNES.zip (pseudo-3D em Mode 7)
   Na pausa: A ou B confirma, Select volta ao menu.
   Menu: esquerda/direita = pista, cima/baixo = carro.
 
-NEO GEO - BajaChallenge-1.5.0-NeoGeo.zip (.neo) / -MAME.zip (pseudo-3D com sprites)
-  A acelera, B freia, C freio de mao, Start pausa.
-  Na pausa: A confirma, B volta ao menu.
-  Menu: esquerda/direita = pista, cima/baixo = carro.
-  Testado so no MAME com um substituto de BIOS. A BIOS nao acompanha o jogo.
-  Para a BIOS original, copie antes a rotina de verificacao dela com
-  consoles/neogeo/copiar_verificacao.py (veja o README).
-
-GAME BOY - BajaChallenge-1.5.0-GameBoy.zip      GAME GEAR - BajaChallenge-1.5.0-GameGear.zip
-  Game Boy: A acelera, B freia. Game Gear: botao 2 acelera, 1 freia.
+GAME GEAR - BajaChallenge-1.5.0-GameGear.zip
+  botao 2 acelera, 1 freia.
   baixo = freio de mao, Start pausa.
   Na pausa: cima/baixo escolhem, esquerda/direita ajustam,
   acelerar confirma, frear volta ao menu.
@@ -44,13 +36,12 @@ GAME BOY - BajaChallenge-1.5.0-GameBoy.zip      GAME GEAR - BajaChallenge-1.5.0-
 PAUSA (todas as versoes): saida mono/estereo, volume dos efeitos e da musica.
 
 No Mega Drive musica e motor sao mono (so as batidas usam estereo).
-No Game Boy a corrida roda a cerca de 16 quadros por segundo.
 No Super Nintendo a imagem pode atualizar a 30 quadros por segundo.
 O turbo dos carros "Lobo" e "Falcao" existe nas versoes PC, Mac, Android, PS1, N64 e Dreamcast.
 
 CAMERAS (4 vistas: traseira, mais perto, dentro do carro, so pista)
-  PS1: Triangulo. SNES: Select. Mega Drive, Game Boy, Game Gear: Cima (na contagem e na corrida).
-  Neo Geo: Cima/Baixo. Android: botao CAM (tecla C). PC/Mac: tecla C.
+  PS1: Triangulo. SNES: Select. Mega Drive, Game Gear: Cima (na contagem e na corrida).
+  Android: botao CAM (tecla C). PC/Mac: tecla C.
 
 NINTENDO 64 - BajaChallenge-1.5.0-N64.zip (mesmo nucleo do PS1, desenho por software)
   Emuladores com plugin RDP preciso (ares, simple64, Project64 com angrylion). A acelera, B freia, L/R freio de mao,

@@ -31,7 +31,6 @@ MED="/usr/games/mednafen -video.driver softfb -sound 0"
 
 sel snes     && shot snes 8 "Return" 6 -- $MED "$D/BajaChallenge-$V-SNES.zip"
 sel megadrive && shot megadrive 8 "Return" 6 -- $MED "$D/BajaChallenge-$V-MegaDrive.zip"
-sel gameboy  && shot gameboy 6 "Return" 5 -- $MED "$D/BajaChallenge-$V-GameBoy.zip"
 sel gamegear && shot gamegear 6 "Return" 5 -- $MED "$D/BajaChallenge-$V-GameGear.zip"
 
 if sel n64; then
@@ -49,9 +48,8 @@ if sel dreamcast; then
   else echo "SKIP  dreamcast (flycast AppImage missing: tools/dreamcast/fetch_flycast.sh)"; fi
 fi
 
-# PS1 and Neo Geo emulators need a BIOS that is never committed
+# PS1 emulators need a BIOS that is never committed
 sel ps1     && echo "SKIP  ps1 (needs a PS1 BIOS; the game core is covered by the host test below)"
-sel neogeo  && echo "SKIP  neogeo (needs the Neo Geo BIOS)"
 
 # PS1 / Android / N64 / Dreamcast share consoles/ps1/src/game.c: run its host simulation (3 races, no window)
 if sel core; then

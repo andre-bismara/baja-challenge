@@ -3,8 +3,12 @@
 Compact map for humans and for the AI skill. Read this instead of exploring the repo.
 Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerly "Baja HD"). Internal ids were renamed too (since 1.2.2): Android package `io.github.andrebismara.bajachallenge`, macOS id `com.andrebismara.bajachallenge`, MAME set `bajachal`, PS1 `BAJA.EXE` (8.3 name) and volume `BAJA_CHALLENGE`. Do not reintroduce `bajahd`.
 
+## Removed builds: Neo Geo and Game Boy
+- Check at removal time: `consoles/portatil/build.sh` compiles (Game Gear); the emulator smoke test was not run (no xdotool) and the committed Game Gear zip is unchanged.
+- Removed after 1.5.0 (owner request): `consoles/neogeo/`, the Game Boy step of `consoles/portatil/build.sh`, their `dist/` files, screenshots and smoke tests. Do not build, bump or list them. Older notes below that mention them are history. `consoles/portatil` now ships only Game Gear (the non-`GAMEGEAR` branches left in `main.c`/`gen_assets.py` are unused).
+
 ## Offline tool cache (check here BEFORE downloading anything)
-- `tools/cache/` is in git. Run `bash tools/cache/preparar.sh` first: it verifies `SHA256SUMS-cache.txt`, joins the split Panda3D wheel and unpacks GBDK-2020 to `/opt/gbdk` (Game Boy / Game Gear: `bash consoles/portatil/build.sh`).
+- `tools/cache/` is in git. Run `bash tools/cache/preparar.sh` first: it verifies `SHA256SUMS-cache.txt`, joins the split Panda3D wheel and unpacks GBDK-2020 to `/opt/gbdk` (Game Gear: `bash consoles/portatil/build.sh`).
 - `tools/cache/desktop/` is the downloads folder of `packaging/build_desktop.py` (CPython 3.12.16 standalone for Windows/macOS arm64/x64 in `py/`, wheels in `win/`, `arm/`, `x64/`): `python3 packaging/build_desktop.py tools/cache/desktop` makes Setup.exe, MSI and both DMGs. Needs apt `nsis wixl mingw-w64 genisoimage` and `pip install ziglang pillow numpy`. `obra/` is the scratch folder (git-ignored).
 - NOT in the cache (too big for git): the PS1/N64/Dreamcast compilers. They come from Release `dreamcast-toolchain-v1` (see the Dreamcast section); download once with curl, check with `sha256sum -c SHA256SUMS-toolchain.txt`.
 - PS1 audio encoder: `tools/cache/psxavenc/` (see the PS1 music section).
@@ -12,7 +16,7 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - SNES header: the title in `main.s` (HEADER segment) must be exactly 21 characters, else `ld65` overflows bank 0.
 
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
-- `bash tools/testar_todos.sh [snes megadrive gameboy gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
+- `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).
 - PS1 and Neo Geo are SKIP (no BIOS, never committed): ask the owner to attach the BIOS if a real test is needed. PASS only means the picture is not blank; it is a smoke test, not gameplay verification.
 - apt: `xvfb xdotool imagemagick mednafen mupen64plus-ui-console mupen64plus-input-sdl mupen64plus-audio-sdl mupen64plus-rsp-hle libgl1-mesa-dri`; the angrylion plugin is in Release `dreamcast-toolchain-v1`. The mupen64plus binary is `/usr/games/mupen64plus` (not in PATH). Never run `pkill -f` with a pattern that appears in your own command line (it kills the shell).
@@ -42,7 +46,7 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 | Group | Systems | Current |
 |---|---|---|
 | A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.5.0 |
-| B | Mega Drive, SNES, Neo Geo, Game Boy, Game Gear | 1.5.0 |
+| B | Mega Drive, SNES, Game Gear | 1.5.0 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
 regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.txt`).
