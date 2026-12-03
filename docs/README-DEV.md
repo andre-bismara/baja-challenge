@@ -22,6 +22,9 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Already in git: xdotool binary, flycast AppImage. NOT cached: Chrome (Android test uses the machine's google-chrome/chromium), PS1 BIOS (PS1 stays SKIP).
 - Run (2026-12-03): PASS snes, megadrive, gamegear, n64, dreamcast, core, pc, android; SKIP ps1. Tested on a machine that already had Chrome and the base libraries.
 
+## PS1 BIOS for tests
+- Always test PS1 with `PSX.zip` (all PS1 BIOS) from the owner's private Google Drive BIOS folder: find it with the Drive connector (`title contains 'PSX'`). Extract outside the repo, check the file (524288 bytes) and pick the BIOS matching the disc region (SCEA: `-psx.bios_na`). Never commit BIOS files or publish the folder link.
+
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).
