@@ -8,6 +8,7 @@
 set -u
 cd "$(dirname "$0")/.."
 R=$PWD; D=$R/dist; OUT=$R/docs/screenshots/teste; mkdir -p "$OUT"
+PATH="$PATH:$R/tools/cache/xdotool/bin"
 V=$(grep -oP 'VERSAO = "\K[^"]+' jogo/__init__.py)
 export LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy DISPLAY=:99
 pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 800x600x24 >/dev/null 2>&1 & sleep 2; }
