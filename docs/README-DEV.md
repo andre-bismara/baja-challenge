@@ -37,6 +37,10 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - Dreamcast build here: extract the KOS tarball into `~/kallistios`, then `KOS=~/kallistios/kallistios/kallistios`.
 - Last run: PASS every picture and sound line (snes, megadrive, gamegear, n64, dreamcast, ps1, pc), core, motor, android (picture; failed once with an old http server on port 8799). Not verified: hardware, Windows/macOS installers, sound by ear, PS1 race, APK on a phone (signed with a new throwaway key: uninstall the old one first).
 
+## Rebuild everything without compiling toolchains
+- `bash tools/cache/instalar_build.sh` (Ubuntu 24.04, root): installs `apt-build/` and `build-wheels/` (ziglang split in parts), the test tools, and downloads once the pre-built PSn00bSDK, sh-elf and KallistiOS from Release `dreamcast-toolchain-v1` (checksums in `SHA256SUMS-release.txt`; they stay out of git, in `tools/cache/toolchains/`). It prints the build commands. GBDK and psxavenc are already in the cache.
+- Checked 2026-12-03 on a machine that already had these packages: PS1, Dreamcast and Android rebuilt. Not tried on a clean machine; base image libraries are not cached.
+
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).
