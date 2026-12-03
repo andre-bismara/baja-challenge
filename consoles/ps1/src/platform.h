@@ -2,13 +2,20 @@
 #ifndef PLATFORM_H
 #define PLATFORM_H
 
+#if defined(HD) || defined(DC_PVR)
+#define HIDETAIL 1        /* dense meshes, split road, longer view */
+#endif
 #ifdef HD
 /* Android (since 1.3.0): 16:9 view (427x240 logical, 3 device pixels per logical pixel). */
 #define SCREEN_W 427
 #define SCREEN_H 240
 #define PIXEL_K  3        /* gfx_poly() receives vertices in 1/PIXEL_K of a logical pixel */
+#elif defined(DC_PVR)
+#define SCREEN_W 320      /* Dreamcast on the PowerVR chip: 640x480, vertices in half pixels */
+#define SCREEN_H 240
+#define PIXEL_K  2
 #else
-#define SCREEN_W 320      /* PS1, N64, Dreamcast: 4:3 */
+#define SCREEN_W 320      /* PS1, N64: 4:3 */
 #define SCREEN_H 240
 #define PIXEL_K  1
 #endif

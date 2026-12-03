@@ -3,6 +3,7 @@
 #include "platform.h"
 #include "soft.h"
 
+#ifndef NO_SOFT_GFX                      /* the Dreamcast draws with the PowerVR (gfx_pvr.c) */
 uint32_t fb[SCREEN_W * SCREEN_H];
 
 /* 4x4 ordered dither down to 15-bit colour, like the PlayStation output. */
@@ -61,6 +62,8 @@ void gfx_poly(const Point *p, int n, int r, int g, int b)
         }
     }
 }
+
+#endif
 
 /* ------------------------------------------------------------------ audio */
 /* Desktop test only: beeps and noise (the engine and music are real recordings
