@@ -145,3 +145,5 @@ c4d0e559ab7ffd37e36d9a072861e12d93d57ae66564b93b87bc239f0c8b6283  linux-wheels/s
 88d9b4eb60579c191ec391ca04c16130572d7eedc4a86daa58bf28c6e14c9bcd  n64/libdragon/LICENSE.md
 b404b0a7707c159c8beb945e02ca71b3106b5c3ef9f54f92a06e5fdc70a74cae  n64/libdragon/tools/ipl3.h
 cdd6dca2fa4b9d71895a439000cbd23b132bbd25d8b8cff22fb09e019c846f7e  n64/libdragon/tools/n64tool.c
+0813e46dd05758d096f33b90badb3d60ac114a6f7e3d6c649802ca3bda7aa110  apt-noble/mame-tools_0.264+dfsg.1-1_amd64.deb
+994bfddf2f971a6c314d478647f319f128d4949d8c00169f00e45ec7a96e5b62  apt-noble/libutf8proc3_2.9.0-1build1_amd64.deb

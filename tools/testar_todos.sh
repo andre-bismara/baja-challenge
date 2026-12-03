@@ -49,8 +49,18 @@ if sel dreamcast; then
   else echo "SKIP  dreamcast (flycast AppImage missing: tools/dreamcast/fetch_flycast.sh)"; fi
 fi
 
-# PS1 emulators need a BIOS that is never committed
-sel ps1     && echo "SKIP  ps1 (needs a PS1 BIOS; the game core is covered by the host test below)"
+# PS1: needs the owner's PSX.zip (all PS1 BIOS), kept OUTSIDE the repo (PS1_BIOS_ZIP, default ~/.baja/PSX.zip); never commit it
+if sel ps1; then
+  Z=${PS1_BIOS_ZIP:-$HOME/.baja/PSX.zip}
+  if [ -f "$Z" ]; then
+    T=$(mktemp -d); unzip -p "$Z" '*SCPH1001.BIN' > "$T/bios.bin" 2>/dev/null   # NA BIOS: the disc is SCEA
+    if [ "$(md5sum < "$T/bios.bin" | cut -c1-32)" = 924e392ed05558ffdb115408c263dccf ]; then
+      chdman extractcd -i "$D/BajaChallenge-$V-PS1.chd" -o "$T/disc.cue" >/dev/null 2>&1   # mednafen 1.29 cannot open .chd (apt mame-tools)
+      shot ps1 60 "Return" 15 -- env MEDNAFEN_HOME="$T/home" $MED -psx.bios_na "$T/bios.bin" "$T/disc.cue"
+    else echo "FAIL  ps1 (SCPH1001.BIN missing or wrong in PSX.zip)"; fi
+    rm -rf "$T"
+  else echo "SKIP  ps1 (put PSX.zip in ~/.baja/ or set PS1_BIOS_ZIP)"; fi
+fi
 
 # PS1 / Android / N64 / Dreamcast share consoles/ps1/src/game.c: run its host simulation (3 races, no window)
 if sel core; then
