@@ -43,9 +43,13 @@ static void vi_init(void)
 
 static void show(void)
 {
-    volatile uint32_t *dst = (volatile uint32_t *)(0xA0000000u | FB_PHYS);
-    int i;
-    for (i = 0; i < SCREEN_W * SCREEN_H; i++) dst[i] = (fb[i] << 8) | 0xFF;
+    /* cached writes, then one write-back per 16-byte line: much faster than 76800 uncached stores */
+    uint32_t *dst = (uint32_t *)(0x80000000u | FB_PHYS);
+    int i, j;
+    for (i = 0; i < SCREEN_W * SCREEN_H; i += 4) {
+        for (j = 0; j < 4; j++) dst[i + j] = (fb[i + j] << 8) | 0xFF;
+        __asm__ volatile(".set push\n.set mips3\ncache 0x19, 0(%0)\n.set pop" : : "r"(dst + i) : "memory");   /* D hit write-back */
+    }
 }
 
 static void vsync(void)
@@ -53,6 +57,9 @@ static void vsync(void)
     while (VI(0x10) >= 0x200) ;      /* leave the current field... */
     while (VI(0x10) < 0x200) ;       /* ...and wait for the next vertical blank */
 }
+
+static uint32_t ticks(void) { uint32_t c; __asm__ volatile("mfc0 %0, $9" : "=r"(c)); return c; }
+#define TICKS_30HZ 1562500u              /* CP0 count runs at 46.875 MHz */
 
 /* ------------------------------------------------------------------ controller */
 static uint32_t pif[16] __attribute__((aligned(16)));
@@ -125,16 +132,21 @@ static void ai_feed(void)
 /* ------------------------------------------------------------------ main */
 int main(void)
 {
-    int frame = 0, keys = 0;
+    uint32_t last;
     vi_init(); ai_init(); game_init();
+    last = ticks() - TICKS_30HZ;
     for (;;) {
+        int steps = 0, keys;
+        while (ticks() - last < TICKS_30HZ) ai_feed();     /* cap at 30 fps */
         vsync();
         ai_feed();
-        if ((frame++ & 1) == 0) {         /* the game runs at 30 Hz */
-            keys = pad();
-            game_update(keys);
-            game_render();
-            show();
-        }
+        keys = pad();
+        /* the game runs at 30 Hz: a slow frame is followed by extra updates, so speed stays right */
+        while (ticks() - last >= TICKS_30HZ && steps < 4) { game_update(keys); last += TICKS_30HZ; steps++; }
+        if (!steps) { game_update(keys); last = ticks(); }
+        if (steps == 4) last = ticks();
+        game_render();
+        ai_feed();
+        show();
     }
 }

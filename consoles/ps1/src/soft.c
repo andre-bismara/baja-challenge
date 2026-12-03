@@ -16,31 +16,48 @@ static void put(int x, int y, int r, int g, int b)
     fb[y * SCREEN_W + x] = 0xFF000000u | (r << 16) | (g << 8) | b;
 }
 
+/* Fills one span: the dither repeats every 4 pixels, so the 4 colours are computed once per span. */
+static void span(int x0, int x1, int y, int r, int g, int b)
+{
+    uint32_t c[4], *row = fb + y * SCREEN_W;
+    int x;
+    if (x0 < 0) x0 = 0;
+    if (x1 > SCREEN_W) x1 = SCREEN_W;
+    if (x1 - x0 < 4) { for (x = x0; x < x1; x++) put(x, y, r, g, b); return; }
+    for (x = x0; x < x0 + 4; x++) { put(x, y, r, g, b); c[x & 3] = row[x]; }
+    for (; x < x1 && (x & 3); x++) row[x] = c[x & 3];
+    for (; x + 4 <= x1; x += 4) { row[x] = c[0]; row[x + 1] = c[1]; row[x + 2] = c[2]; row[x + 3] = c[3]; }
+    for (; x < x1; x++) row[x] = c[x & 3];
+}
+
 void gfx_rect(int x, int y, int w, int h, int r, int g, int b)
 {
     int i, j;
-    for (j = y < 0 ? 0 : y; j < y + h && j < SCREEN_H; j++)
-        for (i = x < 0 ? 0 : x; i < x + w && i < SCREEN_W; i++) put(i, j, r, g, b);
+    for (j = y < 0 ? 0 : y; j < y + h && j < SCREEN_H; j++) span(x, x + w, j, r, g, b);
 }
 
 void gfx_poly(const Point *p, int n, int r, int g, int b)
 {
+    float slope[16];
     int y, i, top = SCREEN_H, bot = 0;
     for (i = 0; i < n; i++) { if (p[i].y < top) top = p[i].y; if (p[i].y > bot) bot = p[i].y; }
-    for (y = top; y < bot && y < SCREEN_H; y++) {
+    if (n > 16) n = 16;
+    for (i = 0; i < n; i++) {           /* one division per edge instead of one per edge per line */
+        int dy = p[(i + 1) % n].y - p[i].y;
+        slope[i] = dy ? (p[(i + 1) % n].x - p[i].x) / (float)dy : 0.0f;
+    }
+    for (y = top < 0 ? 0 : top; y < bot && y < SCREEN_H; y++) {
         float fy = y + 0.5f, lo = 1e9f, hi = -1e9f;
-        if (y < 0) continue;
         for (i = 0; i < n; i++) {
             Point a = p[i], c = p[(i + 1) % n];
             if ((a.y <= fy) != (c.y <= fy)) {
-                float x = a.x + (c.x - a.x) * (fy - a.y) / (float)(c.y - a.y);
+                float x = a.x + slope[i] * (fy - a.y);
                 if (x < lo) lo = x;
                 if (x > hi) hi = x;
             }
         }
         if (hi >= lo) {
-            int x0 = (int)(lo + 0.5f), x1 = (int)(hi + 0.5f), x;
-            for (x = x0 < 0 ? 0 : x0; x < x1 && x < SCREEN_W; x++) put(x, y, r, g, b);
+            span((int)(lo + 0.5f), (int)(hi + 0.5f), y, r, g, b);
         }
     }
 }

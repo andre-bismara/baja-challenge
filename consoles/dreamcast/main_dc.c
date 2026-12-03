@@ -81,7 +81,8 @@ static uint16_t prev_frame[SCREEN_W * SCREEN_H];
 int main(int argc, char **argv)
 {
     snd_stream_hnd_t h;
-    int frame = 0, keys, i;
+    int keys, i, steps;
+    uint64_t last;
     (void)argc; (void)argv;
     vid_set_mode(DM_320x240, PM_RGB565);
 #ifndef NOSND
@@ -96,6 +97,7 @@ int main(int argc, char **argv)
 #ifdef INITONLY
     for (;;) { for (i = 0; i < SCREEN_W * SCREEN_H; i++) vram_s[i] = 0x07E0; vid_waitvbl(); }
 #endif
+    last = timer_ms_gettime64() * 3;      /* in thirds of a ms: 100 = one 30 Hz step */
     for (;;) {
         vid_waitvbl();
 #ifndef NOSND
@@ -106,9 +108,10 @@ int main(int argc, char **argv)
             load_track(trk);
 #endif
         }
-        if ((frame++ & 1) == 0) {          /* 60 Hz screen, the game runs at 30 Hz */
+        if (timer_ms_gettime64() * 3 + 25 >= last + 100) {   /* 30 Hz; slow frames get extra updates */
             keys = pad();
-            game_update(keys);
+            for (steps = 0; steps < 4 && timer_ms_gettime64() * 3 + 25 >= last + 100; steps++) { game_update(keys); last += 100; }
+            if (steps == 4) last = timer_ms_gettime64() * 3;
             game_render();
             for (i = 0; i < SCREEN_W * SCREEN_H; i++) {
                 uint32_t p = fb[i];
