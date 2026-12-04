@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Assets of the SNES HiROM port, all from the PC game data: Mode 7 maps of the 5 tracks,
+car sprites rendered from the car models and per-angle HDMA perspective tables."""
+import math, pathlib, sys
+import numpy as np
+from PIL import Image, ImageDraw
+AQUI = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI.parent)); sys.path.insert(0, str(AQUI.parent / "comum"))
+from dados_console import PISTAS, ORDEM, tracado
+from sprites_carros import renderizar, indexar
+RAIZ = AQUI.parent.parent
+B = AQUI / "build"; B.mkdir(exist_ok=True)
+rng = np.random.default_rng(1)
+
+def bgr(c): r, g, b = (int(v) for v in c[:3]); return (r >> 3) | (g >> 3) << 5 | (b >> 3) << 10
+def words(v): return np.array(v, "<u2").tobytes()
+
+def kmeans(x, k, passos=8):
+    c = x[rng.choice(len(x), k, replace=False)].copy()
+    for _ in range(passos):
+        d = (x ** 2).sum(1)[:, None] - 2 * x @ c.T + (c ** 2).sum(1)[None]
+        a = d.argmin(1)
+        for i in range(k):
+            m = a == i
+            c[i] = x[m].mean(0) if m.any() else x[d.min(1).argmax()]
+    return c, a
+
+starts, skies, palettes, maps = [], [], [], []
+for i, p in enumerate(PISTAS):
+    pts, _ = tracado(p, 900)
+    xz = np.array([(x, z) for x, _, z in pts])
+    lo, hi = xz.min(0), xz.max(0)
+    esc = 880 / (hi - lo).max()                      # texels per metre
+    q = (xz - (lo + hi) / 2) * (esc, -esc) + 512     # north is up
+    larg = p["largura"] * esc
+    chao = np.array(p["cor_chao"][:3], float)
+    ruido = rng.integers(-1, 2, (128, 128)).repeat(8, 0).repeat(8, 1) * 7
+    xadrez = (np.indices((1024, 1024)) // 64).sum(0) % 2 * 10
+    img = np.clip(chao + (ruido + xadrez - 5)[..., None], 0, 255).astype(np.uint8)
+    im = Image.fromarray(img); d = ImageDraw.Draw(im)
+    n = len(q)
+    def faixa(w, cor, a, b):
+        t = q[b % n] - q[a % n]; t /= np.linalg.norm(t); nv = np.array((-t[1], t[0])) * w / 2
+        d.polygon([tuple(v) for v in (q[a % n] + nv, q[b % n] + nv, q[b % n] - nv, q[a % n] - nv)], fill=cor)
+    for k in range(n):
+        faixa(larg + 12, (240, 240, 240) if (k // 6) & 1 else (200, 30, 30), k, k + 2)
+    mask = Image.new("L", (1024, 1024), 0); md = ImageDraw.Draw(mask)
+    for k in range(n):
+        md.line([tuple(q[k]), tuple(q[(k + 1) % n])], fill=255, width=int(larg))
+        md.ellipse([*(q[k] - larg / 2), *(q[k] + larg / 2)], fill=255)
+    tex = Image.open(RAIZ / p["textura"]).convert("RGB").resize((128, 128), Image.BOX)
+    piso = Image.new("RGB", (1024, 1024))
+    for y in range(0, 1024, 128):
+        for x in range(0, 1024, 128): piso.paste(tex, (x, y))
+    im.paste(piso, (0, 0), mask); d = ImageDraw.Draw(im)
+    for k in range(0, n, 10): faixa(2.5, (235, 215, 120), k, k + 4)
+    t = q[1] - q[0]; t /= np.linalg.norm(t); nv = np.array((-t[1], t[0]))
+    for a in range(-int(larg // 2), int(larg // 2), 4):
+        for r in (0, 1):
+            c = q[0] + nv * (a + 2) + t * r * 4
+            d.rectangle([*(c - 2), *(c + 2)], fill=(250, 250, 250) if (a // 4 + r) & 1 else (20, 20, 20))
+    pal_im = im.quantize(127, method=Image.Quantize.MEDIANCUT)
+    pal = np.array(pal_im.getpalette()[:127 * 3]).reshape(-1, 3)
+    pix = np.array(pal_im)
+    rgb = pal[pix].astype(np.float32)
+    tiles = rgb.reshape(128, 8, 128, 8, 3).swapaxes(1, 2).reshape(16384, 192)
+    cent, idx = kmeans(tiles, 256)
+    cent = cent.reshape(256 * 64, 3)
+    chars = ((cent ** 2).sum(1)[:, None] - 2 * cent @ pal.T.astype(np.float32) + (pal ** 2).sum(1)[None]).argmin(1) + 1
+    vram = np.empty(32768, np.uint8); vram[0::2] = idx; vram[1::2] = chars
+    maps.append(vram.tobytes())
+    sky = {0: (240, 170, 110), 1: (130, 190, 240), 2: (230, 140, 90), 3: (16, 20, 52), 4: (96, 56, 48)}[i]
+    skies.append(bgr(sky))
+    pl = [bgr(sky)] + [bgr(c) for c in pal]
+    palettes.append(words(pl + [0] * (128 - len(pl))))
+    h = math.atan2(t[0], -t[1]) / math.tau * 65536
+    s = q[0] - t * 6
+    starts.append((int(s[0]), int(s[1]), int(h) & 0xFFFF))
+    im.resize((256, 256)).save(B / f"mapa{i}.png")
+
+# ---- cars: 64x64 sprite, rows of 8 tiles padded to the 16-tile OBJ table
+carros, cpal = [], []
+for nome in ORDEM:
+    pal, (ix,) = indexar([renderizar(nome, 64)], 15)
+    out = bytearray()
+    for ty in range(8):
+        for tx in range(16):
+            t = ix[ty * 8:ty * 8 + 8, tx * 8:tx * 8 + 8] if tx < 8 else np.zeros((8, 8), np.uint8)
+            for par in (0, 2):
+                for y in range(8):
+                    for pl in (par, par + 1):
+                        out.append(sum(((int(t[y, x]) >> pl) & 1) << (7 - x) for x in range(8)))
+    carros.append(bytes(out)); cpal.append(words([0] + [bgr(c) for c in pal]))
+
+# ---- perspective: per angle two HDMA tables (M7A/M7B and M7C/M7D), lines 64..223
+N = 128
+def tabela(f):
+    r = bytearray([64, 0, 0, 0, 0])
+    for a, b in ((64, 191), (191, 224)):
+        r.append(0x80 | (b - a))
+        for y in range(a, b):
+            r += np.array(f(y), "<i2").tobytes()
+    r.append(0)
+    return bytes(r)
+persp = []
+for k in range(N):
+    th = math.tau * k / N; s, c = math.sin(th), math.cos(th)
+    lat = lambda y: 28 / (y - 48)
+    ver = lambda y: lat(y) * 160 / (256 - y)
+    q8 = lambda v: int(round(v * 256))
+    persp.append(tabela(lambda y: (q8(c * lat(y)), q8(-s * ver(y)))) + tabela(lambda y: (q8(s * lat(y)), q8(c * ver(y)))))
+TAM = len(persp[0]) // 2
+
+# ---- banks: C1..C3 maps (2 per bank), C4 cars, C5..C7 perspective (50 angles per bank)
+inc = []
+def banco(n, nome, partes):
+    dados = b"".join(partes); assert len(dados) <= 65536, nome
+    (B / f"{nome}.bin").write_bytes(dados)
+    inc.append(f'.segment "B{n}"\n{nome}: .incbin "build/{nome}.bin"')
+for j in range(3): banco(j + 1, f"maps{j}", maps[j * 2:j * 2 + 2])
+banco(4, "cars", carros)
+for j in range(3): banco(5 + j, f"persp{j}", persp[j * 50:(j + 1) * 50])
+def tab(nome, v, tipo=".word"): inc.append(f"{nome}: {tipo} " + ",".join(map(str, v)))
+inc.append('.segment "CODE"')
+tab("start_x", [s[0] for s in starts]); tab("start_y", [s[1] for s in starts]); tab("start_h", [s[2] for s in starts])
+tab("map_lo", [f".loword(maps{i//2}+{(i%2)*32768})" for i in range(5)])
+tab("map_bank", [f"^maps{i//2}" for i in range(5)], ".byte")
+tab("car_lo", [f".loword(cars+{i*4096})" for i in range(6)])
+tab("persp_lo", [f".loword(persp{k//50}+{(k%50)*TAM*2})" for k in range(N)])
+tab("persp_bank", [f"^persp{k//50}" for k in range(N)], ".byte")
+inc.append(f"PERSP_HALF = {TAM}")
+(B / "pals.bin").write_bytes(b"".join(palettes)); (B / "cpal.bin").write_bytes(b"".join(cpal))
+inc.append('pals: .incbin "build/pals.bin"\ncpals: .incbin "build/cpal.bin"')
+tab("sine", [int(round(math.sin(math.tau * i / 256) * 256)) & 0xFFFF for i in range(320)])
+(B / "dados.inc").write_text("\n".join(inc) + "\n")
