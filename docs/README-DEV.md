@@ -331,8 +331,10 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 ## Test status of 1.5.2
 `testar_todos.sh` PASS (picture and sound): snes, megadrive, gamegear, dreamcast, pc; PASS core, motor, android; SKIP n64 (no plugin). PS1 and PS2 built, not run. Not verified: real hardware, installers, a full Game Gear championship, the ruins lightning on screen, 30 fps on Game Gear (not measured).
 
-## SNES HiROM port (experimental, stages 1 and 2)
-- `consoles/snes_hirom/`: new code, 512 KB HiROM (map mode $21). The shipped SNES build (`consoles/snes`) is unchanged. Build: `bash consoles/snes_hirom/build.sh` (output in `build/`, not in `dist/`).
-- `gen.py` builds from the PC data: Mode 7 maps of the 5 tracks (banks C1-C3), 6 car sprites (C4), per-angle perspective HDMA tables for 128 angles (C5-C7).
+## SNES HiROM port (experimental, stages 1 to 3)
+- `consoles/snes_hirom/`: new code, 1 MB HiROM. The shipped SNES build (`consoles/snes`) is unchanged. Build: `bash consoles/snes_hirom/build.sh` (output in `build/`).
+- `gen.py`: Mode 7 maps of the 5 tracks (road 1.45x the PC width), car sheets (64/32/20/12 px), HUD font, perspective HDMA tables (128 angles), road grids (banks C8-C9), 129 waypoints x 3 lanes, car stats.
+- Stage 3: per-car top speed/acceleration/steering, off-road halves top speed, 3 rivals on waypoint lanes, bumps, countdown, 3 laps, position, speed in km/h, finish screen (Start restarts). Sprites 8/64.
 - Controls: B gas, Y brake, left/right steer, Select next track, X next car.
-- Tested in mednafen: boot, Sertão track, driving and steering, track change. Missing: rivals, collisions, off-road, jumps/relief, scenery, HUD, laps, modes, menus, sound. Frame rate not measured; no real hardware.
+- Branches out of range: convert to branch-over-jmp.
+- Tested in mednafen (use a 1600x1200 Xvfb, a small screen crops the HUD): countdown, driving, off-road slowdown, rivals, and a full 3 lap race on track 1 with a temporary build that glued the player to a rival. Missing: trees/rocks, jumps/relief, modes, championship, pause, menus, sound. Not verified: a full race driven by hand, other tracks' races, frame rate, hardware.
