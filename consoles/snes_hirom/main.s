@@ -45,6 +45,9 @@ mptr:    .res 4
 mring:   .res 2
 msong:   .res 2
 mtick:   .res 2
+mseq:    .res 2          ; offset into songseq
+mrem:    .res 2          ; bytes left in the current piece
+it:      .res 2          ; intro: 30 Hz tick
 spcn:    .res 2
 sa:      .res 2
 sx:      .res 2
@@ -174,6 +177,7 @@ fast:   sep #$20
         lda #$FFFF
         sta msong
         sep #$20
+        jsr intro
         jsr load_track
         rep #$20
         lda #3
@@ -1761,19 +1765,23 @@ send_music:
         lda mptr+2
         adc #0
         sta mptr+2
+        lda mrem
+        sec
+        sbc #3
+        sta mrem
+        bne @in
         lda track
         asl a
         asl a
         tax
-        lda mptr
+        lda mseq
+        clc
+        adc #4
         cmp song_end,x
-        lda mptr+2
-        sbc song_end+2,x
-        bcc @in
+        bcc @nx
         lda song_start,x
-        sta mptr
-        lda song_start+2,x
-        sta mptr+2
+@nx:    sta mseq
+        jsr piece
 @in:    rts
 
 sound:  lda svol              ; beep and crash voices
@@ -1877,9 +1885,8 @@ sound:  lda svol              ; beep and crash voices
         asl a
         tax
         lda song_start,x
-        sta mptr
-        lda song_start+2,x
-        sta mptr+2
+        sta mseq
+        jsr piece
         lda #720
 @fill:  pha
         jsr send_music
@@ -1906,6 +1913,146 @@ sound:  lda svol              ; beep and crash voices
         bne @send
         bra @feed
 @done:  rts
+
+; mptr and mrem from the piece at mseq of the current song
+piece:  ldx mseq
+        lda songseq,x
+        sta mptr
+        lda songseq+2,x
+        sta mptr+2
+        lda track
+        asl a
+        asl a
+        tax
+        lda song_len,x
+        sta mrem
+        rts
+
+; 10 s intro before the title: Mode 7 as a 96x56 bitmap scaled 2.5 times, sound is song 5. Start or B skips.
+.a8
+intro:  lda #$80
+        sta $2115
+        sta $211A               ; outside the map: black
+        ldx #0
+        stx $2116
+        DMA0 $09, $18, zero, 0   ; 64 KB of zeros
+        stz $2115
+        ldx #0
+        stx $2116
+        rep #$20
+        lda #1
+        sta t0                  ; tile
+        stz t1                  ; map address of the row
+@row:   sep #$20
+        ldx t1
+        stx $2116
+        ldy #12
+@col:   lda t0
+        sta $2118
+        inc t0
+        dey
+        bne @col
+        rep #$20
+        lda t1
+        clc
+        adc #128
+        sta t1
+        cmp #896
+        bcc @row
+        sep #$20
+        stz $2121
+        DMA0 $00, $22, intro_pal, 512
+        .repeat 2, I
+        lda #$66
+        sta $211B+I*3
+        stz $211B+I*3
+        .endrepeat
+        stz $211C
+        stz $211C
+        stz $211D
+        stz $211D
+        stz $211F
+        stz $211F
+        stz $2120
+        stz $2120
+        lda #<-8
+        sta $210D
+        lda #>-8
+        sta $210D
+        lda #<-42
+        sta $210E
+        lda #>-42
+        sta $210E
+        lda #1
+        sta $212C
+        lda #$81
+        sta $4200
+        rep #$30
+        lda #5
+        sta track
+        lda #3
+        sta state
+        stz it
+@loop:  jsr wait_vblank
+        .a8
+        lda #$8F
+        sta $2100
+        rep #$20
+        lda it
+        ldx #0
+@div:   cmp #5
+        bcc @got
+        sbc #5
+        inx
+        bra @div
+@got:   sep #$20
+        lda intro_bank,x
+        sta $4304
+        rep #$20
+        txa
+        asl a
+        tax
+        lda intro_lo,x
+        sta $4302
+        lda #64
+        sta $2116
+        sep #$20
+        lda #$80
+        sta $2115
+        stz $4300
+        lda #$19
+        sta $4301
+        ldx #5376
+        stx $4305
+        lda #1
+        sta $420B
+        lda #$0F
+        sta $2100
+        rep #$30
+        jsr sound
+        inc it
+        lda it
+        cmp #300
+        bcs @end
+        sep #$20
+        lda $4212
+        and #1
+        bne *-5
+        rep #$20
+        lda $4219-1
+        and #$9000
+        beq @loop
+@end:   sep #$20
+        lda #$8F
+        sta $2100
+        stz $4200
+        stz $211A
+        rep #$20
+        stz track
+        sep #$20
+        rts
+zero:   .word 0
+.a16
 
 music_vol:  .word $0000, $1200, $2400, $3600, $4800
 engine_vol: .word $0000, $0800, $1000, $1800, $2000

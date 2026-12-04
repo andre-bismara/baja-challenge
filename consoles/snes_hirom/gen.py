@@ -239,14 +239,71 @@ for c in CARROS:
     t = tabela_motor([c], 0x400)
     et += [t[min(63, int(k * 16 * 300 / 768 / 8))] for k in range(64)]
 tab("engine_tab", et)
-musica, ini, fim = bytearray(), [], []
-for nome in ("dunas", "mata", "canion", "cidade", "apocalipse"):
-    a = decodificar(ARQUIVOS / f"musica_{nome}.ogg", 10000, 0.55)[:1000000]
-    d = brr(a[:len(a) // 48 * 48]); d = d[:len(d) // 3 * 3]
-    ini.append(0xD00000 + len(musica)); musica += d; fim.append(0xD00000 + len(musica))
+# Whole songs: each is cut into pieces of two beats; the pieces that sound closest to an earlier one are not
+# stored again, the sequence table just plays the earlier one. Song 5 is the intro sound.
+def pedacos(a):
+    on = np.maximum(np.diff(np.array([np.abs(a[i:i + 200]).mean() for i in range(0, len(a) - 200, 200)])), 0)
+    on -= on.mean()
+    lag = max(range(20, 41), key=lambda L: float(on[L:] @ on[:-L]))       # 0.4 .. 0.8 s a beat
+    n = max(1, round(lag * 200 * 2 / 48)) * 48
+    return n, [np.pad(a[i:i + n], (0, n - len(a[i:i + n]))) for i in range(0, len(a), n)]
+def assinatura(c):
+    m = np.log1p(np.abs(np.array([np.fft.rfft(p * np.hanning(len(p)), 512 if len(p) < 512 else None)[:len(p) // 2]
+                                  for p in np.array_split(c, 16)])) / 200)
+    return m.ravel()
+musicas, cand, total = [], [], 0
+for nome in ("dunas", "mata", "canion", "cidade", "apocalipse", "intro"):
+    arq = AQUI.parents[1] / "jogo/intro/intro.ogg" if nome == "intro" else ARQUIVOS / f"musica_{nome}.ogg"
+    n, ps = pedacos(np.asarray(decodificar(arq, 10000, 0.55), float))
+    sig = [assinatura(p) for p in ps]
+    k = len(musicas)
+    for i in range(1, len(ps)):
+        total += n // 16 * 9
+        if nome != "intro":
+            d, j = min((np.abs(sig[i] - sig[j]).mean() / (np.abs(sig[i]).mean() + 1e-9), j) for j in range(i))
+            cand.append((d, k, i, j))
+    total += n // 16 * 9
+    musicas.append((n, ps))
+troca, fontes, pior = {}, set(), 0.0
+for d, k, i, j in sorted(cand):
+    if total <= 0x300000: break
+    if (k, i) in fontes or (k, j) in troca: continue
+    troca[(k, i)] = j; fontes.add((k, j)); total -= musicas[k][0] // 16 * 9; pior = d
+musica, seq, ini, fim, tam = bytearray(), [], [], [], []
+for k, (n, ps) in enumerate(musicas):
+    ini.append(len(seq) * 4); onde = {}
+    for i, p in enumerate(ps):
+        if (k, i) in troca: seq.append(onde[troca[(k, i)]]); continue
+        d = bytearray(brr(p))
+        assert len(d) == n // 16 * 9
+        d[0::9] = bytes(x & 0xFC for x in d[0::9])
+        onde[i] = 0xD00000 + len(musica); musica += d; seq.append(onde[i])
+    fim.append(len(seq) * 4); tam.append(n // 16 * 9)
+    print("song", k, "pieces", len(ps), "reused", sum(1 for t in troca if t[0] == k), "seconds", round(len(ps) * n / 10000, 1))
+print("music bytes", len(musica), "worst reuse distance", round(float(pior), 3))
 assert len(musica) <= 0x300000
 (B / "musica.bin").write_bytes(musica)
-for nome, v in (("song_start", ini), ("song_end", fim)): tab(nome, [f"${x:06X}" for x in v], ".dword")
+for nome, v in (("song_start", ini), ("song_end", fim), ("song_len", tam)): tab(nome, [f"${x:06X}" for x in v], ".dword")
+tab("songseq", [f"${x:06X}" for x in seq], ".dword")
+# ---- intro video: 60 frames (6 a second) of 96x56, 8 bit with one palette, drawn by Mode 7 (B11..B15)
+from PIL import Image
+quadros = []
+for i in range(60):
+    im = Image.new("RGB", (96, 56))
+    im.paste(Image.open(AQUI.parents[1] / f"jogo/intro/q{i * 200 // 60:03d}.jpg").convert("RGB").resize((96, 54), Image.LANCZOS), (0, 1))
+    quadros.append(im)
+todos = Image.new("RGB", (96, 56 * 60))
+for i, im in enumerate(quadros): todos.paste(im, (0, 56 * i))
+q = todos.quantize(255, dither=Image.Dither.NONE)
+rgb = np.array(q.getpalette()[:765]).reshape(-1, 3)
+pal = words([0] + [bgr(c) for c in rgb]); pal += bytes(512 - len(pal))
+px = np.asarray(q, np.uint8) + 1
+vid = [px[56 * i:56 * i + 56].reshape(7, 8, 12, 8).transpose(0, 2, 1, 3).tobytes() for i in range(60)]
+for k in range(5): banco(11 + k, f"intro{k}", vid[k * 12:k * 12 + 12] + ([pal] if k == 0 else []))
+inc.append('.segment "CODE"')
+tab("intro_lo", [f".loword(intro{i // 12}+{i % 12 * 5376})" for i in range(60)])
+tab("intro_bank", [f"^intro{i // 12}" for i in range(60)], ".byte")
+inc.append("intro_pal = intro0+64512")
 def texto(nome, t):
     tab(nome, [255 if c == " " else HUD.index(c) for c in t] + [254], ".byte")
 for nome, t in (("s_title", "BAJA CHALLENGE"), ("s_pista", "PISTA"), ("s_carro", "CARRO"), ("s_voltas", "VOLTAS"),
