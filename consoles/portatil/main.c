@@ -90,19 +90,21 @@ static void colour(uint8_t i, uint16_t c)             /* background palette */
 
 /* ------------------------------------------------------------------ interrupts */
 static uint8_t *cur_scroll;
+/* Few interrupts: two long counts jump over the sky, then one every 4 lines on the road only.
+   (A new reload value counts only after the next interrupt.) */
 static void line_isr(void)
 {
     uint8_t line = VCOUNTER;
-    if (line < 60) { VDP_CMD = 3; VDP_CMD = VDP_R10; }   /* next: every 4 lines from the horizon */
-    else if (line >= HORIZON + 21 && line < 166) {
+    if (line >= HORIZON + 21 && line < 166) {
         uint8_t v = cur_scroll[((uint8_t)(line - (HORIZON + 21)) >> 1) & 0xFE];
         VDP_CMD = v; VDP_CMD = VDP_RSCX;
-    }
+        if (line >= 158) { VDP_CMD = 255; VDP_CMD = VDP_R10; }
+    } else if (line < HORIZON + 21) { VDP_CMD = 3; VDP_CMD = VDP_R10; }
 }
 static void frame_isr(void)
 {
     VDP_CMD = 0; VDP_CMD = VDP_RSCX;                  /* the sky and the text stay still */
-    VDP_CMD = 38; VDP_CMD = VDP_R10;
+    VDP_CMD = 36; VDP_CMD = VDP_R10;
 }
 
 /* ------------------------------------------------------------------ sound */
@@ -296,6 +298,9 @@ static void cycle_road(void)
         { 0x7CE, 0x6BD, 0xFFF, 0x22C }, { 0x285, 0x263, 0xFFF, 0x22C }, { 0x35A, 0x249, 0xCEF, 0x12A },
         { 0x322, 0x211, 0xFF4, 0xC2F }, { 0x234, 0x223, 0x89A, 0x15C } };
     uint8_t off = (camz >> 6) & 3, p, k;
+    static uint8_t shown = 255, shown_track = 255;
+    if (off == shown && track == shown_track && state > ST_TITLE) return;   /* same colours as on screen */
+    shown = off; shown_track = track;
     for (k = 0; k < 3; k++)
         for (p = 0; p < 4; p++)
         {
@@ -331,6 +336,9 @@ static void crash_into(Car *c, const Obst *o)
     if (c == &me) { spin_dir = side < 0; accfrac = 0; crash(-side); }
 }
 
+static const Obst *obs;                        /* OBSTS[track] */
+static uint8_t nobs;
+
 /* moves a car along the lap; trees and rocks passed on the way may stop it */
 static void advance(Car *c, uint8_t solid)
 {
@@ -338,7 +346,8 @@ static void advance(Car *c, uint8_t solid)
     const Obst *o;
     c->frac = m & 15;
     c->pos += m >> 4;
-    while (c->next < NOBST[track] && (o = &OBSTS[track][c->next])->pos <= c->pos) {
+    obs = OBSTS[track]; nobs = NOBST[track];
+    while (c->next < nobs && (o = &obs[c->next])->pos <= c->pos) {
         c->next++;
         if (solid && !c->safe && !c->spin && iabs(c->x - o->x) < (o->kind ? 400 : 300)) {
             c->pos = o->pos - 1; c->next--;
@@ -619,20 +628,32 @@ static int16_t shift_of[ROWS / 2];           /* horizontal position of the road 
 
 static void road_tables(void)
 {
-    uint8_t k, buf = front ^ 1, cam = camz >> 4;
-    int16_t acc = 0, step = me.x >> 3, off, limit;
+    static int16_t bend[ROWS / 2];
+    static uint8_t limits[ROWS / 2], bend_c = 255;
+    uint8_t j, buf = front ^ 1;
     uint8_t c = curve < 0 ? -curve : curve;
-    for (k = 0; k < ROWS; k += 2) {
-        int16_t b = (uint16_t)(BEND[k] * c) >> 6;
-        /* lateral: x / 16 * line * 5 / 512 */
-        off = acc >> 2; off = ((off << 2) + off) >> 7;
-        acc += step << 1;
-        off = (curve < 0 ? b : -b) - off;
-        limit = 168 - ((k * 15) >> 3);                  /* never shows the wrapped copy */
+    int16_t lat = 0, step = me.x >> 3, off, limit;
+    uint8_t *out = scroll[buf];
+    if (c != bend_c) {                       /* the multiplications only when the curve changes */
+        bend_c = c;
+        for (j = 0; j < ROWS / 2; j++) {
+            bend[j] = (uint16_t)(BEND[j << 1] * c) >> 6;
+            limits[j] = 168 - (((uint16_t)j * 30) >> 3);     /* never shows the wrapped copy */
+        }
+    }
+    if (step > 300) step = 300;
+    if (step < -300) step = -300;
+    step = (step << 2) + step;               /* lateral shift per band, 8.8 */
+    for (j = 0; j < ROWS / 2; j++) {
+        off = (int8_t)((uint16_t)lat >> 8);
+        lat += step;
+        off = (curve < 0 ? bend[j] : -bend[j]) - off;
+        limit = limits[j];
         if (off > limit) off = limit;
-        if (off < -limit) off = -limit;
-        shift_of[k >> 1] = off;
-        scroll[buf][k] = off - 48;
+        else if (off < -limit) off = -limit;
+        shift_of[j] = off;
+        *out = (uint8_t)off - 48;
+        out += 2;
     }
 }
 
@@ -646,26 +667,33 @@ static int16_t screen_x(int16_t x, uint8_t n)
 
 static void scenery(void)
 {
-    uint8_t i = me.next, k, shown = 0;
-    for (k = 0; k < 10 && shown < 4; k++, i++) {
-        const Obst *o;
+    uint8_t i = me.next, k, shown = 0, total = NOBST[track];
+    const Obst *o;
+    if (i >= total) i = 0;
+    o = &OBSTS[track][i];
+    for (k = 0; k < 10 && shown < 4; k++, i++, o++) {
         uint16_t dist;
-        uint8_t n;
+        uint8_t n, y, t, sx;
         int16_t x;
-        if (i >= NOBST[track]) i = 0;
-        o = &OBSTS[track][i];
-        dist = o->pos >= me.pos ? o->pos - me.pos : o->pos + LAP - me.pos;
+        if (i >= total) { i = 0; o = &OBSTS[track][0]; }
+        dist = o->pos - me.pos;
+        if (o->pos < me.pos) dist += LAP;
         if (dist >= 1900) break;
-        n = LINE_OF_Z[(dist > cam_zoom ? dist - cam_zoom : 0) >> 3];
+        n = LINE_OF_Z[(uint8_t)((dist > cam_zoom ? dist - cam_zoom : 0) >> 3)];
         x = screen_x(o->x, n);
-        if (x < -4 || x > 164) continue;
-        if (n >= 22) picture(x, HORIZON + n, 2, 1, T_PROP(o->kind), 0, 0x10);
-        else picture(x, HORIZON + n, 1, 1, T_PROP(o->kind) + 4, 0, 0x10);
+        if ((uint16_t)(x + 4) > 168) continue;
         shown++;
+        if (n >= 22) { picture(x, HORIZON + n, 2, 1, T_PROP(o->kind), 0, 0x10); continue; }
+        y = HORIZON + n - 16; sx = (uint8_t)x - 4; t = T_PROP(o->kind) + 4;
+        if (nspr >= MAX_SPR || (int16_t)(x - 4) <= -8 || x - 4 >= 160 || y <= 40) continue;
+        set_sprite_tile(nspr, t);
+        move_sprite(nspr, (uint8_t)(sx + SPR_DX), (uint8_t)(y + SPR_DY));
+        nspr++;
     }
 }
 
 static uint8_t text_state = 255, text_new;
+
 static void build(void)
 {
     uint8_t i;
@@ -835,7 +863,7 @@ void main(void)
     state = ST_SPLASH;
     build();
     flush_text();
-    CRITICAL { add_VBL(frame_isr); add_LCD(line_isr); __WRITE_VDP_REG(VDP_R10, 38); }
+    CRITICAL { add_VBL(frame_isr); add_LCD(line_isr); __WRITE_VDP_REG(VDP_R10, 36); }
     set_interrupts(VBL_IFLAG | LCD_IFLAG);
     SHOW_BKG; SHOW_SPRITES; DISPLAY_ON;
     for (;;) {
@@ -856,5 +884,8 @@ void main(void)
         glide_camera();
         sound(steps);
         build();
+#ifdef FPS
+        { static uint8_t n, shown; static uint16_t t0; n++; if ((uint16_t)(sys_time - t0) >= 120) { shown = n >> 1; n = 0; t0 = sys_time; } print(2, 4, "FPS"); number(6, 4, shown, 2); { static uint8_t was; if (was != shown || !(pictures & 3)) { was = shown; text_new = 1; } } }
+#endif
     }
 }

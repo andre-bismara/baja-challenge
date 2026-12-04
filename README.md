@@ -88,6 +88,7 @@ PS1 and N64 use the clean sectional car models (PC proportions and paint); N64 u
 - **Onça is now a conventional SUV** (white roof, roof rack, spare wheel), replacing the muscle car on every system.
 - **Steadier wheels in curves** (PC/Mac and Android): smaller and smoother front steering, visual spin capped so the rims no longer seem to shake.
 - SNES, Mega Drive and Game Gear play whole songs as notes (software transcription, an approximation). Game Gear ROM is now 256 KB.
+- Sharper cars (dark outline, stronger colours) on SNES, Mega Drive and Game Gear, grainier ground on SNES and Mega Drive; Game Gear races went from 15 to about 20 fps.
 - All systems rebuilt as 1.7.0.
 
 ## What is new in 1.6.0
@@ -448,6 +449,7 @@ PS1 e N64 usam os modelos limpos feitos por seções (proporções e pintura do 
 - **A Onça agora é um SUV convencional** (teto branco, bagageiro, estepe), no lugar do muscle car, em todos os sistemas.
 - **Rodas firmes nas curvas** (PC/Mac e Android): esterço menor e mais suave, giro visual limitado.
 - SNES, Mega Drive e Game Gear tocam as músicas inteiras por notas (transcrição automática, aproximada). A ROM do Game Gear agora tem 256 KB.
+- Carros mais nítidos (contorno escuro, cores fortes) no SNES, Mega Drive e Game Gear, chão com mais grão no SNES e Mega Drive; corrida do Game Gear subiu de 15 para cerca de 20 fps.
 - Todos os sistemas recompilados como 1.7.0.
 
 ## Novidades da 1.6.0

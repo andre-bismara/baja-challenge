@@ -8,7 +8,7 @@ from dados_console import CARROS, ORDEM, PISTAS, CORRIDA, MENU, curvas, obstacul
 # Game Gear: every track and car of the PC game (car frames live in banked ROM)
 sys.path.insert(0, str(AQUI.parent / "comum"))
 from texturas import cores as cores_pista
-from sprites_carros import renderizar, indexar, prop
+from sprites_carros import renderizar_nitido as renderizar, indexar, prop
 
 GG = sys.argv[1] == "gg"
 LINES, HORIZON = 88, 56

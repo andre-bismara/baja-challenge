@@ -8,7 +8,7 @@ AQUI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent)); sys.path.insert(0, str(AQUI.parent / "comum"))
 from dados_console import PISTAS, CARROS, ORDEM, tracado, obstaculos
 from audio16 import ARQUIVOS, brr, decodificar, motor, tabela_motor
-from sprites_carros import renderizar, indexar, prop
+from sprites_carros import renderizar_nitido as renderizar, indexar, prop
 RAIZ = AQUI.parent.parent
 B = AQUI / "build"; B.mkdir(exist_ok=True)
 rng = np.random.default_rng(1)
@@ -73,6 +73,14 @@ for i, p in enumerate(PISTAS):
         o = q[k] + np.array((-tv[1], tv[0])) * lat * larg / 2
         obs.append((int(u * 128), int(o[0]) & 1023, int(o[1]) & 1023, kind))
     cena.append(obs)
+    # grain: sandy ground and gravel road instead of flat blocks (its own generator: the rest stays as before)
+    a = np.array(im, float); r = np.random.default_rng(20 + i)
+    estrada = np.array(mask) > 100
+    g = r.normal(0, 1, (512, 512)).repeat(2, 0).repeat(2, 1)
+    a += g[..., None] * np.where(estrada, 11, 6)[..., None]
+    s = r.random((1024, 1024))
+    a[(s < .002) & ~estrada] *= .75; a[(s < .004) & estrada] *= 1.4
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     pal_im = im.quantize(127, method=Image.Quantize.MEDIANCUT)
     pal = np.array(pal_im.getpalette()[:127 * 3]).reshape(-1, 3)
     pix = np.array(pal_im)

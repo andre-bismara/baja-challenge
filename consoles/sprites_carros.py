@@ -1,7 +1,7 @@
 """Renders the 3D car models into small rear-view sprites for the 16-bit consoles."""
 import pathlib
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 AQUI = pathlib.Path(__file__).resolve().parent
 from modelos_limpos import modelo
@@ -43,6 +43,20 @@ def renderizar(nome, tamanho, giro_y=0.0):
     px = np.array(peq)
     solido = px[..., 3] > 100
     rgb = px[..., :3].astype(float)
+    return np.dstack([rgb, np.where(solido, 255, 0)]).astype(np.uint8)
+
+
+def renderizar_nitido(nome, tamanho, giro_y=0.0):
+    """renderizar() with stronger contrast, sharper lights and a dark outline."""
+    im = Image.fromarray(renderizar(nome, tamanho * 4, giro_y), "RGBA")
+    rgb = im.convert("RGB").filter(ImageFilter.UnsharpMask(2, 90, 2))
+    rgb = Image.eval(rgb, lambda v: max(0, min(255, int((v - 110) * 1.18 + 114))))
+    rgb = np.array(rgb.resize((tamanho, tamanho), Image.BOX), float)
+    solido = np.array(im.split()[3].resize((tamanho, tamanho), Image.BOX)) > 100
+    p = np.pad(solido, 1)
+    borda = solido & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
+    if tamanho >= 16:
+        rgb[borda] *= .5
     return np.dstack([rgb, np.where(solido, 255, 0)]).astype(np.uint8)
 
 
