@@ -144,8 +144,8 @@ Traps: N64 tests boot `mktest.py`'s ROM, NOT the shipped one (libdragon IPL3 is 
 - Big feature set = +0.1 (1.3.0 -> 1.4.0, all systems); small fix = +0.0.1. Bump every system every time.
 | Group | Systems | Current |
 |---|---|---|
-| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.6.0 |
-| B | Mega Drive, SNES, Game Gear | 1.6.0 |
+| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.7.0 |
+| B | Mega Drive, SNES, Game Gear | 1.7.0 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
 regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.txt`).
@@ -153,7 +153,7 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 | Group | Where the version lives |
 |---|---|
 | PC | `jogo/__init__.py` (`VERSAO`), `packaging/build_desktop.py` (`VER`), `packaging/Info.plist`, `packaging/instalador.nsi` |
-| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.6.0 = 14), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
+| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.7.0 = 15), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
 | PS1 | `consoles/ps1/CMakeLists.txt`, `consoles/ps1/build.sh` |
 | N64 | `consoles/n64/build.sh` (output name) |
 | Consoles | output names in each `consoles/<sys>/build.sh` (`BajaChallenge-<ver>-<Sys>.<ext>`); Neo Geo also `empacotar.py`, `copiar_verificacao.py` |
@@ -343,3 +343,12 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 - SNES pause volumes (update after 1.6.0, no bump): rows and values checked by screenshot in mednafen and `testar_todos.sh snes`; the loudness change was not checked by ear or measured.
 - SNES in mednafen: menu, pause and km/h/mph by screenshot; a one-lap championship through the 5 tracks up to the final screen with a temporary autopilot; earlier stages: 30-31 fps, scenery, driving, sound not silent. Not verified: races driven by hand, jumps on screen, scenery crashes, sound by ear, hardware.
 - `testar_todos.sh snes megadrive gamegear dreamcast core pc android`: all PASS. All binaries rebuilt. Not tested in this version: PS1, PS2 and N64 in an emulator; installers and DMGs not run.
+
+## 1.7.0: Onca SUV and steady wheels
+- PC/Android model: `python3 ferramentas/suv_onca.py` writes `jogo/modelos/onca.npz` (about 82k triangles; wheels from `touro.npz`, centred). `ferramentas/hibridos.py` now builds only the Falcao.
+- Consoles: the `onca` entry of `consoles/modelos_limpos.py` (also the source of the 16-bit sprites).
+- Wheels (`jogo/carro.py`, `android/web/mundo.js`): steering 18 degrees with slower smoothing; spin capped at 17 degrees a frame. Console wheels are static meshes or sprites, so this does not apply there.
+- Pending (asked by the owner): 10 s intro recorded from the PC game on every system, music right after it with no silence, whole songs on the older consoles by reusing samples.
+
+## Test status of 1.7.0 (kept here, not in the PR text)
+- `testar_todos.sh snes megadrive gamegear dreamcast core pc android`: all PASS; all binaries rebuilt. Not verified: the new Onca and the wheels seen inside the running games, PS1/PS2/N64 in an emulator, installers and DMGs, real devices.

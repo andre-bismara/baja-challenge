@@ -24,7 +24,7 @@ const CARROS = {
   falcao: { nome: "Falcão", tipo: "Cupê esportivo turbo", tom: 1.06, motor: "V4 1.8 turbo", vel_max: 158, acel: 9.9,
     aderencia: 5.3, direcao: 1.0, rpm_marcha_lenta: 950, rpm_max: 7800, marchas: [0.265, 0.435, 0.61, 0.805, 1.0],
     cor: [20, 110, 120], turbo: true },
-  onca: { nome: "Onça", tipo: "Muscle compacto", tom: 1.10, motor: "V6 2.0 preparado", vel_max: 152, acel: 10.2,
+  onca: { nome: "Onça", tipo: "SUV 4x4", tom: 1.10, motor: "V6 2.0 preparado", vel_max: 152, acel: 10.2,
     aderencia: 5.2, direcao: 1.0, rpm_marcha_lenta: 1000, rpm_max: 8400, marchas: [0.25, 0.4, 0.55, 0.7, 0.85, 1.0],
     cor: [225, 160, 20], turbo: false },
 };
@@ -593,8 +593,8 @@ class Carro {
     this.corpo_rx = this.no_ar ? 0 : -this.acel * 1.5 + this.freio * 2;
     this.corpo_y = (this.fora && !this.no_ar && dt) ? 0.03 * Math.sin(this.x * 3.1 + this.z * 2.7) : 0;
     for (const r of this.rodas) {
-      r.giro += this.vf * dt / r.raio * 57.3;
-      if (r.dianteira) { const alvo = this.dir_in * 28 / (1 + Math.abs(this.vf) / 45); r.angulo += (alvo - r.angulo) * (dt ? Math.min(1, dt * 9) : 1); }
+      r.giro = (r.giro + clamp(this.vf * dt / r.raio * 57.3, -17, 17)) % 360;
+      if (r.dianteira) { const alvo = this.dir_in * 18 / (1 + Math.abs(this.vf) / 45); r.angulo += (alvo - r.angulo) * (dt ? Math.min(1, dt * 4) : 1); }
     }
   }
   desenhar() {

@@ -1,7 +1,7 @@
 """Builds the two hybrid cars of 1.5.0 from the existing models (jogo/modelos/*.npz), same file format.
 
   falcao = nose and front wheels of Lobo + cabin, tail and rear wheels of Gavião   (cupê esportivo turbo)
-  onca   = round nose and front wheels of Vespa + cabin, tail and rear wheels of Touro (muscle compacto)
+  (onca is no longer a hybrid: since 1.7.0 it is the SUV of ferramentas/suv_onca.py)
 
 How: the FRONT parent keeps its triangles ahead of `corte_a` (by centroid); the REAR parent keeps the ones
 behind `corte_b` (both seams sit between the front axle and the windscreen). The rear piece is moved so the
@@ -16,7 +16,6 @@ import numpy as np
 PASTA = pathlib.Path(__file__).resolve().parent.parent / "jogo" / "modelos"
 HIBRIDOS = {
     "falcao": dict(frente="lobo", tras="gaviao", corte_a=0.98, corte_b=0.80, tinta=(20, 110, 120), acento=(235, 140, 30)),
-    "onca": dict(frente="vespa", tras="touro", corte_a=0.70, corte_b=0.85, tinta=(225, 160, 20), acento=None),
 }
 
 

@@ -33,25 +33,25 @@ Off-road 3D racing game written in **Python** with the
 
 ![Car and track selection menu](docs/menu.png)
 
-## Downloads (version 1.6.0, all systems)
+## Downloads (version 1.7.0, all systems)
 
 > **Neo Geo and Game Boy builds were removed** (after 1.5.0). Mentions of them in older release notes are history.
 
 
 | System | File |
 |---|---|
-| Windows 64-bit (installer) | [BajaChallenge-1.6.0-Setup.exe](dist/BajaChallenge-1.6.0-Setup.exe) |
-| Windows 64-bit (MSI) | [BajaChallenge-1.6.0-x64.msi](dist/BajaChallenge-1.6.0-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.6.0-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.6.0-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.6.0-macOS-Intel.dmg](dist/BajaChallenge-1.6.0-macOS-Intel.dmg) |
-| Android 7.0 or later | [BajaChallenge-1.6.0-Android.apk](dist/BajaChallenge-1.6.0-Android.apk) |
-| PlayStation (emulator) | [BajaChallenge-1.6.0-PS1.chd](dist/BajaChallenge-1.6.0-PS1.chd) |
-| PlayStation 2 (emulator) | [BajaChallenge-1.6.0-PS2.chd](dist/BajaChallenge-1.6.0-PS2.chd) |
-| Mega Drive (emulator) | [BajaChallenge-1.6.0-MegaDrive.zip](dist/BajaChallenge-1.6.0-MegaDrive.zip) |
-| Super Nintendo (emulator) | [BajaChallenge-1.6.0-SNES.zip](dist/BajaChallenge-1.6.0-SNES.zip) |
-| Nintendo 64 (emulator) | [BajaChallenge-1.6.0-N64.zip](dist/BajaChallenge-1.6.0-N64.zip) |
-| Dreamcast (emulator) | [BajaChallenge-1.6.0-Dreamcast.chd](dist/BajaChallenge-1.6.0-Dreamcast.chd) |
-| Game Gear | [BajaChallenge-1.6.0-GameGear.zip](dist/BajaChallenge-1.6.0-GameGear.zip) |
+| Windows 64-bit (installer) | [BajaChallenge-1.7.0-Setup.exe](dist/BajaChallenge-1.7.0-Setup.exe) |
+| Windows 64-bit (MSI) | [BajaChallenge-1.7.0-x64.msi](dist/BajaChallenge-1.7.0-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.7.0-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.7.0-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.7.0-macOS-Intel.dmg](dist/BajaChallenge-1.7.0-macOS-Intel.dmg) |
+| Android 7.0 or later | [BajaChallenge-1.7.0-Android.apk](dist/BajaChallenge-1.7.0-Android.apk) |
+| PlayStation (emulator) | [BajaChallenge-1.7.0-PS1.chd](dist/BajaChallenge-1.7.0-PS1.chd) |
+| PlayStation 2 (emulator) | [BajaChallenge-1.7.0-PS2.chd](dist/BajaChallenge-1.7.0-PS2.chd) |
+| Mega Drive (emulator) | [BajaChallenge-1.7.0-MegaDrive.zip](dist/BajaChallenge-1.7.0-MegaDrive.zip) |
+| Super Nintendo (emulator) | [BajaChallenge-1.7.0-SNES.zip](dist/BajaChallenge-1.7.0-SNES.zip) |
+| Nintendo 64 (emulator) | [BajaChallenge-1.7.0-N64.zip](dist/BajaChallenge-1.7.0-N64.zip) |
+| Dreamcast (emulator) | [BajaChallenge-1.7.0-Dreamcast.chd](dist/BajaChallenge-1.7.0-Dreamcast.chd) |
+| Game Gear | [BajaChallenge-1.7.0-GameGear.zip](dist/BajaChallenge-1.7.0-GameGear.zip) |
 
 To download, open the file on GitHub and click **Download raw file**.
 Instructions (in Portuguese): [PC and Mac](dist/LEIAME-PC-Mac.txt) ·
@@ -81,6 +81,12 @@ These three now play every song whole (4-bit IMA ADPCM, 22 kHz; they have no XA 
 ## Cleaner cars on N64, N64 drawn by the RDP
 
 PS1 and N64 use the clean sectional car models (PC proportions and paint); N64 uses the dense version nearby, as on PS2 and Dreamcast, and light models far away. N64 draws through the console's rasteriser (RDP). PS1 holds 29-30 fps in the emulator; N64 real frame rate is not measured. The start gantry is now high and chequered.
+
+## What is new in 1.7.0
+
+- **Onça is now a conventional SUV** (white roof, roof rack, spare wheel), replacing the muscle car on every system.
+- **Steadier wheels in curves** (PC/Mac and Android): smaller and smoother front steering, visual spin capped so the rims no longer seem to shake.
+- All systems rebuilt as 1.7.0.
 
 ## What is new in 1.6.0
 
@@ -386,25 +392,25 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 
 ![Menu de escolha de carro e pista](docs/menu.png)
 
-## Downloads (versão 1.6.0, todos os sistemas)
+## Downloads (versão 1.7.0, todos os sistemas)
 
 > **As builds de Neo Geo e Game Boy foram removidas** (depois da 1.5.0). Menções em notas antigas são histórico.
 
 
 | Sistema | Arquivo |
 |---|---|
-| Windows 64 bits (instalador) | [BajaChallenge-1.6.0-Setup.exe](dist/BajaChallenge-1.6.0-Setup.exe) |
-| Windows 64 bits (MSI) | [BajaChallenge-1.6.0-x64.msi](dist/BajaChallenge-1.6.0-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.6.0-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.6.0-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.6.0-macOS-Intel.dmg](dist/BajaChallenge-1.6.0-macOS-Intel.dmg) |
-| Android 7.0 ou superior | [BajaChallenge-1.6.0-Android.apk](dist/BajaChallenge-1.6.0-Android.apk) |
-| PlayStation (emulador) | [BajaChallenge-1.6.0-PS1.chd](dist/BajaChallenge-1.6.0-PS1.chd) |
-| PlayStation 2 (emulador) | [BajaChallenge-1.6.0-PS2.chd](dist/BajaChallenge-1.6.0-PS2.chd) |
-| Mega Drive (emulador) | [BajaChallenge-1.6.0-MegaDrive.zip](dist/BajaChallenge-1.6.0-MegaDrive.zip) |
-| Super Nintendo (emulador) | [BajaChallenge-1.6.0-SNES.zip](dist/BajaChallenge-1.6.0-SNES.zip) |
-| Nintendo 64 (emulador) | [BajaChallenge-1.6.0-N64.zip](dist/BajaChallenge-1.6.0-N64.zip) |
-| Dreamcast (emulador) | [BajaChallenge-1.6.0-Dreamcast.chd](dist/BajaChallenge-1.6.0-Dreamcast.chd) |
-| Game Gear | [BajaChallenge-1.6.0-GameGear.zip](dist/BajaChallenge-1.6.0-GameGear.zip) |
+| Windows 64 bits (instalador) | [BajaChallenge-1.7.0-Setup.exe](dist/BajaChallenge-1.7.0-Setup.exe) |
+| Windows 64 bits (MSI) | [BajaChallenge-1.7.0-x64.msi](dist/BajaChallenge-1.7.0-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.7.0-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.7.0-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.7.0-macOS-Intel.dmg](dist/BajaChallenge-1.7.0-macOS-Intel.dmg) |
+| Android 7.0 ou superior | [BajaChallenge-1.7.0-Android.apk](dist/BajaChallenge-1.7.0-Android.apk) |
+| PlayStation (emulador) | [BajaChallenge-1.7.0-PS1.chd](dist/BajaChallenge-1.7.0-PS1.chd) |
+| PlayStation 2 (emulador) | [BajaChallenge-1.7.0-PS2.chd](dist/BajaChallenge-1.7.0-PS2.chd) |
+| Mega Drive (emulador) | [BajaChallenge-1.7.0-MegaDrive.zip](dist/BajaChallenge-1.7.0-MegaDrive.zip) |
+| Super Nintendo (emulador) | [BajaChallenge-1.7.0-SNES.zip](dist/BajaChallenge-1.7.0-SNES.zip) |
+| Nintendo 64 (emulador) | [BajaChallenge-1.7.0-N64.zip](dist/BajaChallenge-1.7.0-N64.zip) |
+| Dreamcast (emulador) | [BajaChallenge-1.7.0-Dreamcast.chd](dist/BajaChallenge-1.7.0-Dreamcast.chd) |
+| Game Gear | [BajaChallenge-1.7.0-GameGear.zip](dist/BajaChallenge-1.7.0-GameGear.zip) |
 
 Para baixar, abra o arquivo no GitHub e clique em **Download raw file**.
 Instruções: [PC e Mac](dist/LEIAME-PC-Mac.txt) · [consoles](dist/LEIAME-Consoles.txt).
@@ -433,6 +439,12 @@ Os três agora tocam todas as músicas inteiras (IMA ADPCM de 4 bits, 22 kHz; n�
 ## Carros mais limpos no N64, N64 desenhando pelo RDP
 
 PS1 e N64 usam os modelos limpos feitos por seções (proporções e pintura do PC); o N64 usa a versão densa de perto, como PS2 e Dreamcast, e modelos leves ao longe. O N64 desenha pelo rasterizador do console (RDP). O PS1 mantém 29-30 fps no emulador; o fps real do N64 não foi medido. O pórtico de largada agora é alto e quadriculado.
+
+## Novidades da 1.7.0
+
+- **A Onça agora é um SUV convencional** (teto branco, bagageiro, estepe), no lugar do muscle car, em todos os sistemas.
+- **Rodas firmes nas curvas** (PC/Mac e Android): esterço menor e mais suave, giro visual limitado.
+- Todos os sistemas recompilados como 1.7.0.
 
 ## Novidades da 1.6.0
 

@@ -458,12 +458,14 @@ class Carro:
         else:
             self.corpo.y = 0
         for r in self.rodas:
-            r.giro.rotation_x += self.vf * dt / r.raio * 57.3
+            # capped per frame: faster than this the spokes alias and the wheel seems to shake
+            passo = max(-17.0, min(17.0, self.vf * dt / r.raio * 57.3))
+            r.giro.rotation_x = (r.giro.rotation_x + passo) % 360
             if r.dianteira:
                 # the wheels follow the steering with a short delay and a smaller angle at
                 # speed; applying the raw input made them jump and flicker in corners
-                alvo = self.dir_in * 28 / (1 + abs(self.vf) / 45.0)
-                r.angulo += (alvo - r.angulo) * (min(1.0, dt * 9) if dt else 1.0)
+                alvo = self.dir_in * 18 / (1 + abs(self.vf) / 45.0)
+                r.angulo += (alvo - r.angulo) * (min(1.0, dt * 4) if dt else 1.0)
                 r.giro_dir.rotation_y = r.angulo
 
     def destruir(self):
