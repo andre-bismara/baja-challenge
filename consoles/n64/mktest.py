@@ -11,7 +11,7 @@ p=open("build/p.bin","rb").read()
 rom=bytearray(boot+p); rom+=bytes(0x200000-len(rom)) if len(rom)<0x200000 else b""
 # music: same offsets as the real ROM (+0x1000 header)
 off=0x200000
-for n in ("menu","dunas","mata","canion"):
-    d=open(f"build/musica_{n}.raw","rb").read()
-    pos=0x1000+off; rom+=bytes(max(0,pos-len(rom))); rom[pos:pos+len(d)]=d; off+=0x180000
-rom+=bytes(8*1024*1024+0x1000-len(rom)); open(out,"wb").write(rom)
+for n in ("menu","dunas","mata","canion","cidade","apocalipse"):
+    d=open(f"build/musica_{n}.adp","rb").read()
+    pos=0x1000+off; rom+=bytes(max(0,pos-len(rom))); rom[pos:pos+len(d)]=d; off+=(len(d)+15)//16*16
+rom+=bytes(max(0,12*1024*1024+0x1000-len(rom))); open(out,"wb").write(rom)

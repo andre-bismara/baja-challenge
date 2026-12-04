@@ -3,6 +3,20 @@
 Compact map for humans and for the AI skill. Read this instead of exploring the repo.
 Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerly "Baja HD"). Internal ids were renamed too (since 1.2.2): Android package `io.github.andrebismara.bajachallenge`, macOS id `com.andrebismara.bajachallenge`, MAME set `bajachal`, PS1 `BAJA.EXE` (8.3 name) and volume `BAJA_CHALLENGE`. Do not reintroduce `bajahd`.
 
+## Quick reference (read this first, saves tokens)
+Console builds, from the repo root:
+- PS1: `PSN00BSDK=/opt/tc/PSn00bSDK-0.24-Linux PS1_GCC=/opt/tc bash consoles/ps1/build.sh`
+- N64: `LIBDRAGON=$PWD/tools/cache/n64/libdragon bash consoles/n64/build.sh`
+- Dreamcast: `KOS=<kallistios dir> bash consoles/dreamcast/build.sh`
+- PS2: `bash consoles/ps2/build.sh`; test `PCSX2=<squashfs-root> BIOS=<ps2 bios> bash tools/testar_ps2.sh`
+- Tests: `bash tools/testar_todos.sh ps1 n64 dreamcast core`
+
+Where things are: game core `consoles/ps1/src/game.c` (PS1/N64/DC/PS2, so rebuild all four after editing); renderers `ps1/src/main_psx.c`, `n64/gfx_rdp.c`, `dreamcast/gfx_pvr.c`, `ps2/main_ps2.c`; music codec `comum/adpcm.h` + `comum/enc_adpcm.py`.
+
+Music: PC/Android OGG; PS1 CD-XA; PS2/DC/N64 whole songs in IMA ADPCM 22050 Hz mono (none of them has XA playback here); SNES BRR; Mega Drive PCM.
+
+Traps: N64 tests boot `mktest.py`'s ROM, NOT the shipped one (libdragon IPL3 is black in mupen64plus, and Ubuntu's `ares` package has no N64 core). Mupen64plus does not emulate the D-cache: memory written uncached must not have dirty cache lines (boot.S flushes after clearing bss). `draw_mesh` skips only the faces that cross the near plane.
+
 ## Removed builds: Neo Geo and Game Boy
 - Game Gear check (2026-12-03): `bash tools/testar_todos.sh gamegear` PASS (17 colours, race screen looked at) on the committed zip, using the cached xdotool and apt `mednafen xvfb imagemagick`. The ROM was not rebuilt.
 - Removed after 1.5.0 (owner request): `consoles/neogeo/`, the Game Boy step of `consoles/portatil/build.sh`, their `dist/` files, screenshots and smoke tests. Do not build, bump or list them. Older notes below that mention them are history. `consoles/portatil` now ships only Game Gear (the non-`GAMEGEAR` branches left in `main.c`/`gen_assets.py` are unused).
@@ -300,3 +314,10 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 - **Music:** the six songs (menu + 5 tracks) are cut to `MAX_SEG` = 90 s with a 3 s fade-out; `musica.bin` 3.74 MB + 256 KB code < 4 MB (ROM 4,063,232 bytes of 4,194,304). Longer songs or a seventh would need a mapper (SSF2) or lower sample rate.
 - **Hand-checked** in mednafen: title and race on both new tracks, the Falcao/Onca cars, rivals' colours. Not checked: sound of the new songs and the lightning timing by ear, the other 3 tracks after the change (only the smoke test and the first track), real hardware.
 - **Next time (cheaper):** edit only these two files, `bash consoles/megadrive/build.sh`, then `bash tools/testar_todos.sh megadrive`; screenshots with mednafen use keys Return, a/d (left/right), w/s (up/down).
+
+## Full songs (ADPCM), car vanishing, DC flicker, N64 startup
+- PS2/DC/N64 songs were cut at 60/34/34 s; now whole, ADPCM (SNR about 21 dB on one song measured). N64 ROM stays 12 MB.
+- A car vanished when any vertex was behind the near plane; now only those faces are skipped.
+- Dreamcast: PVR tile lists enlarged (bins 32, overflow 6). Likely cause of the flicker, not reproduced.
+- N64 crash reported by the owner (emulator unknown), not reproduced. Fixed likely causes: D-cache not flushed after bss clear, FPU flush-to-zero off.
+- Test status: PS1, N64 (test ROM), Dreamcast, PS2, core PASS; PS2 29-30 fps. NOT verified: the shipped N64 ROM boot, the second external camera and flicker on screen, songs by ear or to their end, loop point, N64/DC fps, real hardware.

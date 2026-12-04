@@ -75,6 +75,9 @@ PS2 and Dreamcast now show the PC sky images and road textures.
 
 PS1 and N64 now draw the PC skies and road textures on all five tracks. On the PS1 the speed went from about 12 to 29-30 fps (measured in Mednafen, first track). Car models are still the console ones. N64 real frame rate is not measured.
 
+## Full songs on PS2, Dreamcast and N64
+These three now play every song whole (4-bit IMA ADPCM, 22 kHz; they have no XA hardware). Also: cars close to the camera no longer vanish, a Dreamcast flicker fix and an N64 startup fix (to be confirmed on the emulator that crashed). Developers: start at "Quick reference" in [docs/README-DEV.md](docs/README-DEV.md).
+
 ## Cleaner cars on N64, N64 drawn by the RDP
 
 PS1 and N64 use the clean sectional car models (PC proportions and paint); N64 uses the dense version nearby, as on PS2 and Dreamcast, and light models far away. N64 draws through the console's rasteriser (RDP). PS1 holds 29-30 fps in the emulator; N64 real frame rate is not measured. The start gantry is now high and chequered.
@@ -418,6 +421,9 @@ PS2 e Dreamcast agora mostram os céus e as texturas de pista da versão PC.
 ## Visual do PC no PS1 e no Nintendo 64
 
 PS1 e N64 agora usam os céus e as texturas de pista do PC nas cinco pistas. No PS1 a velocidade foi de cerca de 12 para 29-30 fps (medido no Mednafen, primeira pista). Os carros continuam os dos consoles. O fps real do N64 não foi medido.
+
+## Músicas completas no PS2, Dreamcast e N64
+Os três agora tocam todas as músicas inteiras (IMA ADPCM de 4 bits, 22 kHz; não têm hardware XA). Também: carros perto da câmera não somem mais, correção de piscadas no Dreamcast e correção na inicialização do N64 (falta confirmar no emulador que travava). Para desenvolver: comece pelo "Quick reference" em [docs/README-DEV.md](docs/README-DEV.md).
 
 ## Carros mais limpos no N64, N64 desenhando pelo RDP
 

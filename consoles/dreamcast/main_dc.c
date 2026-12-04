@@ -1,6 +1,6 @@
 /* BAJA CHALLENGE - Sega Dreamcast layer (KallistiOS). The shared game core (../ps1/src/game.c) draws with the
    PowerVR chip (gfx_pvr.c) at 640x480 (audio synth in ../ps1/src/soft.c); controller through maple, sound
-   through the AICA stream driver. Music files (22050 Hz mono s16le) are read from the disc, see build.sh. */
+   through the AICA stream driver. Whole songs (22050 Hz mono IMA ADPCM) are read from the disc, see build.sh. */
 #include <kos.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -11,13 +11,15 @@
 #include <dc/cdrom.h>
 #include "platform.h"
 #include "soft.h"
+#include "../comum/adpcm.h"
 #include <kos/mutex.h>
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
 
-static const char *TRACK_FILE[6] = { "musica_menu.raw", "musica_dunas.raw", "musica_mata.raw", "musica_canion.raw", "musica_cidade.raw", "musica_apocalipse.raw" };
-static int16_t *music;                    /* current track, 22050 Hz mono */
-static uint32_t music_len, music_pos;     /* samples */
+static const char *TRACK_FILE[6] = { "musica_menu.adp", "musica_dunas.adp", "musica_mata.adp", "musica_canion.adp", "musica_cidade.adp", "musica_apocalipse.adp" };
+static const uint8_t *music;              /* current track, ADPCM */
+static uint32_t music_len;                /* samples */
+static Adp adp;
 static int trk = -2, trk_want = -1, music_vol = 8;
 
 void snd_track(int t) { trk_want = t; }
@@ -50,7 +52,7 @@ static int16_t *gd_load(const char *name, uint32_t *samples)
     return NULL;
 }
 
-/* Everything is read once at boot (about 9 MB of the 16 MB of RAM): no disc access while playing. */
+/* Everything is read once at boot (about 9 MB of the 16 MB of RAM, songs in ADPCM): no disc access while playing. */
 static int16_t *track_data[6], *motor;
 static uint32_t track_len[6], motor_len;
 void gfx_set_sky(int i, const void *data);
@@ -85,6 +87,7 @@ static void load_tracks(void)
     cdrom_reinit();
     for (t = 0; t < 6; t++) {
         track_data[t] = gd_load(TRACK_FILE[t], &track_len[t]);
+        track_len[t] *= 4;                  /* gd_load counts 16-bit words: 4 samples each */
         printf("audio %s: %u samples\n", TRACK_FILE[t], (unsigned)track_len[t]);
     }
     motor = gd_load("motor.raw", &motor_len);
@@ -107,7 +110,10 @@ static void *stream_cb(snd_stream_hnd_t h, int req, int *got)
     audio_render(tmp, n);
     for (i = 0; i < n; i++) {
         int v = tmp[i];
-        if (music && music_len && music_vol > 0) v += music[(music_pos + (uint32_t)(i >> 1)) % music_len] * music_vol / 14;
+        if (music && music_len) {                       /* one source sample every two output samples */
+            if (!(i & 1)) { if (adp.pos >= music_len) adp_reset(&adp); adp_decode(&adp, music[adp.pos >> 1] >> ((adp.pos & 1) * 4) & 15); }
+            v += adp.pred * music_vol / 14;
+        }
         if (eng_on && motor && motor_len) {
             v += motor[(eng_pos >> 16) % motor_len] / 3;
             eng_pos += (uint32_t)eng_rate << 7;          /* rate/256 * 0.5 in 16.16 */
@@ -116,7 +122,6 @@ static void *stream_cb(snd_stream_hnd_t h, int req, int *got)
         if (v > 32767) v = 32767; else if (v < -32768) v = -32768;
         mix[i] = (int16_t)v;
     }
-    if (music && music_len) music_pos = (music_pos + (uint32_t)(n / 2)) % music_len;
     *got = n * 2;
     return mix;
 }
@@ -173,7 +178,7 @@ int main(int argc, char **argv)
             int ok;
             trk = trk_want; ok = trk >= 0 && trk < 6 && track_len[trk];
             mutex_lock(&music_lock);
-            music = ok ? track_data[trk] : NULL; music_len = ok ? track_len[trk] : 0; music_pos = 0;
+            music = ok ? (const uint8_t *)track_data[trk] : NULL; music_len = ok ? track_len[trk] : 0; adp_reset(&adp);
             mutex_unlock(&music_lock);
         }
         if (timer_ms_gettime64() * 3 + 25 >= last + 100) {   /* 30 Hz; slow frames get extra updates */
