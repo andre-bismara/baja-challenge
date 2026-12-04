@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 AQUI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent)); sys.path.insert(0, str(AQUI.parent / "comum"))
-from dados_console import PISTAS, ORDEM, tracado
+from dados_console import PISTAS, CARROS, ORDEM, tracado
 from sprites_carros import renderizar, indexar
 RAIZ = AQUI.parent.parent
 B = AQUI / "build"; B.mkdir(exist_ok=True)
@@ -26,13 +26,14 @@ def kmeans(x, k, passos=8):
     return c, a
 
 starts, skies, palettes, maps = [], [], [], []
+grades, rotas, passo = [], [], []
 for i, p in enumerate(PISTAS):
     pts, _ = tracado(p, 900)
     xz = np.array([(x, z) for x, _, z in pts])
     lo, hi = xz.min(0), xz.max(0)
     esc = 880 / (hi - lo).max()                      # texels per metre
     q = (xz - (lo + hi) / 2) * (esc, -esc) + 512     # north is up
-    larg = p["largura"] * esc
+    larg = p["largura"] * esc * 1.45             # wider than the PC: easier on a small screen
     chao = np.array(p["cor_chao"][:3], float)
     ruido = rng.integers(-1, 2, (128, 128)).repeat(8, 0).repeat(8, 1) * 7
     xadrez = (np.indices((1024, 1024)) // 64).sum(0) % 2 * 10
@@ -59,6 +60,12 @@ for i, p in enumerate(PISTAS):
         for r in (0, 1):
             c = q[0] + nv * (a + 2) + t * r * 4
             d.rectangle([*(c - 2), *(c + 2)], fill=(250, 250, 250) if (a // 4 + r) & 1 else (20, 20, 20))
+    grades.append((np.array(mask.resize((128, 128), Image.BOX)) > 100).astype(np.uint8).tobytes())
+    w = q[(np.arange(129) % 128) * n // 128]
+    tg = np.roll(w[:128], -1, 0) - np.roll(w[:128], 1, 0); tg /= np.linalg.norm(tg, axis=1)[:, None]
+    nv = np.stack((-tg[:, 1], tg[:, 0]), 1); nv = np.vstack((nv, nv[:1]))
+    rotas.append([np.round(w + nv * larg * f).astype(int) & 1023 for f in (-0.27, 0.27, 0.0)])
+    passo.append(float(np.linalg.norm(np.diff(w, axis=0), axis=1).mean()))
     pal_im = im.quantize(127, method=Image.Quantize.MEDIANCUT)
     pal = np.array(pal_im.getpalette()[:127 * 3]).reshape(-1, 3)
     pix = np.array(pal_im)
@@ -78,19 +85,44 @@ for i, p in enumerate(PISTAS):
     starts.append((int(s[0]), int(s[1]), int(h) & 0xFFFF))
     im.resize((256, 256)).save(B / f"mapa{i}.png")
 
-# ---- cars: 64x64 sprite, rows of 8 tiles padded to the 16-tile OBJ table
+# ---- cars: one 128 tile block (8 rows of 16): 64px, 32px, 20px and 12px; 4x4 tiles left free for the font
+def tile4(t):
+    out = bytearray()
+    for par in (0, 2):
+        for y in range(8):
+            for pl in (par, par + 1):
+                out.append(sum(((int(t[y, x]) >> pl) & 1) << (7 - x) for x in range(8)))
+    return bytes(out)
 carros, cpal = [], []
 for nome in ORDEM:
-    pal, (ix,) = indexar([renderizar(nome, 64)], 15)
-    out = bytearray()
-    for ty in range(8):
-        for tx in range(16):
-            t = ix[ty * 8:ty * 8 + 8, tx * 8:tx * 8 + 8] if tx < 8 else np.zeros((8, 8), np.uint8)
-            for par in (0, 2):
-                for y in range(8):
-                    for pl in (par, par + 1):
-                        out.append(sum(((int(t[y, x]) >> pl) & 1) << (7 - x) for x in range(8)))
-    carros.append(bytes(out)); cpal.append(words([0] + [bgr(c) for c in pal]))
+    pal, ims = indexar([renderizar(nome, t) for t in (64, 32, 20, 12)], 15)
+    folha = np.zeros((64, 128), np.uint8)
+    folha[:, :64] = ims[0]
+    folha[:32, 64:96] = ims[1]
+    folha[12:32, 102:122] = ims[2]
+    folha[52:64, 74:86] = ims[3]
+    carros.append(b"".join(tile4(folha[y:y + 8, x:x + 8]) for y in range(0, 64, 8) for x in range(0, 128, 8)))
+    cpal.append(words([0] + [bgr(c) for c in pal]))
+
+# ---- HUD font (the 5x7 font of the console core), 32 tiles: two 4x4 holes
+game = (AQUI.parent / "ps1" / "src" / "game.c").read_text()
+import re
+chars = re.search(r'FONT_CHARS\[\] = "(.*?)";', game).group(1)
+corpo = game[game.index("FONT[][7] = {") + 13:]
+glifos = {c: list(map(int, g.split(","))) for c, g in zip(chars, re.findall(r"\{([\d,]+)\}", corpo))}
+HUD = "0123456789/VPFIMKH" + " " * 14
+fonte = bytearray()
+for ch in HUD:
+    t = np.zeros((8, 8), np.uint8)
+    if ch == "/":
+        for y in range(7): t[y, 5 - y * 4 // 6] = 1
+    elif ch != " ":
+        for y in range(7):
+            for x in range(5):
+                if glifos[ch][y] >> (4 - x) & 1: t[y, x + 1] = 1
+    t[1:][(t[:-1] == 1) & (t[1:] == 0)] = 2          # drop shadow
+    fonte += tile4(t)
+(B / "fonte.bin").write_bytes(fonte)
 
 # ---- perspective: per angle two HDMA tables (M7A/M7B and M7C/M7D), lines 64..223
 N = 128
@@ -119,6 +151,7 @@ def banco(n, nome, partes):
     inc.append(f'.segment "B{n}"\n{nome}: .incbin "build/{nome}.bin"')
 for j in range(3): banco(j + 1, f"maps{j}", maps[j * 2:j * 2 + 2])
 banco(4, "cars", carros)
+for j in range(2): banco(8 + j, f"grids{j}", grades[j * 4:j * 4 + 4])
 for j in range(3): banco(5 + j, f"persp{j}", persp[j * 50:(j + 1) * 50])
 def tab(nome, v, tipo=".word"): inc.append(f"{nome}: {tipo} " + ",".join(map(str, v)))
 inc.append('.segment "CODE"')
@@ -132,4 +165,20 @@ inc.append(f"PERSP_HALF = {TAM}")
 (B / "pals.bin").write_bytes(b"".join(palettes)); (B / "cpal.bin").write_bytes(b"".join(cpal))
 inc.append('pals: .incbin "build/pals.bin"\ncpals: .incbin "build/cpal.bin"')
 tab("sine", [int(round(math.sin(math.tau * i / 256) * 256)) & 0xFFFF for i in range(320)])
+inc.append('fonte: .incbin "build/fonte.bin"')
+tab("grid_lo", [f".loword(grids{i//4}+{(i%4)*16384})" for i in range(5)])
+tab("grid_bank", [f"^grids{i//4}" for i in range(5)], ".byte")
+for i in range(5):
+    for l in range(3):
+        tab(f"wx{i}_{l}", rotas[i][l][:, 0]); tab(f"wy{i}_{l}", rotas[i][l][:, 1])
+tab("way_x", [f"wx{i}_{l}" for i in range(5) for l in range(3)])
+tab("way_y", [f"wy{i}_{l}" for i in range(5) for l in range(3)])
+top = [round(c["vel_max"] / 150 * 0x300) for c in CARROS]
+tab("car_top", top)
+tab("car_acc", [round(c["acel"] * 0.65) for c in CARROS])
+tab("car_turn", [round(c["direcao"] * 330) for c in CARROS])
+tab("rival_spd", [round(top[c] / passo[i]) for i in range(5) for c in range(6)])
+f = [max(1, i) for i in range(512)]
+tab("ytab", [min(255, round(48 + 4480 / v)) for v in f], ".byte")
+tab("xtab", [min(2047, round(160 * 256 / v)) for v in f])
 (B / "dados.inc").write_text("\n".join(inc) + "\n")
