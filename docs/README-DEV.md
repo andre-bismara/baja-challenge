@@ -330,3 +330,9 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 
 ## Test status of 1.5.2
 `testar_todos.sh` PASS (picture and sound): snes, megadrive, gamegear, dreamcast, pc; PASS core, motor, android; SKIP n64 (no plugin). PS1 and PS2 built, not run. Not verified: real hardware, installers, a full Game Gear championship, the ruins lightning on screen, 30 fps on Game Gear (not measured).
+
+## SNES HiROM port (experimental, stages 1 and 2)
+- `consoles/snes_hirom/`: new code, 512 KB HiROM (map mode $21). The shipped SNES build (`consoles/snes`) is unchanged. Build: `bash consoles/snes_hirom/build.sh` (output in `build/`, not in `dist/`).
+- `gen.py` builds from the PC data: Mode 7 maps of the 5 tracks (banks C1-C3), 6 car sprites (C4), per-angle perspective HDMA tables for 128 angles (C5-C7).
+- Controls: B gas, Y brake, left/right steer, Select next track, X next car.
+- Tested in mednafen: boot, Sertão track, driving and steering, track change. Missing: rivals, collisions, off-road, jumps/relief, scenery, HUD, laps, modes, menus, sound. Frame rate not measured; no real hardware.
