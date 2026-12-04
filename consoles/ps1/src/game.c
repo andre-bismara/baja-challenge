@@ -98,7 +98,10 @@ typedef struct {
     Color col;
 } Car;
 
-enum { ST_SPLASH, ST_TITLE, ST_COUNT, ST_RACE, ST_PAUSE, ST_FINISH, ST_CHAMP };
+enum { ST_SPLASH, ST_TITLE, ST_COUNT, ST_RACE, ST_PAUSE, ST_FINISH, ST_CHAMP, ST_INTRO };
+#ifdef INTRO_VIDEO
+static int introTick;
+#endif
 
 /* Four camera views, switched with BTN_CAM: 0 behind, 1 behind and closer, 2 inside the car,
    3 track only (no car in sight). Each view is a row of numbers; the camera glides between
@@ -614,6 +617,9 @@ void game_init(void)
 {
     state = ST_SPLASH; trackNo = 0; carNo = 0; set_car(&player, 0); build_track();
     snd_options(optStereo, optSfx, optMusic);
+#ifdef INTRO_VIDEO
+    state = ST_INTRO; introTick = 0;
+#endif
 }
 
 enum { P_RESUME, P_OUTPUT, P_SFX, P_MUSIC, P_UNIT, P_QUIT, P_ROWS };
@@ -638,6 +644,13 @@ void game_update(int btn)
     int hit = btn & ~prevButtons;
     prevButtons = btn;
     frameCount++;
+#ifdef INTRO_VIDEO
+    if (state == ST_INTRO) {
+        if (++introTick < 300 && !(hit & (BTN_START | BTN_ACCEL))) { snd_track(6); return; }
+        state = ST_SPLASH; snd_track(0);        /* the menu song follows at once */
+        return;
+    }
+#endif
 
     switch (state) {
     case ST_SPLASH:     /* start screen: a car spinning on the first track */
@@ -1457,6 +1470,13 @@ void game_render(void)
     Vec c, at; int rx, rz, camS, yawHeading, camX;
     char buf[40], *d;
 
+#ifdef INTRO_VIDEO
+    if (state == ST_INTRO) {
+        gfx_rect(0, 0, SCREEN_W, SCREEN_H, 0, 0, 0);
+        gfx_intro(introTick / 3 > 99 ? 99 : introTick / 3);
+        return;
+    }
+#endif
     focalNow = FOCAL - (state >= ST_RACE ? player.speed * 22 / CARS[carNo].top : 0);
     camS = player.s - vBack;
     track_at(camS + 750, &c, &rx, &rz);

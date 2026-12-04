@@ -16,6 +16,8 @@ done
 ffmpeg -v error -y -i $A/motor.wav -ac 1 -ar 22050 -f s16le build/cd/MOTOR.RAW
 python3 ../comum/gen_ceu.py ps2 build/cd
 python3 ../comum/gen_pc.py ps2 build/cd
+python3 ../comum/enc_adpcm.py ../../jogo/intro/intro.ogg build/cd/INTRO.ADP
+python3 ../comum/gen_intro.py ps2 build/cd
 genisoimage -quiet -sysid PLAYSTATION -V BAJA_CHALLENGE -o build/baja.iso build/cd
 mkdir -p ../../dist
 chdman createcd -i build/baja.iso -o ../../dist/BajaChallenge-1.7.0-PS2.chd -f

@@ -1,10 +1,10 @@
 100350ffea4f249eee91b7f82f98febf993630c3568427a201dd408ccfb57279  BajaChallenge-1.7.0-Android.apk
-284ab9de95ec2b6c3a86d7eb4137435f89c30d58ac5cc1e58894bedaddb348cf  BajaChallenge-1.7.0-Dreamcast.chd
+519e5d43e5dd0cf316e478af6cb0959d936c9374bc0a358ce3156d796e99fff4  BajaChallenge-1.7.0-Dreamcast.chd
 6f936ba83340e6f11f39a9ec9e504ab0c97d22f4abaae57925a92f5dcc1e2626  BajaChallenge-1.7.0-GameGear.zip
 a5b92c0b4686c2e95979e431f99a7f0555b10b94cad7eb28d8375a4ec561751f  BajaChallenge-1.7.0-MegaDrive.zip
 fd0a3d497d40c6205675839b1ffb8b2b105ba3186ddbddc95c221807b4e06c21  BajaChallenge-1.7.0-N64.zip
 bd43dcef4415814a8a64ce366250ae07de8bb94d82678e24d1626a12a4491ef0  BajaChallenge-1.7.0-PS1.chd
-aacc64d07aad001cc0837ab00ffd5eff6c9a4fbf32e05629ed349971396003e8  BajaChallenge-1.7.0-PS2.chd
+fd381db29e48af5a2e45f438c71f56d595b22f12973321a297116e26704f85ba  BajaChallenge-1.7.0-PS2.chd
 f52f5dcc30001d8774fe11dbfdac0a3cca9050b065115a391935608241e8ec7c  BajaChallenge-1.7.0-SNES.zip
 35f2c1d73397d0c29f368cebf46c465cd0d4cbaa2c562cf2b28fceabc3cf743e  BajaChallenge-1.7.0-Setup.exe
 6b44288998ac7c2255853a18ad61d41c9ba52b7048d32dbbf981e87b4aa5723a  BajaChallenge-1.7.0-macOS-AppleSilicon.dmg

@@ -79,6 +79,31 @@ void gfx_road(const TexT (*p)[4], int n, int track)
     pvr_prim(&hdr, sizeof hdr);
 }
 
+/* one intro frame (256x144 in a 256x256 texture), drawn 640x360 in the middle */
+static pvr_ptr_t intro_tex;
+static pvr_poly_hdr_t intro_hdr;
+const void *intro_frame(int frame);
+void gfx_intro(int frame)
+{
+    static int shown = -1;
+    if (!intro_tex) {
+        pvr_poly_cxt_t cxt;
+        if (!(intro_tex = pvr_mem_malloc(256 * 256 * 2))) return;
+        pvr_poly_cxt_txr(&cxt, PVR_LIST_OP_POLY, PVR_TXRFMT_RGB565 | PVR_TXRFMT_NONTWIDDLED, 256, 256, intro_tex, PVR_FILTER_BILINEAR);
+        cxt.gen.culling = PVR_CULLING_NONE;
+        pvr_poly_compile(&intro_hdr, &cxt);
+    }
+    if (frame != shown) {
+        const void *d = intro_frame(frame);
+        if (!d) return;
+        pvr_txr_load((void *)d, intro_tex, 256 * 144 * 2); shown = frame;
+    }
+    depth += 0.001f;
+    pvr_prim(&intro_hdr, sizeof intro_hdr);
+    tvertex(0, 60, 0, 0, 0); tvertex(640, 60, 1, 0, 0); tvertex(0, 420, 0, 0.5605f, 0); tvertex(640, 420, 1, 0.5605f, 1);
+    pvr_prim(&hdr, sizeof hdr);
+}
+
 void gfx_begin(void)
 {
     pvr_wait_ready();

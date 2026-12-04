@@ -16,7 +16,7 @@
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
 
-static const char *TRACK_FILE[6] = { "musica_menu.adp", "musica_dunas.adp", "musica_mata.adp", "musica_canion.adp", "musica_cidade.adp", "musica_apocalipse.adp" };
+static const char *TRACK_FILE[7] = { "musica_menu.adp", "musica_dunas.adp", "musica_mata.adp", "musica_canion.adp", "musica_cidade.adp", "musica_apocalipse.adp", "intro.adp" };
 static const uint8_t *music;              /* current track, ADPCM */
 static uint32_t music_len;                /* samples */
 static Adp adp;
@@ -52,9 +52,29 @@ static int16_t *gd_load(const char *name, uint32_t *samples)
     return NULL;
 }
 
+/* INTRO.BIN: 36 sectors a frame, read as shown (the songs are already in RAM, the drive is free) */
+static uint32_t intro_lba;
+static void find_intro(void)
+{
+    uint32_t dir, left, off;
+    if (cdrom_read_sectors(sec, GD_FAD(45000 + 16), 1) != ERR_OK) return;
+    dir = le32(sec + 156 + 2); left = (le32(sec + 156 + 10) + 2047) / 2048;
+    for (; left; left--, dir++) {
+        if (cdrom_read_sectors(sec, GD_FAD(dir), 1) != ERR_OK) return;
+        for (off = 0; off < 2048 && sec[off]; off += sec[off])
+            if (sec[off + 32] >= 9 && !strncasecmp((const char *)sec + off + 33, "INTRO.BIN", 9)) { intro_lba = le32(sec + off + 2); return; }
+    }
+}
+const void *intro_frame(int frame)
+{
+    static uint8_t buf[36 * 2048] __attribute__((aligned(32)));
+    if (!intro_lba || cdrom_read_sectors(buf, GD_FAD(intro_lba + frame * 36), 36) != ERR_OK) return NULL;
+    return buf;
+}
+
 /* Everything is read once at boot (about 9 MB of the 16 MB of RAM, songs in ADPCM): no disc access while playing. */
-static int16_t *track_data[6], *motor;
-static uint32_t track_len[6], motor_len;
+static int16_t *track_data[7], *motor;
+static uint32_t track_len[7], motor_len;
 void gfx_set_sky(int i, const void *data);
 static void load_skies(void)
 {
@@ -85,7 +105,7 @@ static void load_tracks(void)
 {
     int t;
     cdrom_reinit();
-    for (t = 0; t < 6; t++) {
+    for (t = 0; t < 7; t++) {
         track_data[t] = gd_load(TRACK_FILE[t], &track_len[t]);
         track_len[t] *= 4;                  /* gd_load counts 16-bit words: 4 samples each */
         printf("audio %s: %u samples\n", TRACK_FILE[t], (unsigned)track_len[t]);
@@ -167,6 +187,7 @@ int main(int argc, char **argv)
     load_tracks();
     load_skies();
     load_roads();
+    find_intro();
     snd_stream_init();
     h = snd_stream_alloc(stream_cb, 16384);
     snd_stream_start(h, 44100, 0);
@@ -176,7 +197,7 @@ int main(int argc, char **argv)
     for (;;) {
         if (trk_want != trk) {
             int ok;
-            trk = trk_want; ok = trk >= 0 && trk < 6 && track_len[trk];
+            trk = trk_want; ok = trk >= 0 && trk < 7 && track_len[trk];
             mutex_lock(&music_lock);
             music = ok ? (const uint8_t *)track_data[trk] : NULL; music_len = ok ? track_len[trk] : 0; adp_reset(&adp);
             mutex_unlock(&music_lock);
