@@ -6,8 +6,9 @@ import numpy as np
 from PIL import Image, ImageDraw
 AQUI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent)); sys.path.insert(0, str(AQUI.parent / "comum"))
-from dados_console import PISTAS, CARROS, ORDEM, tracado
-from sprites_carros import renderizar, indexar
+from dados_console import PISTAS, CARROS, ORDEM, tracado, obstaculos
+from audio16 import ARQUIVOS, brr, decodificar, motor, tabela_motor
+from sprites_carros import renderizar, indexar, prop
 RAIZ = AQUI.parent.parent
 B = AQUI / "build"; B.mkdir(exist_ok=True)
 rng = np.random.default_rng(1)
@@ -26,7 +27,7 @@ def kmeans(x, k, passos=8):
     return c, a
 
 starts, skies, palettes, maps = [], [], [], []
-grades, rotas, passo = [], [], []
+grades, rotas, passo, cena = [], [], [], []
 for i, p in enumerate(PISTAS):
     pts, _ = tracado(p, 900)
     xz = np.array([(x, z) for x, _, z in pts])
@@ -66,6 +67,12 @@ for i, p in enumerate(PISTAS):
     nv = np.stack((-tg[:, 1], tg[:, 0]), 1); nv = np.vstack((nv, nv[:1]))
     rotas.append([np.round(w + nv * larg * f).astype(int) & 1023 for f in (-0.27, 0.27, 0.0)])
     passo.append(float(np.linalg.norm(np.diff(w, axis=0), axis=1).mean()))
+    obs = []
+    for u, lat, kind in obstaculos(i):
+        k = int(u * n); tv = q[(k + 1) % n] - q[k]; tv /= np.linalg.norm(tv)
+        o = q[k] + np.array((-tv[1], tv[0])) * lat * larg / 2
+        obs.append((int(u * 128), int(o[0]) & 1023, int(o[1]) & 1023, kind))
+    cena.append(obs)
     pal_im = im.quantize(127, method=Image.Quantize.MEDIANCUT)
     pal = np.array(pal_im.getpalette()[:127 * 3]).reshape(-1, 3)
     pix = np.array(pal_im)
@@ -181,4 +188,62 @@ tab("rival_spd", [round(top[c] / passo[i]) for i in range(5) for c in range(6)])
 f = [max(1, i) for i in range(512)]
 tab("ytab", [min(255, round(48 + 4480 / v)) for v in f], ".byte")
 tab("xtab", [min(2047, round(160 * 256 / v)) for v in f])
+# ---- scenery sprites (tree/cactus/lamp and rock), 32 and 16 px, one palette per track
+def prop_pc(tipo, pista, t):
+    if tipo == 1 or pista < 3: return prop(tipo, min(pista, 2), t)
+    im = np.zeros((t, t), np.uint8); u = t // 8
+    im[u:t, 3*u:4*u+u//2] = 1 if pista == 3 else 3
+    if pista == 3:
+        im[0:2*u, 2*u:7*u] = 1; im[u:2*u, 5*u:7*u] = 2
+    else:
+        for k in range(3*u): im[4*u-k, 3*u-k] = 1; im[5*u-k, 4*u+k] = 2
+    return im
+CORES = [((32,96,32),(64,160,64),(112,72,40),(192,144,96)), ((0,68,0),(34,136,34),(96,80,64),(160,144,128)),
+         ((96,96,32),(160,160,64),(112,40,24),(176,88,56)), ((80,80,96),(255,224,112),(72,72,88),(128,128,160)),
+         ((56,40,32),(112,80,56),(80,64,56),(136,112,96))]
+big, small, ppal = bytearray(), bytearray(), bytearray()
+for i in range(5):
+    for tipo in (0, 1):
+        for t, dest in ((32, big), (16, small)):
+            im = prop_pc(tipo, i, t)
+            for y in range(0, t, 8):
+                for x in range(0, t, 8): dest += tile4(im[y:y + 8, x:x + 8])
+    ppal += words([0] + [bgr(c) for c in CORES[i]] + [0] * 11)
+(B / "props.bin").write_bytes(big); (B / "props16.bin").write_bytes(small); (B / "ppal.bin").write_bytes(ppal)
+inc.append('props: .incbin "build/props.bin"\nprops16: .incbin "build/props16.bin"\nppals: .incbin "build/ppal.bin"')
+for i in range(5):
+    o = cena[i]
+    tab(f"ox{i}", [a[1] for a in o]); tab(f"oy{i}", [a[2] for a in o]); tab(f"ok{i}", [a[3] for a in o])
+    tab(f"of{i}", [next((j for j, a in enumerate(o) if a[0] >= w), 0) * 2 for w in range(128)])
+for nome in ("ox", "oy", "ok", "of"): tab(nome + "_t", [f"{nome}{i}" for i in range(5)])
+tab("onum", [len(o) * 2 for o in cena])
+saltos = []
+for p_ in PISTAS: saltos += ([int(a[0] * 128) for a in p_["saltos"]] + [999] * 3)[:3]
+tab("jump_t", saltos)
+
+# ---- sound: the SPC700 driver of the shipped SNES build, engine recording, whole songs
+fonte_snd = (AQUI.parent / "snes" / "gen_assets.py").read_text()
+ns = {}
+exec(fonte_snd[fonte_snd.index("def spc():"):fonte_snd.index("# audio RAM image")], ns)
+pr = ns["spc"]()
+img = pr + [0] * (0x100 - len(pr))
+img += [0x10,0x03,0x10,0x03, 0x00,0x04,0x00,0x04, 0x00,0x10,0x00,0x10]
+img += [0] * (0x110 - len(img)); img += [0xB3] + [0x77]*4 + [0x99]*4
+img += [0] * (0x200 - len(img)); img += list(brr(motor(8000, 5456) * 11000, loop=True))
+if (len(img) + 1) & 255 == 0: img.append(0)
+(B / "spc.bin").write_bytes(bytes(img))
+inc.append('.segment "B10"\nspc_image: .incbin "build/spc.bin"\n.segment "CODE"\n' + f"SPC_LEN = {len(img)}")
+et = []
+for c in CARROS:
+    t = tabela_motor([c], 0x400)
+    et += [t[min(63, int(k * 16 * 300 / 768 / 8))] for k in range(64)]
+tab("engine_tab", et)
+musica, ini, fim = bytearray(), [], []
+for nome in ("dunas", "mata", "canion", "cidade", "apocalipse"):
+    a = decodificar(ARQUIVOS / f"musica_{nome}.ogg", 10000, 0.55)[:1000000]
+    d = brr(a[:len(a) // 48 * 48]); d = d[:len(d) // 3 * 3]
+    ini.append(0xD00000 + len(musica)); musica += d; fim.append(0xD00000 + len(musica))
+assert len(musica) <= 0x300000
+(B / "musica.bin").write_bytes(musica)
+for nome, v in (("song_start", ini), ("song_end", fim)): tab(nome, [f"${x:06X}" for x in v], ".dword")
 (B / "dados.inc").write_text("\n".join(inc) + "\n")

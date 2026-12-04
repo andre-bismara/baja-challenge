@@ -331,10 +331,11 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 ## Test status of 1.5.2
 `testar_todos.sh` PASS (picture and sound): snes, megadrive, gamegear, dreamcast, pc; PASS core, motor, android; SKIP n64 (no plugin). PS1 and PS2 built, not run. Not verified: real hardware, installers, a full Game Gear championship, the ruins lightning on screen, 30 fps on Game Gear (not measured).
 
-## SNES HiROM port (experimental, stages 1 to 3)
-- `consoles/snes_hirom/`: new code, 1 MB HiROM. The shipped SNES build (`consoles/snes`) is unchanged. Build: `bash consoles/snes_hirom/build.sh` (output in `build/`).
-- `gen.py`: Mode 7 maps of the 5 tracks (road 1.45x the PC width), car sheets (64/32/20/12 px), HUD font, perspective HDMA tables (128 angles), road grids (banks C8-C9), 129 waypoints x 3 lanes, car stats.
-- Stage 3: per-car top speed/acceleration/steering, off-road halves top speed, 3 rivals on waypoint lanes, bumps, countdown, 3 laps, position, speed in km/h, finish screen (Start restarts). Sprites 8/64.
-- Controls: B gas, Y brake, left/right steer, Select next track, X next car.
-- Branches out of range: convert to branch-over-jmp.
-- Tested in mednafen (use a 1600x1200 Xvfb, a small screen crops the HUD): countdown, driving, off-road slowdown, rivals, and a full 3 lap race on track 1 with a temporary build that glued the player to a rival. Missing: trees/rocks, jumps/relief, modes, championship, pause, menus, sound. Not verified: a full race driven by hand, other tracks' races, frame rate, hardware.
+## SNES HiROM port (experimental, stages 1 to 4)
+- `consoles/snes_hirom/`: new code, 4 MB HiROM FastROM. The shipped SNES build (`consoles/snes`) is unchanged. Build: `bash consoles/snes_hirom/build.sh` (output in `build/`).
+- `gen.py`: Mode 7 maps (road 1.45x the PC width), car sheets, scenery sprites, HUD font, perspective HDMA tables, road grids, waypoints, jumps, SPC700 driver (taken from `consoles/snes/gen_assets.py`) and the 5 track songs in BRR (up to 100 s each, from $D00000).
+- 30 pictures a second with two logic steps each (`sub2`; crashes and rival projection once per picture).
+- Controls: B gas, Y brake, left/right steer, Select next track, X next car, A fps counter.
+- Traps: branches out of range become branch-over-jmp; keep phx/plx balanced (an extra phx froze the game at the start).
+- Tests in mednafen (1600x1200 Xvfb): 30-31 fps on the counter in tracks 1 and 4, scenery, driving, off-road, sound not silent, full 3 lap race on track 1 with a temporary build glued to a rival. Not verified: jumps on screen, scenery crashes, sound by ear, tracks 2, 3 and 5, a race driven by hand, hardware.
+- Missing: relief, pause, menus, modes, championship.
