@@ -46,6 +46,7 @@ Off-road 3D racing game written in **Python** with the
 | macOS Intel | [BajaChallenge-1.5.1-macOS-Intel.dmg](dist/BajaChallenge-1.5.1-macOS-Intel.dmg) |
 | Android 7.0 or later | [BajaChallenge-1.5.1-Android.apk](dist/BajaChallenge-1.5.1-Android.apk) |
 | PlayStation (emulator) | [BajaChallenge-1.5.1-PS1.chd](dist/BajaChallenge-1.5.1-PS1.chd) |
+| PlayStation 2 (emulator) | [BajaChallenge-1.5.1-PS2.chd](dist/BajaChallenge-1.5.1-PS2.chd) |
 | Mega Drive (emulator) | [BajaChallenge-1.5.1-MegaDrive.zip](dist/BajaChallenge-1.5.1-MegaDrive.zip) |
 | Super Nintendo (emulator) | [BajaChallenge-1.5.1-SNES.zip](dist/BajaChallenge-1.5.1-SNES.zip) |
 | Nintendo 64 (emulator) | [BajaChallenge-1.5.1-N64.zip](dist/BajaChallenge-1.5.1-N64.zip) |
@@ -390,6 +391,7 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 | macOS Intel | [BajaChallenge-1.5.1-macOS-Intel.dmg](dist/BajaChallenge-1.5.1-macOS-Intel.dmg) |
 | Android 7.0 ou superior | [BajaChallenge-1.5.1-Android.apk](dist/BajaChallenge-1.5.1-Android.apk) |
 | PlayStation (emulador) | [BajaChallenge-1.5.1-PS1.chd](dist/BajaChallenge-1.5.1-PS1.chd) |
+| PlayStation 2 (emulador) | [BajaChallenge-1.5.1-PS2.chd](dist/BajaChallenge-1.5.1-PS2.chd) |
 | Mega Drive (emulador) | [BajaChallenge-1.5.1-MegaDrive.zip](dist/BajaChallenge-1.5.1-MegaDrive.zip) |
 | Super Nintendo (emulador) | [BajaChallenge-1.5.1-SNES.zip](dist/BajaChallenge-1.5.1-SNES.zip) |
 | Nintendo 64 (emulador) | [BajaChallenge-1.5.1-N64.zip](dist/BajaChallenge-1.5.1-N64.zip) |
