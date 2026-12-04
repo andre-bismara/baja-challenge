@@ -71,6 +71,8 @@ sp:      .res 2
 wins:    .res 2
 ahead:   .res 2
 kk:      .res 2
+mvol:    .res 2          ; music volume 0..4
+svol:    .res 2          ; effects volume 0..4
 
 .segment "BSS"
 oam:     .res 544
@@ -166,6 +168,9 @@ fast:   sep #$20
         rep #$30
         lda #3
         sta laps
+        lda #4
+        sta mvol
+        sta svol
         lda #$FFFF
         sta msong
         sep #$20
@@ -333,7 +338,7 @@ paused: lda hit
         beq @nu
         lda row_
         bne @u
-        lda #3
+        lda #5
 @u:     dec a
         sta row_
         jmp beep
@@ -341,7 +346,7 @@ paused: lda hit
         beq @nd
         lda row_
         inc a
-        cmp #3
+        cmp #5
         bcc @d
         lda #0
 @d:     sta row_
@@ -351,10 +356,28 @@ paused: lda hit
         lda row_
         beq @resume
         cmp #1
-        bne @quit
+        bne @vol
         lda mph
         eor #1
         sta mph
+        jmp beep
+@vol:   cmp #4
+        beq @quit
+        dec a
+        dec a                   ; 0 = music, 1 = effects
+        asl a
+        tax
+        lda hit
+        bit #$0200              ; left lowers, the others raise
+        bne @down
+        lda mvol,x
+        cmp #4
+        bcs @r
+        inc mvol,x
+        jmp beep
+@down:  lda mvol,x
+        beq @r
+        dec mvol,x
         jmp beep
 @quit:  lda hit
         bit #$8080
@@ -1753,12 +1776,33 @@ send_music:
         sta mptr+2
 @in:    rts
 
-sound:  ldx #$4800
-        lda state
-        cmp #4
-        bne @vm
-        ldx #0
-@vm:    txa
+sound:  lda svol              ; beep and crash voices
+        asl a
+        tax
+        lda beep_vol,x
+        ora #$0030
+        phx
+        jsr dsp
+        plx
+        lda beep_vol,x
+        ora #$0031
+        phx
+        jsr dsp
+        plx
+        lda thud_vol,x
+        ora #$0040
+        phx
+        jsr dsp
+        plx
+        lda thud_vol,x
+        ora #$0041
+        jsr dsp
+        lda mvol
+        asl a
+        tax
+        lda music_vol,x
+        tax
+        txa
         ora #$0010
         phx
         jsr dsp
@@ -1787,7 +1831,11 @@ sound:  ldx #$4800
         and #$FF00
         ora #$0003
         jsr dsp
-        ldx #$2000
+        lda svol
+        asl a
+        tax
+        lda engine_vol,x
+        tax
         lda state
         cmp #3
         bcc @ve
@@ -1858,6 +1906,11 @@ sound:  ldx #$4800
         bne @send
         bra @feed
 @done:  rts
+
+music_vol:  .word $0000, $1200, $2400, $3600, $4800
+engine_vol: .word $0000, $0800, $1000, $1800, $2000
+beep_vol:   .word $0000, $0C00, $1800, $2400, $3000
+thud_vol:   .word $0000, $1000, $2000, $3000, $4000
 
 beep:   lda #$005C
         jsr dsp
@@ -2056,7 +2109,15 @@ pause_screen:
         beq @u
         ldy #s_mph
 @u:     jsr print
-        STR s_sair, 72, 120
+        STR s_musica, 72, 120
+        AT 144, 120
+        lda mvol
+        jsr char
+        STR s_efeitos, 72, 136
+        AT 144, 136
+        lda svol
+        jsr char
+        STR s_sair, 72, 152
         ldy #88
         jmp cursor
 

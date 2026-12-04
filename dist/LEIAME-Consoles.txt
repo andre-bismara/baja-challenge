@@ -24,7 +24,8 @@ SUPER NINTENDO - BajaChallenge-1.6.0-SNES.zip (Mode 7, HiROM 4 MB)
   Emuladores: Snes9x, bsnes, Mesen.
   Menu: cima/baixo escolhe, esquerda/direita muda (pista, carro, voltas,
   modo), Start comeca. Corrida: B acelera, Y freia, Start pausa
-  (continuar, km/h ou mph, sair). A mostra os quadros por segundo.
+  (continuar, km/h ou mph, musica,
+  efeitos, sair). A mostra os quadros por segundo.
 
 GAME GEAR - BajaChallenge-1.6.0-GameGear.zip
   botao 2 acelera, 1 freia.

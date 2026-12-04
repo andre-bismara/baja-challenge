@@ -85,7 +85,7 @@ PS1 and N64 use the clean sectional car models (PC proportions and paint); N64 u
 ## What is new in 1.6.0
 
 - **Super Nintendo rewritten from scratch** (4 MB HiROM FastROM) from the PC game: 30 pictures per second, Mode 7 tracks and car models from the PC, scenery, jumps, 5 tracks, 6 cars, title menu, 1 to 10 laps, championship, pause with km/h or mph.
-- **Lost compared with the old SNES build:** the 4 cameras, hills/relief, handbrake and the sound volume options.
+- **Lost compared with the old SNES build:** the 4 cameras, hills/relief and handbrake. Music and effects volume are back in the pause menu.
 - All systems rebuilt as 1.6.0.
 
 ## What is new in 1.5.2 (+0.0.1)
@@ -437,7 +437,7 @@ PS1 e N64 usam os modelos limpos feitos por seções (proporções e pintura do 
 ## Novidades da 1.6.0
 
 - **Super Nintendo refeito do zero** (HiROM FastROM de 4 MB) a partir do jogo do PC: 30 quadros por segundo, pistas em Mode 7 e carros dos modelos do PC, cenário, saltos, 5 pistas, 6 carros, menu, 1 a 10 voltas, campeonato e pausa com km/h ou mph.
-- **O que saiu em relação ao SNES antigo:** as 4 câmeras, o relevo, o freio de mão e as opções de volume.
+- **O que saiu em relação ao SNES antigo:** as 4 câmeras, o relevo, o freio de mão. O volume de música e efeitos voltou ao menu de pausa.
 - Todos os sistemas recompilados como 1.6.0.
 
 ## Novidades da 1.5.2 (+0.0.1)
