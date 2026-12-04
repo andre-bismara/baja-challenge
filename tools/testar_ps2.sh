@@ -63,7 +63,7 @@ export DISPLAY=:98 LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb PATH=$R/tools/cac
 Xvfb :98 -screen 0 1024x768x24 >/dev/null 2>&1 & X=$!; sleep 2
 pulseaudio --check 2>/dev/null || pulseaudio -D --exit-idle-time=-1 >/dev/null 2>&1; sleep 1
 pactl load-module module-null-sink sink_name=cap >/dev/null; pactl set-default-sink cap
-"$PCSX2/AppRun" -batch -fastboot -- "$R/dist/BajaChallenge-1.5.2-PS2.chd" >$O/emu.log 2>&1 & P=$!
+"$PCSX2/AppRun" -batch -fastboot -- "$R/dist/BajaChallenge-1.6.0-PS2.chd" >$O/emu.log 2>&1 & P=$!
 sleep 25
 W=$(xdotool search --onlyvisible --name . | tail -1); xdotool windowfocus $W; sleep 1
 xdotool keydown Return; sleep .4; xdotool keyup Return; sleep 1; xdotool keydown x; sleep 15

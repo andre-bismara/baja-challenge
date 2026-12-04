@@ -61,6 +61,16 @@ last:    .res 2
 showfps: .res 2
 sub2:    .res 2
 lastv:   .res 2
+row_:    .res 2          ; cursor of the menu or the pause
+laps:    .res 2
+champ:   .res 2
+stage:   .res 2
+pstate:  .res 2
+mph:     .res 2
+sp:      .res 2
+wins:    .res 2
+ahead:   .res 2
+kk:      .res 2
 
 .segment "BSS"
 oam:     .res 544
@@ -73,6 +83,7 @@ rf:      .res 6          ; forward distance from the camera
 rsx:     .res 6
 rwait:   .res 6
 done:    .res 6
+points:  .res 8          ; championship: sum of places, player then rivals
 
 .segment "CODE"
 .macro DMA0 mode, reg, src, len
@@ -152,7 +163,17 @@ fast:   sep #$20
         jsr spc_boot
         stz spcn
         sep #$20
+        rep #$30
+        lda #3
+        sta laps
+        lda #$FFFF
+        sta msong
+        sep #$20
         jsr load_track
+        rep #$20
+        lda #3
+        sta state               ; title menu
+        sep #$20
 
 main:   jsr wait_vblank
         jsr video
@@ -167,6 +188,7 @@ main:   jsr wait_vblank
         eor prev
         and pad
         sta hit
+        jsr ui
         lda #1                  ; 30 pictures a second, two logic steps for each
         sta sub2
         jsr game
@@ -181,45 +203,241 @@ main:   jsr wait_vblank
         lda showfps
         eor #1
         sta showfps
-@nf:    rep #$20
-        sep #$20
-        rep #$10
-        lda hit+1
-        bit #$20                ; select: next track
-        beq @nt
-        rep #$20
-        lda track
-        inc a
-        cmp #5
-        bcc @st
-        lda #0
-@st:    sta track
-        sep #$20
+@nf:    jmp main
+
+; ---- menu, pause and finish screens. A 16, X 16
+.a16
+.i16
+reload: sep #$20
         jsr load_track
-        bra main
-@nt:    lda hit
-        bit #$40                ; X: next car
-        beq @ns
-        rep #$20
-        lda car
-        inc a
-        cmp #6
-        bcc @sc
-        lda #0
-@sc:    sta car
-        sep #$20
-        jsr load_track
-        bra main
-@ns:    lda hit+1
-        bit #$10                ; start after the finish: again
-        bne *+5
-        jmp main
+        rep #$30
+        rts
+
+to_menu:
+        stz stage
+        jsr reload
+        lda #3
+        sta state
+        stz row_
+        rts
+
+ui:     lda state
+        cmp #3
+        beq menu
+        cmp #4
+        bne @n4
+        jmp paused
+@n4:    cmp #2
+        bne @n2
+        jmp finished
+@n2:    cmp #5
+        bne @race
+        lda hit
+        bit #$1000
+        beq @r
+        jmp to_menu
+@race:  lda hit
+        bit #$1000              ; start: pause
+        beq @r
         lda state
+        sta pstate
+        lda #4
+        sta state
+        stz row_
+        jsr beep
+@r:     rts
+
+menu:   lda hit
+        bit #$1000
+        beq @nst
+        stz stage
+        stz wins
+        stz points
+        stz points+2
+        stz points+4
+        stz points+6
+        lda champ
+        beq @go
+        stz track
+@go:    jmp reload              ; new race: countdown
+@nst:   bit #$0800              ; up
+        beq @nu
+        lda row_
+        dec a
+        and #3
+        sta row_
+        jmp beep
+@nu:    bit #$0400              ; down
+        beq @nd
+        lda row_
+        inc a
+        and #3
+        sta row_
+        jmp beep
+@nd:    ldx #1
+        bit #$0100              ; right
+        bne @chg
+        ldx #$FFFF
+        bit #$0200              ; left
+        bne @chg
+        rts
+@chg:   stx sp
+        lda row_
+        bne @nt
+        lda track               ; track
+        clc
+        adc sp
+        bpl @t1
+        lda #4
+@t1:    cmp #5
+        bcc @t2
+        lda #0
+@t2:    sta track
+        bra @rl
+@nt:    cmp #1
+        bne @nc
+        lda car
+        clc
+        adc sp
+        bpl @c1
+        lda #5
+@c1:    cmp #6
+        bcc @c2
+        lda #0
+@c2:    sta car
+@rl:    jsr reload
+        lda #3
+        sta state
+        rts
+@nc:    cmp #2
+        bne @mode
+        lda laps
+        clc
+        adc sp
+        bne @l1
+        lda #10
+@l1:    cmp #11
+        bcc @l2
+        lda #1
+@l2:    sta laps
+        jmp beep
+@mode:  lda champ
+        eor #1
+        sta champ
+        jmp beep
+
+paused: lda hit
+        bit #$1000
+        bne @resume
+        bit #$0800
+        beq @nu
+        lda row_
+        bne @u
+        lda #3
+@u:     dec a
+        sta row_
+        jmp beep
+@nu:    bit #$0400
+        beq @nd
+        lda row_
+        inc a
+        cmp #3
+        bcc @d
+        lda #0
+@d:     sta row_
+        jmp beep
+@nd:    bit #$8380              ; B, A, left, right
+        beq @r
+        lda row_
+        beq @resume
+        cmp #1
+        bne @quit
+        lda mph
+        eor #1
+        sta mph
+        jmp beep
+@quit:  lda hit
+        bit #$8080
+        beq @r
+        jmp to_menu
+@resume:
+        lda pstate
+        sta state
+        jmp beep
+@r:     rts
+
+finished:
+        lda hit
+        bit #$1000
+        beq @r
+        lda champ
+        bne @c
+        jmp to_menu
+@c:     lda stage
+        cmp #4
+        bcs @end
+        inc stage
+        lda stage
+        sta track
+        jmp reload
+@end:   lda #5
+        sta state
+@r:     rts
+
+; place of every racer at the flag, added to the championship
+score:  lda champ
+        beq @r
+        lda place
+        clc
+        adc points
+        sta points
+        lda place
+        cmp #1
+        bne @nw
+        inc wins
+@nw:    ldx #4
+@i:     lda #1
+        sta t0
+        lda prog
+        cmp rtot,x
+        bcc @p
+        inc t0
+@p:     ldy #4
+@j:     lda rtot,y
+        cmp rtot,x
+        bcc @n
+        beq @n
+        inc t0
+@n:     dey
+        dey
+        bpl @j
+        lda points+2,x
+        clc
+        adc t0
+        sta points+2,x
+        dex
+        dex
+        bpl @i
+@r:     rts
+
+; final position: 1 + rivals with fewer points (a tie goes to the player with two wins)
+champ_place:
+        lda #1
+        sta t0
+        ldx #4
+@l:     lda points+2,x
+        cmp points
+        bcc @b
+        bne @n
+        lda wins
         cmp #2
-        beq *+5
-        jmp main
-        jsr load_track
-        jmp main
+        bcs @n
+@b:     inc t0
+@n:     dex
+        dex
+        bpl @l
+        lda t0
+        rts
 
 wait_vblank:                    ; next vertical blank, at least two after the last one
         sep #$20
@@ -718,15 +936,14 @@ wrapd:  and #$03FF
         cmp #$0200
         bcc @r
         ora #$FC00
-@r:     rts
+@r:     cmp #0                  ; N and Z must describe the result
+        rts
 
 new_race:
         rep #$30
         stz air
         stz safe
         stz beepn
-        lda #$FFFF
-        sta msong               ; the song of the track starts again
         lda #127
         sta prog
         stz state
@@ -823,6 +1040,20 @@ wpdist: and #127
         rts
 
 game:   lda state
+        cmp #3
+        bcc @live
+        bne @frozen             ; pause and final table
+        lda head                ; menu: the camera looks around
+        clc
+        adc #40
+        sta head
+        lda sub2
+        bne @frozen
+        jsr car_point
+        jsr rivals_place
+@frozen:
+        rts
+@live:  lda state
         bne @go
         dec timer
         bne @idle
@@ -886,23 +1117,30 @@ game:   lda state
 @of:    sta offr
         lda prog
         sta oprog
-        ; progress along the lap: move on when a waypoint ahead is nearer
+        ; progress along the lap: jump to the nearest of the next six waypoints if nearer
         lda prog
         jsr wpdist
         sta final
-        lda prog
-        inc a
+        stz ahead
+        lda #1
+        sta kk
+@wl:    lda prog
+        clc
+        adc kk
         jsr wpdist
         cmp final
-        bcc @adv
+        bcs @wn
+        sta final
+        lda kk
+        sta ahead
+@wn:    inc kk
+        lda kk
+        cmp #7
+        bcc @wl
         lda prog
-        inc a
-        inc a
-        jsr wpdist
-        cmp final
-        bcs @np
-        inc prog
-@adv:   inc prog
+        clc
+        adc ahead
+        sta prog
 @np:    jsr jumps
         jsr rivals_move
         lda sub2
@@ -924,11 +1162,17 @@ game:   lda state
         bne @end
         lda t0
         sta place
+        lda laps
+        inc a
+        xba                     ; * 256
+        lsr a                   ; * 128
+        sta t1
         lda prog
-        cmp #4*128              ; three laps done
+        cmp t1
         bcc @end
         lda #2
         sta state
+        jsr score
 @end:   rts
 
 rivals_move:
@@ -1509,7 +1753,19 @@ send_music:
         sta mptr+2
 @in:    rts
 
-sound:  lda car                 ; engine: pitch from the car and its speed
+sound:  ldx #$4800
+        lda state
+        cmp #4
+        bne @vm
+        ldx #0
+@vm:    txa
+        ora #$0010
+        phx
+        jsr dsp
+        pla
+        ora #$0011
+        jsr dsp
+        lda car                 ; engine: pitch from the car and its speed
         xba
         lsr a
         sta t0                  ; car * 128
@@ -1531,9 +1787,16 @@ sound:  lda car                 ; engine: pitch from the car and its speed
         and #$FF00
         ora #$0003
         jsr dsp
-        lda #$2000
+        ldx #$2000
+        lda state
+        cmp #3
+        bcc @ve
+        ldx #0
+@ve:    txa
+        phx
         jsr dsp
-        lda #$2001
+        pla
+        ora #$0001
         jsr dsp
         lda state               ; countdown beeps
         bne @nb
@@ -1703,7 +1966,121 @@ char:   cmp #16
         sta t1
 .endmacro
 
-hud:    lda showfps
+; zero ended string of glyph indices: Y = address, printed at t0, t1
+print:  sty sp
+@l:     lda (sp)
+        and #$00FF
+        inc sp
+        cmp #254
+        beq @r
+        cmp #255
+        bne @c
+        lda t0
+        clc
+        adc #8
+        sta t0
+        bra @l
+@c:     jsr char
+        bra @l
+@r:     rts
+
+.macro STR s_, x_, y_
+        AT x_, y_
+        ldy #s_
+        jsr print
+.endmacro
+
+number2:                        ; A = 0..99 at t0, t1
+        sta $4204
+        sep #$20
+        lda #10
+        sta $4206
+        rep #$20
+        .repeat 8
+        nop
+        .endrepeat
+        lda $4216
+        sta bt
+        lda $4214
+        jsr char
+        lda bt
+        jmp char
+
+cursor: lda row_                ; y = Y + row * 16
+        asl a
+        asl a
+        asl a
+        asl a
+        sta t1
+        tya
+        clc
+        adc t1
+        sta t1
+        lda #56
+        sta t0
+        ldy #s_cur
+        jmp print
+
+menu_screen:
+        STR s_title, 72, 16
+        STR s_pista, 72, 72
+        AT 128, 72
+        lda track
+        inc a
+        jsr char
+        STR s_carro, 72, 88
+        AT 128, 88
+        lda car
+        inc a
+        jsr char
+        STR s_voltas, 72, 104
+        AT 128, 104
+        lda laps
+        jsr number2
+        AT 72, 120
+        ldy #s_livre
+        lda champ
+        beq @m
+        ldy #s_camp
+@m:     jsr print
+        STR s_start, 108, 184
+        ldy #72
+        jmp cursor
+
+pause_screen:
+        STR s_pausa, 108, 64
+        STR s_cont, 72, 88
+        AT 72, 104
+        ldy #s_kmh
+        lda mph
+        beq @u
+        ldy #s_mph
+@u:     jsr print
+        STR s_sair, 72, 120
+        ldy #88
+        jmp cursor
+
+final_screen:
+        STR s_camp, 88, 64
+        STR s_final, 96, 88
+        jsr champ_place         ; uses t0: before AT
+        pha
+        AT 144, 88
+        lda #12
+        jsr char
+        pla
+        jsr char
+        STR s_start, 108, 184
+        rts
+
+hud:    lda state
+        cmp #3
+        bne @h1
+        jmp menu_screen
+@h1:    cmp #5
+        bne @h2
+        jmp final_screen
+@h2:    lda showfps
         and #1
         beq @nofps
         AT 216, 24
@@ -1726,7 +2103,7 @@ hud:    lda showfps
         CH 11
         lda prog
         xba
-        and #$00FF              ; prog / 256
+        and #$00FF
         asl a
         sta t2
         lda prog
@@ -1736,12 +2113,13 @@ hud:    lda showfps
 @e:     lda t2
         bne @n0
         lda #1
-@n0:    cmp #4
+@n0:    cmp laps
         bcc @n1
-        lda #3
-@n1:    jsr char
+        lda laps
+@n1:    jsr number2
         CH 10
-        CH 3
+        lda laps
+        jsr number2
         AT 216, 8
         CH 12
         lda place
@@ -1762,7 +2140,16 @@ hud:    lda showfps
         rep #$20
         lda $4217
         and #$00FF
-        sta $4204
+        ldx mph
+        beq @kh
+        sta t2                  ; mph = km/h * 5 / 8
+        asl a
+        asl a
+        adc t2
+        lsr a
+        lsr a
+        lsr a
+@kh:    sta $4204
         sep #$20
         lda #100
         sta $4206
@@ -1796,9 +2183,16 @@ hud:    lda showfps
         clc
         adc #4
         sta t0
-        CH 16
-        CH 15
-        CH 17
+        ldy #s_kmh
+        lda mph
+        beq @un
+        ldy #s_mph
+@un:    jsr print
+        lda state
+        cmp #4
+        bne @np
+        jmp pause_screen
+@np:
         lda state
         bne @s1
         AT 124, 80              ; countdown 3 2 1

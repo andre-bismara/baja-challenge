@@ -144,8 +144,8 @@ Traps: N64 tests boot `mktest.py`'s ROM, NOT the shipped one (libdragon IPL3 is 
 - Big feature set = +0.1 (1.3.0 -> 1.4.0, all systems); small fix = +0.0.1. Bump every system every time.
 | Group | Systems | Current |
 |---|---|---|
-| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.5.2 |
-| B | Mega Drive, SNES, Game Gear | 1.5.2 |
+| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.6.0 |
+| B | Mega Drive, SNES, Game Gear | 1.6.0 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
 regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.txt`).
@@ -153,7 +153,7 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 | Group | Where the version lives |
 |---|---|
 | PC | `jogo/__init__.py` (`VERSAO`), `packaging/build_desktop.py` (`VER`), `packaging/Info.plist`, `packaging/instalador.nsi` |
-| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.5.2 = 13), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
+| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.6.0 = 14), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
 | PS1 | `consoles/ps1/CMakeLists.txt`, `consoles/ps1/build.sh` |
 | N64 | `consoles/n64/build.sh` (output name) |
 | Consoles | output names in each `consoles/<sys>/build.sh` (`BajaChallenge-<ver>-<Sys>.<ext>`); Neo Geo also `empacotar.py`, `copiar_verificacao.py` |
@@ -331,11 +331,14 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 ## Test status of 1.5.2
 `testar_todos.sh` PASS (picture and sound): snes, megadrive, gamegear, dreamcast, pc; PASS core, motor, android; SKIP n64 (no plugin). PS1 and PS2 built, not run. Not verified: real hardware, installers, a full Game Gear championship, the ruins lightning on screen, 30 fps on Game Gear (not measured).
 
-## SNES HiROM port (experimental, stages 1 to 4)
-- `consoles/snes_hirom/`: new code, 4 MB HiROM FastROM. The shipped SNES build (`consoles/snes`) is unchanged. Build: `bash consoles/snes_hirom/build.sh` (output in `build/`).
-- `gen.py`: Mode 7 maps (road 1.45x the PC width), car sheets, scenery sprites, HUD font, perspective HDMA tables, road grids, waypoints, jumps, SPC700 driver (taken from `consoles/snes/gen_assets.py`) and the 5 track songs in BRR (up to 100 s each, from $D00000).
-- 30 pictures a second with two logic steps each (`sub2`; crashes and rival projection once per picture).
-- Controls: B gas, Y brake, left/right steer, Select next track, X next car, A fps counter.
-- Traps: branches out of range become branch-over-jmp; keep phx/plx balanced (an extra phx froze the game at the start).
-- Tests in mednafen (1600x1200 Xvfb): 30-31 fps on the counter in tracks 1 and 4, scenery, driving, off-road, sound not silent, full 3 lap race on track 1 with a temporary build glued to a rival. Not verified: jumps on screen, scenery crashes, sound by ear, tracks 2, 3 and 5, a race driven by hand, hardware.
-- Missing: relief, pause, menus, modes, championship.
+## SNES HiROM port (the shipped SNES build since 1.6.0)
+- Code in `consoles/snes_hirom/`; `consoles/snes/build.sh` builds it and writes the zip to `dist/`. `consoles/snes` keeps only that script and `gen_assets.py` (the SPC700 driver is read from it). Older notes about SNES bank 0 and `consoles/snes/main.s` are history.
+- `gen.py`: Mode 7 maps (road 1.45x the PC width), car sheets, scenery sprites, HUD font and strings, perspective HDMA tables, road grids, waypoints, jumps, SPC700 driver and the 5 songs in BRR (from $D00000).
+- 30 pictures a second with two logic steps each (`sub2`). Title menu, laps 1-10, championship, pause (km/h or mph).
+- Lap progress looks at the next six waypoints. `wrapd` must return flags for its result (wrong flags froze the progress on the city track).
+- Traps: branches out of range become branch-over-jmp; keep phx/plx balanced; `champ_place` uses `t0` (the text X).
+- Missing from the old SNES build: 4 cameras, relief, handbrake, sound options.
+
+## Test status of 1.6.0 (kept here, not in the PR text)
+- SNES in mednafen: menu, pause and km/h/mph by screenshot; a one-lap championship through the 5 tracks up to the final screen with a temporary autopilot; earlier stages: 30-31 fps, scenery, driving, sound not silent. Not verified: races driven by hand, jumps on screen, scenery crashes, sound by ear, hardware.
+- `testar_todos.sh snes megadrive gamegear dreamcast core pc android`: all PASS. All binaries rebuilt. Not tested in this version: PS1, PS2 and N64 in an emulator; installers and DMGs not run.

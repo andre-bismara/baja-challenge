@@ -117,7 +117,8 @@ import re
 chars = re.search(r'FONT_CHARS\[\] = "(.*?)";', game).group(1)
 corpo = game[game.index("FONT[][7] = {") + 13:]
 glifos = {c: list(map(int, g.split(","))) for c, g in zip(chars, re.findall(r"\{([\d,]+)\}", corpo))}
-HUD = "0123456789/VPFIMKH" + " " * 14
+HUD = "0123456789/VPFIMKHACELNORSTU>BJG"
+assert len(HUD) == 32
 fonte = bytearray()
 for ch in HUD:
     t = np.zeros((8, 8), np.uint8)
@@ -246,4 +247,11 @@ for nome in ("dunas", "mata", "canion", "cidade", "apocalipse"):
 assert len(musica) <= 0x300000
 (B / "musica.bin").write_bytes(musica)
 for nome, v in (("song_start", ini), ("song_end", fim)): tab(nome, [f"${x:06X}" for x in v], ".dword")
+def texto(nome, t):
+    tab(nome, [255 if c == " " else HUD.index(c) for c in t] + [254], ".byte")
+for nome, t in (("s_title", "BAJA CHALLENGE"), ("s_pista", "PISTA"), ("s_carro", "CARRO"), ("s_voltas", "VOLTAS"),
+                ("s_livre", "LIVRE"), ("s_camp", "CAMPEONATO"), ("s_start", "START"), ("s_pausa", "PAUSA"),
+                ("s_cont", "CONTINUAR"), ("s_sair", "SAIR"), ("s_kmh", "KMH"), ("s_mph", "MPH"),
+                ("s_fim", "FIM"), ("s_final", "FINAL"), ("s_cur", ">")):
+    texto(nome, t)
 (B / "dados.inc").write_text("\n".join(inc) + "\n")
