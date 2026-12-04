@@ -1,4 +1,4 @@
-/* BAJA CHALLENGE - Game Boy and Game Gear. Pseudo-3D road bent by changing the horizontal
+/* BAJA CHALLENGE - Game Gear (5 tracks, 6 cars, championship). Pseudo-3D road bent by changing the horizontal
    scroll every two lines; the stripes move with the palette (per line on Game Boy,
    palette cycling on Game Gear). Cars, trees and rocks are 8x16 sprites. */
 #include <gbdk/platform.h>
@@ -6,31 +6,29 @@
 #include <string.h>
 #include "assets.h"
 
-#ifdef GAMEGEAR
 #define SPR_DX DEVICE_SPRITE_PX_OFFSET_X
 #define SPR_DY DEVICE_SPRITE_PX_OFFSET_Y
 #define MAX_SPR 64
 #define GG_HIDE 224
-#else
-#define SPR_DX 8
-#define SPR_DY 16
-#define MAX_SPR 40
-#define GG_HIDE 0
-#endif
 
 #define HORIZON 56
 #define ROWS 44                   /* road bands of two lines */
 #define SECTIONS 24
-#define LAPS 3
+#define NTRK 5
+#define NCAR 6
 #define RIVALS 3
 #define LAP 24576                 /* lap length in position units */
 #define SPIN 40                   /* logic steps (30 per second) */
 
-/* sprite tiles */
+/* sprite tiles: the four cars of a race use slots 0..3 */
 #define T_BIG(c)  ((c) * 16)              /* 0..63 */
 #define T_MID(c)  (64 + (c) * 4)          /* 64..79 */
 #define T_FAR(c)  (80 + (c) * 2)          /* 80..87 */
 #define T_PROP(k) (88 + (k) * 6)          /* 88..99 */
+extern const uint8_t CAR_BIG0[], CAR_BIG1[];
+static uint8_t slot_car[4] = { 0, 1, 2, 3 };
+static uint8_t laps = 3, champ, stage, flash;
+static uint8_t points[4], wins;
 
 enum { ST_SPLASH, ST_TITLE, ST_COUNT, ST_RACE, ST_PAUSE, ST_FINISH };
 
@@ -69,7 +67,6 @@ static char text[7][20], shadow[7][20];
 static uint8_t scroll[2][ROWS], shade[2][ROWS];
 static volatile uint8_t front, band;
 
-#ifdef GAMEGEAR
 /* Video memory writes with interrupts off: the line interrupt also uses the VDP port. */
 static void vram_copy(uint16_t addr, const uint8_t *src, uint8_t n)
 {
@@ -90,10 +87,8 @@ static void colour(uint8_t i, uint16_t c)             /* background palette */
     VDP_DATA = (uint8_t)c; VDP_DATA = c >> 8;
     __asm__("ei");
 }
-#endif
 
 /* ------------------------------------------------------------------ interrupts */
-#ifdef GAMEGEAR
 static uint8_t *cur_scroll;
 static void line_isr(void)
 {
@@ -109,30 +104,11 @@ static void frame_isr(void)
     VDP_CMD = 0; VDP_CMD = VDP_RSCX;                  /* the sky and the text stay still */
     VDP_CMD = 38; VDP_CMD = VDP_R10;
 }
-#else
-static uint8_t *ps, *pp;
-static void line_isr(void)                   /* every four lines of the road */
-{
-    uint8_t k = band;
-    if (k >= ROWS / 2) return;
-    band = k + 1;
-    if (k != ROWS / 2 - 1) LYC_REG = (HORIZON + 3) + (k << 2);
-    while (STAT_REG & 3) { }                  /* change between two lines */
-    SCX_REG = *ps; ps += 2;
-    BGP_REG = *pp; pp += 2;
-}
-static void frame_isr(void)
-{
-    SCX_REG = 0; BGP_REG = 0xE4; band = 0; LYC_REG = HORIZON - 1;
-    ps = scroll[front]; pp = shade[front];
-}
-#endif
 
 /* ------------------------------------------------------------------ sound */
 static uint8_t song = 255, drum_vol, drum_left, beep_left, crash_left;
 static uint16_t step_at, step_clock;
 
-#ifdef GAMEGEAR
 __sfr __at(0x06) GG_STEREO;
 __sfr __at(0x7F) PSG_PORT;
 static uint8_t lead_vol, bass_vol, noise_side = 0xFF;
@@ -168,65 +144,6 @@ static void sound_tick(void)
 }
 static void drum(uint8_t d) { if (!crash_left && opt_music) { if (d == 1) noise(6, 12, 5); else noise(4, 10, 4); } }
 static void silence_notes(void) { lead_vol = bass_vol = 0; }
-#else
-static uint8_t eng_on, eng_level = 255;
-static void pan(int8_t side)
-{
-    uint8_t v = 0xFF;
-    if (opt_stereo && side) v = side < 0 ? 0x7F : 0xF7;        /* noise on one side only */
-    NR51_REG = v;
-}
-static void sound_init(void)
-{
-    uint8_t i;
-    NR52_REG = 0x80; NR50_REG = 0x77; NR51_REG = 0xFF;
-    NR30_REG = 0;
-    for (i = 0; i < 16; i++) AUD3WAVE[i] = i < 8 ? 0xEC - i * 0x11 : 0x02 + (i - 8) * 0x11;
-    NR30_REG = 0x80;
-}
-static uint8_t level(uint8_t v, uint8_t l) { return (uint8_t)(v * l) / 10; }
-static void noise(uint8_t poly, uint8_t v, uint8_t len)
-{
-    NR41_REG = 0; NR42_REG = (v << 4) | len; NR43_REG = poly; NR44_REG = 0x80;
-}
-static void beep(uint8_t high)
-{
-    uint16_t p = high ? 1899 : 1750;
-    NR10_REG = 0; NR11_REG = 0x80; NR12_REG = level(12, opt_sfx) << 4; NR13_REG = p & 255; NR14_REG = 0x80 | (p >> 8);
-    beep_left = high ? 14 : 8; eng_on = 0;
-}
-static void crash(int8_t side) { pan(side); noise(0x62, level(15, opt_sfx), 5); crash_left = 45; }
-static void engine(uint16_t p)
-{
-    uint8_t v;
-    if (beep_left) return;
-    v = p ? level(7, opt_sfx) : 0;
-    if (!v) { if (eng_on || eng_level) { NR12_REG = 0; eng_on = 0; eng_level = 0; } return; }
-    NR13_REG = p & 255;
-    if (!eng_on || v != eng_level) {
-        NR10_REG = 0; NR11_REG = 0x00; NR12_REG = v << 4; NR14_REG = 0x80 | (p >> 8); eng_on = 1; eng_level = v;
-    } else NR14_REG = p >> 8;
-}
-static void lead(uint16_t p)
-{
-    uint8_t v = level(10, opt_music);
-    if (!p || !v) return;
-    NR21_REG = 0x80; NR22_REG = (v << 4) | 3; NR23_REG = p & 255; NR24_REG = 0x80 | (p >> 8);
-}
-static void bass(uint16_t p)
-{
-    if (!p) return;
-    NR32_REG = !opt_music ? 0 : opt_music > 7 ? 0x20 : opt_music > 3 ? 0x40 : 0x60;
-    NR31_REG = 0xC0; NR33_REG = p & 255; NR34_REG = 0xC0 | (p >> 8);
-}
-static void drum(uint8_t d)
-{
-    if (crash_left || !opt_music) return;
-    if (d == 1) noise(0x55, level(10, opt_music), 1); else noise(0x31, level(8, opt_music), 1);
-}
-static void sound_tick(void) { if (crash_left && !--crash_left) pan(0); }
-static void silence_notes(void) { NR22_REG = 0; NR32_REG = 0; }
-#endif
 
 static void sound(uint8_t elapsed)            /* once per picture */
 {
@@ -289,15 +206,11 @@ static void flush_text(void)
             line[x] = c > ' ' ? FONT_TILE[c - 32] : 0;
             if (y == 6 && c <= ' ') line[x] = HILL_TILE[x & 3];
         }
-#ifdef GAMEGEAR
         {
             uint8_t w[40];
             for (x = 0; x < 20; x++) { w[x << 1] = line[x]; w[(x << 1) + 1] = 0; }
             vram_copy(((uint16_t)(shadow_VDP_R2 & 0x0E) << 10) + (uint16_t)(y + 3) * 64u + 12, w, 40);
         }
-#else
-        set_bkg_tiles(0, y, 20, 1, line);
-#endif
     }
 }
 
@@ -306,11 +219,7 @@ static void put(int16_t x, int16_t y, uint8_t t, uint8_t attr)     /* 8x16 sprit
 {
     if (nspr >= MAX_SPR || x <= -8 || x >= 160 || y <= 40 || y >= 144) return;
     set_sprite_tile(nspr, t);
-#ifndef GAMEGEAR
-    set_sprite_prop(nspr, attr);
-#else
     (void)attr;
-#endif
     move_sprite(nspr, (uint8_t)(x + SPR_DX), (uint8_t)(y + SPR_DY));
     nspr++;
 }
@@ -327,18 +236,29 @@ static void picture(int16_t x, int16_t bottom, uint8_t w, uint8_t h, uint8_t t, 
         }
 }
 
+/* c is a slot (0..3); the frames of slot_car[c] are copied from banked ROM mapped at 0x8000 */
 static void load_big(uint8_t c, uint8_t f)
 {
+    uint8_t n = slot_car[c];
+    uint16_t off;
     if (big_frame[c] == f) return;
     big_frame[c] = f;
-#ifdef GAMEGEAR
-    {
-        const uint8_t *src = CAR_BIG + (uint16_t)(c * BIG_FRAMES + f) * 512u;
-        sprite_tiles(T_BIG(c), 16, src);
+    if (n < 4) { off = (uint16_t)(n * BIG_FRAMES + f) * 512u; SWITCH_ROM2(2); off += (uint16_t)CAR_BIG0; }
+    else { off = (uint16_t)((n - 4) * BIG_FRAMES + f) * 512u; SWITCH_ROM2(3); off += (uint16_t)CAR_BIG1; }
+    sprite_tiles(T_BIG(c), 16, (const uint8_t *)((off & 0x3FFF) | 0x8000));
+}
+
+/* slot 0 = the player's car, slots 1..3 = the next three cars */
+static void set_cars(void)
+{
+    uint8_t i, n = car;
+    for (i = 0; i < 4; i++) {
+        slot_car[i] = n; big_frame[i] = 255;
+        set_sprite_native_data(T_MID(i), 4, CAR_MID + n * 128u);
+        set_sprite_native_data(T_FAR(i), 2, CAR_FAR + n * 64u);
+        load_big(i, 0);
+        if (++n == NCAR) n = 0;
     }
-#else
-    set_sprite_data(T_BIG(c), 16, CAR_BIG + (uint16_t)(c * BIG_FRAMES + f) * 256u);
-#endif
 }
 
 static void draw_car(int16_t x, int16_t bottom, uint8_t n, uint8_t c, uint8_t pal)
@@ -351,35 +271,40 @@ static void draw_car(int16_t x, int16_t bottom, uint8_t n, uint8_t c, uint8_t pa
 /* ------------------------------------------------------------------ track */
 static void load_track(void)
 {
-#ifdef GAMEGEAR
     uint8_t y;
-#endif
-#ifdef GAMEGEAR
-    static const uint16_t BGP[3][16] = {
+    static const uint16_t BGP[NTRK][16] = {
         /* hills, ground x4, road x4, edge x4, line, sky, text */
         { 0x58C, 0x7CE, 0x7CE, 0x6BD, 0x6BD, 0x236, 0x236, 0x135, 0x135, 0xFFF, 0xFFF, 0x22C, 0x22C, 0xBDE, 0xFB8, 0x102 },
         { 0x253, 0x285, 0x285, 0x263, 0x263, 0x667, 0x667, 0x556, 0x556, 0xFFF, 0xFFF, 0x22C, 0x22C, 0x142, 0xEC8, 0x120 },
-        { 0x236, 0x35A, 0x35A, 0x249, 0x249, 0x6AE, 0x6AE, 0x69E, 0x69E, 0xCEF, 0xCEF, 0x12A, 0x12A, 0x347, 0xBAE, 0x103 } };
+        { 0x236, 0x35A, 0x35A, 0x249, 0x249, 0x6AE, 0x6AE, 0x69E, 0x69E, 0xCEF, 0xCEF, 0x12A, 0x12A, 0x347, 0xBAE, 0x103 },
+        { 0x422, 0x322, 0x322, 0x211, 0x211, 0x544, 0x544, 0x433, 0x433, 0xFF4, 0xFF4, 0xC2F, 0xC2F, 0x4DF, 0x521, 0xFFF },
+        { 0x223, 0x234, 0x234, 0x223, 0x223, 0x455, 0x455, 0x344, 0x344, 0x89A, 0x89A, 0x15C, 0x15C, 0x29E, 0x446, 0xFFF } };
     for (y = 0; y < 16; y++) colour(y, BGP[track][y]);
+    for (y = 0; y < 2; y++) { colour(5 + y, ROAD_COL[track][0]); colour(7 + y, ROAD_COL[track][1]); }
     sprite_tiles(T_PROP(0), 12, PROPS + (uint16_t)track * 384u);
-#else
-    set_sprite_data(T_PROP(0), 12, PROPS + (uint16_t)track * 192u);
-#endif
 }
 
-#ifdef GAMEGEAR
 static void cycle_road(void)
 {
-    static const uint16_t C[3][6] = {
-        { 0x7CE, 0x6BD, 0x236, 0x135, 0xFFF, 0x22C },
-        { 0x285, 0x263, 0x667, 0x556, 0xFFF, 0x22C },
-        { 0x35A, 0x249, 0x6AE, 0x69E, 0xCEF, 0x12A } };
+    static const uint16_t C[NTRK][4] = {          /* ground x2, edge x2 */
+        { 0x7CE, 0x6BD, 0xFFF, 0x22C }, { 0x285, 0x263, 0xFFF, 0x22C }, { 0x35A, 0x249, 0xCEF, 0x12A },
+        { 0x322, 0x211, 0xFF4, 0xC2F }, { 0x234, 0x223, 0x89A, 0x15C } };
     uint8_t off = (camz >> 6) & 3, p, k;
     for (k = 0; k < 3; k++)
         for (p = 0; p < 4; p++)
-            colour(1 + (k << 2) + p, C[track][(k << 1) + (((p + off) & 3) < 2 ? 0 : 1)]);
+        {
+            uint8_t alt = ((p + off) & 3) < 2 ? 0 : 1;
+            colour(1 + (k << 2) + p, k == 1 ? ROAD_COL[track][alt] : C[track][(k & 2) + alt]);
+        }
 }
-#endif
+
+static void lightning(void)
+{
+    static uint16_t wait = 150;
+    if (track != 4) return;
+    if (!--wait) { wait = 120 + (VCOUNTER & 127); flash = 8; crash(0); }
+    if (flash) { flash--; colour(14, (flash & 4) ? 0xFFF : 0x446); }
+}
 
 /* ------------------------------------------------------------------ game */
 static int16_t iabs(int16_t v) { return v < 0 ? -v : v; }
@@ -444,6 +369,7 @@ static void title_init(void)
     state = ST_TITLE; curve = 0; air = offroad = 0;
     memset(&me, 0, sizeof me);
     for (i = 0; i < RIVALS; i++) memset(&rv[i], 0, sizeof(Car));
+    set_cars();
     load_track();
 }
 
@@ -456,8 +382,8 @@ static void start_race(void)
     for (i = 0; i < RIVALS; i++) {
         memset(&rv[i], 0, sizeof(Car));
         rv[i].pos = 156 + i * 138; rv[i].x = LANE[i];
-        rv[i].car = i + (i >= car);
-        rival_top[i] = (CAR_TOP[rv[i].car] / 10) * (95 - 4 * i) / 10;
+        rv[i].car = i + 1;                 /* sprite slot */
+        rival_top[i] = (CAR_TOP[slot_car[i + 1]] / 10) * (95 - 4 * i) / 10;
         next_obstacle(&rv[i]);
         rival_goal[i] = rival_top[i]; rival_want[i] = LANE[i];
     }
@@ -561,6 +487,27 @@ ranking:
     }
 }
 
+static void score(void)
+{
+    uint8_t i, j, p;
+    if (!champ) return;
+    points[0] += place; if (place == 1) wins++;
+    for (i = 0; i < RIVALS; i++) {
+        p = 1;
+        for (j = 0; j < RIVALS; j++)
+            if (j != i && (rv[j].lap > rv[i].lap || (rv[j].lap == rv[i].lap && rv[j].pos > rv[i].pos))) p++;
+        if (p >= place) p++;
+        points[i + 1] += p;
+    }
+}
+
+static uint8_t champ_place(void)
+{
+    uint8_t i, p = 1;
+    for (i = 1; i < 4; i++) if (points[i] < points[0] || (points[i] == points[0] && wins < 2)) p++;
+    return p;
+}
+
 static void bend_step(const Car *c)
 {
     int8_t target = CURVES[track][c->pos >> 10];
@@ -598,11 +545,20 @@ static void update(void)                                  /* one step, 60 per se
     case ST_TITLE:
         camz += 192;
         if (hit & (J_LEFT | J_RIGHT)) {
-            track += (hit & J_RIGHT) ? 1 : 2; if (track >= 3) track -= 3;
+            track += (hit & J_RIGHT) ? 1 : NTRK - 1; if (track >= NTRK) track -= NTRK;
             load_track(); beep(1);
         }
-        if (hit & (J_UP | J_DOWN)) { car = (car + ((hit & J_DOWN) ? 1 : 3)) & 3; beep(1); }
-        if (hit & (J_START | J_A)) start_race();
+        if (hit & (J_UP | J_DOWN)) { car += (hit & J_DOWN) ? 1 : NCAR - 1; if (car >= NCAR) car -= NCAR; set_cars(); beep(1); }
+        if (hit & J_B) {                       /* 1..10 laps, then championship */
+            if (champ) { champ = 0; laps = 1; }
+            else if (laps == 10) { champ = 1; laps = 3; }
+            else laps++;
+            beep(0);
+        }
+        if (hit & (J_START | J_A)) {
+            if (champ) { stage = 0; wins = 0; memset(points, 0, sizeof points); track = 0; load_track(); }
+            start_race();
+        }
         break;
     case ST_COUNT:
         if (hit & J_UP) { cam_view = (cam_view + 1) & 3; beep(0); }
@@ -626,7 +582,7 @@ static void update(void)                                  /* one step, 60 per se
             advance(&me, !air);
             if (me.lap != lap) {
                 beep(1);
-                if (me.lap >= LAPS) { state = ST_FINISH; timer = 0; fin_m = mins; fin_s = secs; fin_t = ticks; }
+                if (me.lap >= laps) { state = ST_FINISH; timer = 0; fin_m = mins; fin_s = secs; fin_t = ticks; score(); }
             }
         }
         bend_step(&me);
@@ -643,7 +599,11 @@ static void update(void)                                  /* one step, 60 per se
         move_rivals();
         camz += me.speed << 1;
         advance(&me, 0); bend_step(&me);
-        if (timer > 30 && (hit & J_START)) title_init();
+        if (timer > 30 && (hit & J_START)) {
+            if (champ && stage < NTRK - 1) { track = ++stage; load_track(); start_race(); }
+            else if (champ && stage == NTRK - 1) { stage++; timer = 31; }      /* final table */
+            else title_init();
+        }
         break;
     }
 }
@@ -666,12 +626,7 @@ static void road_tables(void)
         if (off > limit) off = limit;
         if (off < -limit) off = -limit;
         shift_of[k >> 1] = off;
-#ifdef GAMEGEAR
         scroll[buf][k] = off - 48;
-#else
-        scroll[buf][k] = 48 - off;
-        shade[buf][k] = ((uint8_t)(DEPTH[k] - cam) & 16) ? 0x20 : 0xE4;
-#endif
     }
 }
 
@@ -725,7 +680,8 @@ static void build(void)
         center(0, "BAJA CHALLENGE");
         print(0, 2, "<"); print(19, 2, ">"); center(2, NAMES[track]);
         center(3, CAR_NAMES[car]);
-        center(4, "A: GAS  B: FREIO");
+        if (champ) center(4, "B: CAMPEONATO");
+        else { print(4, 4, "B: VOLTAS"); number(14, 4, laps, 2); }
         center(5, "BAIXO: FREIO MAO");
         if (pictures & 4) center(6, "CIMA: CAMERA");
     } else if (state == ST_PAUSE) {
@@ -738,7 +694,7 @@ static void build(void)
         center(6, "MENU PRINCIPAL");
         print(pause_row == P_RESUME ? 3 : pause_row == P_QUIT ? 1 : 1, 1 + pause_row, ">");
     } else {
-        print(0, 0, "VOLTA"); number(6, 0, me.lap >= LAPS ? LAPS : me.lap + 1, 1); print(7, 0, "/3");
+        print(0, 0, "VOLTA"); number(6, 0, me.lap >= laps ? laps : me.lap + 1, 2); text[0][8] = '/'; number(9, 0, laps, 2);
         if (state == ST_FINISH) show_time(13, 0, fin_m, fin_s, fin_t);
         else show_time(13, 0, mins, secs, ticks);
         print(0, 1, "POS"); number(4, 1, place, 1); print(5, 1, "/4");
@@ -753,27 +709,25 @@ static void build(void)
         }
         if (state == ST_COUNT) number(10, 3, timer > 60 ? 3 : timer > 30 ? 2 : 1, 1);
         else if (state == ST_FINISH) {
-            center(3, place == 1 ? "VITORIA!" : "CHEGADA!");
+            if (champ && stage == NTRK) {
+                center(3, "CAMPEONATO"); print(5, 4, "FINAL: P"); number(13, 4, champ_place(), 1);
+            } else center(3, place == 1 ? "VITORIA!" : "CHEGADA!");
             if (timer > 30) center(5, "APERTE START");
         } else if (me.spin) center(3, "BATIDA!");
         else if (offroad) center(3, "FORA DA PISTA");
         else if (air) center(3, "NO AR!");
         else if (!mins && !secs) center(3, "JA!");
-        else if (me.lap == LAPS - 1 && me.pos < 1500) center(3, "ULTIMA VOLTA");
+        else if (me.lap == laps - 1 && me.pos < 1500) center(3, "ULTIMA VOLTA");
     }
     }
     if (state == ST_SPLASH) {                          /* start screen: cars spinning, one after the other */
         uint8_t c = (splash_t >> 8) & 3, k = (splash_t >> 4) & 7, f = k, flip = 0;
-#ifdef GAMEGEAR
         if (k > 4) f = 12 - k;
-#else
-        if (k > 4) { f = 8 - k; flip = 1; }
-#endif
         load_big(c, f);
         picture(80, 136, 4, 2, T_BIG(c), flip, 0);
     } else if (state == ST_TITLE) {
-        load_big(car, 0);
-        draw_car(80, 136, 88, car, 0);
+        load_big(0, 0);
+        draw_car(80, 136, 88, 0, 0);
     }
 
     if (state > ST_TITLE) {
@@ -783,19 +737,15 @@ static void build(void)
             uint8_t k = (me.spin >> 1) & 7, f, flip = 0;
             if (k && spin_dir) k = 8 - k;
             f = k;
-#ifdef GAMEGEAR
             if (k > 4) f = 12 - k;               /* 5,6,7 -> mirrored 135,90,45 */
-#else
-            if (k > 4) { f = 8 - k; flip = 1; }
-#endif
-            load_big(car, f);
-            if (cam_drop < 50) picture(x, 140 + cam_drop, 4, 2, T_BIG(car), flip, 0);
+            load_big(0, f);
+            if (cam_drop < 50) picture(x, 140 + cam_drop, 4, 2, T_BIG(0), flip, 0);
         } else {
             int16_t y = 140;
             if (air) y -= (uint16_t)(air * (uint8_t)(air_len - air)) >> 4;
             else if (me.speed > 60) y -= (frame & 1);
-            load_big(car, 0);
-            if (cam_drop < 50) draw_car(x, y + cam_drop, 88, car, 0);
+            load_big(0, 0);
+            if (cam_drop < 50) draw_car(x, y + cam_drop, 88, 0, 0);
         }
         for (i = 0; i < RIVALS; i++) {
             Car *c = &rv[i];
@@ -821,19 +771,9 @@ void main(void)
 {
     uint8_t i;
     DISPLAY_OFF;
-#ifdef GAMEGEAR
     set_sprite_palette(0, 1, SPR_PAL);
     set_bkg_native_data(0, BG_COUNT, BG_TILES);
-    for (i = 0; i < 4; i++) set_sprite_native_data(T_MID(i), 4, CAR_MID + i * 128u);
-    for (i = 0; i < 4; i++) set_sprite_native_data(T_FAR(i), 2, CAR_FAR + i * 64u);
-#else
-    BGP_REG = 0xE4; OBP0_REG = 0xD0; OBP1_REG = 0xE0;
-    set_bkg_data(0, BG_COUNT, BG_TILES);
-    for (i = 0; i < 4; i++) set_sprite_data(T_MID(i), 4, CAR_MID + i * 64u);
-    for (i = 0; i < 4; i++) set_sprite_data(T_FAR(i), 2, CAR_FAR + i * 32u);
-#endif
-    memset(big_frame, 255, sizeof big_frame);
-    for (i = 0; i < 4; i++) load_big(i, 0);
+    set_cars();
     for (i = 0; i < 11; i++) set_bkg_tiles(0, 7 + i, 32, 1, ROAD_MAP[i]);
     memset(shadow, 0, sizeof shadow);
     SPRITES_8x16;
@@ -842,11 +782,7 @@ void main(void)
     state = ST_SPLASH;
     build();
     flush_text();
-#ifdef GAMEGEAR
     CRITICAL { add_VBL(frame_isr); add_LCD(line_isr); __WRITE_VDP_REG(VDP_R10, 38); }
-#else
-    CRITICAL { STAT_REG = 0x40; LYC_REG = HORIZON - 1; add_VBL(frame_isr); add_LCD(line_isr); }
-#endif
     set_interrupts(VBL_IFLAG | LCD_IFLAG);
     SHOW_BKG; SHOW_SPRITES; DISPLAY_ON;
     for (;;) {
@@ -858,12 +794,8 @@ void main(void)
         last = sys_time;
         pictures++;
         front ^= 1;                      /* show the road computed last time */
-#ifdef GAMEGEAR
         cur_scroll = scroll[front];
-#endif
-#ifdef GAMEGEAR
-        if (state != ST_PAUSE) cycle_road();
-#endif
+        if (state != ST_PAUSE) { cycle_road(); lightning(); }
         if (text_new) { flush_text(); text_new = 0; }
         pad = joypad(); hit_keep |= pad & ~prev; hit = hit_keep; prev = pad; if (hit) hit_now = 1;
         owed += steps;

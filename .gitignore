@@ -25,3 +25,4 @@ tools/cache/build-wheels/ziglang-*.whl
 consoles/ps1/src/pc/
 consoles/ps1/src/pc_tex.h
 consoles/ps1/src/malhas_n64.h
+consoles/portatil/carros*.c
