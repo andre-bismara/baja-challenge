@@ -80,6 +80,18 @@ function limparCorrida() {
   if (J.pista) { J.pista.destruir(); J.pista = null; }
   J.pausa = false;
 }
+// 10 s intro recorded from the PC game (1.7.0); fades are baked into the frames and the sound
+const INTRO = { q: [], som: null };
+function carregarIntro() {
+  return Promise.all(Array.from({ length: 200 }, (_, i) => carregarImagem("intro/q" + String(i).padStart(3, "0") + ".jpg"))).then(q => { INTRO.q = q; });
+}
+function abrirIntro() {
+  J.estado = "intro"; J.t_intro = 0; document.body.className = "abertura";
+  INTRO.som = new Audio("intro/intro.ogg");
+  INTRO.som.volume = (ar.mudo || ar.sem_musica) ? 0 : clamp(0.62 * ar.nivel_musica / 8, 0, 1);
+  INTRO.som.play().catch(() => {});
+}
+function fecharIntro() { INTRO.som.pause(); INTRO.q = []; abrirAbertura(); }
 function abrirAbertura() {
   limparCorrida(); J.estado = "abertura"; J.t_abertura = 0; J.carro_abertura = 0; J.rodar = 0; modoBotoes();
   Musica.tocar("menu");
@@ -169,6 +181,7 @@ function tecla(t) {                       // key events, same names as the PC ve
   if (t === "n") { ar.sem_musica = !ar.sem_musica; Musica.atualizar(); salvarConfig(); }
   if (J.estado === "carregando") return;
   if (J.pausa) { teclaPausa(t); return; }
+  if (J.estado === "intro") { if (t === "enter" || t === "space" || t === "tap") fecharIntro(); return; }
   if (J.estado === "abertura") { if (t === "enter" || t === "space" || t === "tap") abrirMenu(); return; }
   if (J.estado === "menu") {
     if (t === "right arrow" || t === "d") escolherCarro(J.sel_carro + 1);
@@ -228,7 +241,7 @@ for (const n of ["touchstart", "touchmove", "touchend", "touchcancel"]) addEvent
 document.getElementById("u").addEventListener("mousedown", e => { toqueNaTela(e.clientX, e.clientY); iniciarAudio(); });
 function toqueNaTela(cx, cy) {
   const r = document.getElementById("u").getBoundingClientRect(), x = (cx - r.left) / r.width * 1280, y = (cy - r.top) / r.height * 720;
-  if (J.estado === "abertura") { tecla("tap"); return; }
+  if (J.estado === "abertura" || J.estado === "intro") { tecla("tap"); return; }
   for (const a of J.alvos) if (x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h) { a.fn(); return; }
 }
 
@@ -320,6 +333,7 @@ function tickRaios(dt) {
 function atualizar(dt) {
   eventosDeBotoes();
   if (J.estado === "carregando" || J.pausa) return;
+  if (J.estado === "intro") { J.t_intro += dt; if (J.t_intro * 20 >= INTRO.q.length) fecharIntro(); return; }
   Musica.passo(dt);
   if (J.estado === "abertura") {
     J.t_abertura += dt; J.rodar += 55 * dt;
@@ -583,6 +597,7 @@ function quadro(agora) {
     ui.clearRect(0, 0, 1280, 720); J.alvos = [];
     try {
       if (J.estado === "carregando") { R.begin([0, 1, -5], [0, 1, 0], 60, [0, 0, 0], 0, 1, 2, [0, 0, 0]); texto("Carregando...", 0, 0, 2, COR.branco, true); }
+      else if (J.estado === "intro") ui.drawImage(INTRO.q[Math.min(INTRO.q.length - 1, Math.floor(J.t_intro * 20))], 0, 0, 1280, 720);
       else {
         cena3D();
         if (J.estado === "abertura") telaAbertura(); else if (J.estado === "menu") telaMenu(); else if (J.estado === "camp_fim") telaCampFim(); else hud();
@@ -593,10 +608,10 @@ function quadro(agora) {
   }
   requestAnimationFrame(quadro);
 }
-function appPause() { J.rodando = false; toque = teclas = pulso = 0; if (Audio_.ctx) Audio_.ctx.suspend(); Musica.pausar(); if (J.estado === "corrida" || J.estado === "contagem") J.pausa = true; }
-function appResume() { J.rodando = true; J.ultimo = performance.now(); if (Audio_.ctx) Audio_.ctx.resume(); if (!J.pausa) Musica.retomar(); }
+function appPause() { if (J.estado === "intro") INTRO.som.pause(); J.rodando = false; toque = teclas = pulso = 0; if (Audio_.ctx) Audio_.ctx.suspend(); Musica.pausar(); if (J.estado === "corrida" || J.estado === "contagem") J.pausa = true; }
+function appResume() { if (J.estado === "intro") INTRO.som.play().catch(() => {}); J.rodando = true; J.ultimo = performance.now(); if (Audio_.ctx) Audio_.ctx.resume(); if (!J.pausa) Musica.retomar(); }
 function appBack() { pulso |= 256; }
 
 J.rodando = true; J.ultimo = performance.now(); modoBotoes();
 requestAnimationFrame(quadro);
-carregarAssets().then(() => { abrirAbertura(); window.__pronto = true; }).catch(e => { J.erro = String(e && e.stack || e); });
+carregarAssets().then(carregarIntro).then(() => { iniciarAudio(); abrirIntro(); window.__pronto = true; }).catch(e => { J.erro = String(e && e.stack || e); });

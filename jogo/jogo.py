@@ -1,5 +1,7 @@
 """BAJA CHALLENGE game states: start screen, menu, countdown, race and results. HUD, minimap and cameras."""
 
+from pathlib import Path
+from panda3d.core import Filename
 import math
 import os
 import pathlib
@@ -86,7 +88,7 @@ class Jogo(Entity):
         self.ui_pausa = []
         self.painel = None
         self.t_abertura = 0.0
-        self.abrir_abertura()
+        self.abrir_intro()
 
     # ================================================================= cleanup
     def _limpar_ui(self):
@@ -106,6 +108,41 @@ class Jogo(Entity):
         if self.vitrine:
             destroy(self.vitrine)
             self.vitrine = None
+
+    # ================================================================= intro video (1.7.0)
+    def abrir_intro(self):
+        """10 s recorded from the game (ferramentas/gravar_intro.py); fades are baked into picture and sound."""
+        pasta = Path(__file__).resolve().parent / "intro"
+        self.intro_q = [loader.loadTexture(Filename.fromOsSpecific(str(f))) for f in sorted(pasta.glob("q*.jpg"))]
+        if not self.intro_q:
+            self.abrir_abertura()
+            return
+        self.estado = "intro"
+        self.t_intro = -1.0
+        self.intro_som = loader.loadSfx(Filename.fromOsSpecific(str(pasta / "intro.ogg")))
+        self.ui.append(Entity(parent=camera.ui, model="quad", color=color.black, scale=(4, 2), z=1, shader=unlit_shader))
+        self.intro_tela = Entity(parent=camera.ui, model="quad", scale=(16 / 9, 1), shader=unlit_shader)
+        self.intro_tela.texture = Texture(self.intro_q[0])
+        self.ui.append(self.intro_tela)
+
+    def _tick_intro(self, dt):
+        if self.t_intro < 0:                       # first frame: picture and sound start together
+            self.t_intro = 0.0
+            nivel = 0 if (audio.mudo or audio.sem_musica) else min(1.0, audio.VOLUME_MUSICA * audio.nivel_musica / 8)
+            self.intro_som.setVolume(nivel)
+            self.intro_som.play()
+            return
+        self.t_intro += min(dt, 0.1)
+        n = int(self.t_intro * 20)
+        if n >= len(self.intro_q):
+            self.fechar_intro()
+        else:
+            self.intro_tela.texture = Texture(self.intro_q[n])
+
+    def fechar_intro(self):
+        self.intro_som.stop()
+        self.intro_q = []
+        self.abrir_abertura()
 
     # ================================================================= start screen
     def abrir_abertura(self):
@@ -425,6 +462,9 @@ class Jogo(Entity):
     def update(self):
         dt = time.dt
         if self.ui_pausa:
+            return
+        if self.estado == "intro":
+            self._tick_intro(dt)
             return
         self.musica.passo(dt)
         if self.raios or self.rel_flash or (self.pista and self.pista.dados.get("relampagos")):
@@ -915,6 +955,10 @@ class Jogo(Entity):
             audio.salvar_config()
         if self.ui_pausa:
             self._tecla_pausa(tecla)
+            return
+        if self.estado == "intro":
+            if tecla in ("enter", "space", "escape", "left mouse down"):
+                self.fechar_intro()
             return
         if self.estado == "abertura":
             if tecla in ("enter", "space", "left mouse down"):

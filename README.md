@@ -84,6 +84,7 @@ PS1 and N64 use the clean sectional car models (PC proportions and paint); N64 u
 
 ## What is new in 1.7.0
 
+- **Intro video (PC/Mac, Android):** 10 s recorded from the game with fades; Enter or tap skips. On Android the music now starts without waiting for a touch.
 - **Onça is now a conventional SUV** (white roof, roof rack, spare wheel), replacing the muscle car on every system.
 - **Steadier wheels in curves** (PC/Mac and Android): smaller and smoother front steering, visual spin capped so the rims no longer seem to shake.
 - All systems rebuilt as 1.7.0.
@@ -442,6 +443,7 @@ PS1 e N64 usam os modelos limpos feitos por seções (proporções e pintura do 
 
 ## Novidades da 1.7.0
 
+- **Vídeo de abertura (PC/Mac, Android):** 10 s gravados do jogo, com fades; Enter ou toque pula. No Android a música começa sem esperar o toque.
 - **A Onça agora é um SUV convencional** (teto branco, bagageiro, estepe), no lugar do muscle car, em todos os sistemas.
 - **Rodas firmes nas curvas** (PC/Mac e Android): esterço menor e mais suave, giro visual limitado.
 - Todos os sistemas recompilados como 1.7.0.

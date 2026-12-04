@@ -94,6 +94,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 1280, "height": 720}); pg.goto("http://localhost:8799/index.html")
     pg.wait_for_function("window.__pronto===true || J.erro", timeout=120000)
     assert not pg.evaluate("J.erro")
+    pg.keyboard.press("Enter"); pg.wait_for_timeout(800)      # skips the intro
     pg.keyboard.press("Enter"); pg.wait_for_timeout(1500); pg.keyboard.press("Enter"); pg.wait_for_timeout(6000)
     assert not pg.evaluate("J.erro") and pg.evaluate("J.estado") in ("contagem", "corrida")
     pg.screenshot(path=sys.argv[2]); b.close()
