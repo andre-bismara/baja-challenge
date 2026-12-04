@@ -1713,7 +1713,7 @@ spc_boot:
 dsp_init:                       ; register low, value high
         .word $206C, $005C, $7F0C, $7F1C, $002C, $003C, $004D, $003D, $002D, $035D
         .word $0100, $0101, $0104, $0005, $7F07
-        .word $4810, $4811, $0214, $0015, $7F17, $0012, $0513
+        .word $4810, $4811, $0214, $0015, $7F17, $0012, $0713, $0224, $0025, $7F27, $0022, $0723
         .word $3030, $3031, $0034, $0035, $7F37
         .word $4040, $4041, $0044, $FF45, $1A46, $103D
         .word $0002, $0003, $0032, $0033, $014C, $FFFF
@@ -1814,13 +1814,20 @@ sound:  lda svol              ; beep and crash voices
         asl a
         tax
         lda music_vol,x
-        tax
-        txa
+        sta t1
         ora #$0010
-        phx
         jsr dsp
-        pla
+        lda t1
+        ora #$0021
+        jsr dsp
+        lda t1
+        lsr a
+        and #$7F00
+        sta t1
         ora #$0011
+        jsr dsp
+        lda t1
+        ora #$0020
         jsr dsp
         lda car                 ; engine: pitch from the car and its speed
         xba
@@ -1876,13 +1883,10 @@ sound:  lda svol              ; beep and crash voices
         lda #$085C
         jsr dsp
 @m:     lda track
-        cmp #5
-        beq @st
-        jmp seq
 @st:    cmp msong
         beq @feed
         sta msong
-        lda #$025C
+        lda #$065C
         jsr dsp
         lda #$0080
         jsr dsp
@@ -1904,6 +1908,15 @@ sound:  lda svol              ; beep and crash voices
         lda #$005C
         jsr dsp
         lda #$024C
+        jsr dsp
+        ldx #900                ; the second voice starts about 15 ms later: a wider sound
+@dl:    nop
+        nop
+        nop
+        nop
+        dex
+        bne @dl
+        lda #$044C
         jmp dsp
 @feed:  sep #$20
         lda $2141
@@ -1913,7 +1926,7 @@ sound:  lda svol              ; beep and crash voices
         sep #$20
         inc mtick
         rep #$20
-        lda #30
+        lda #42                 ; 14000 Hz: 126 bytes every 16 ms
 @send:  pha
         jsr send_music
         pla
@@ -1921,179 +1934,6 @@ sound:  lda svol              ; beep and crash voices
         bne @send
         bra @feed
 @done:  rts
-
-; sequencer of the race songs: voices 2 (bass in the data order: bass 5, lead 2, chord 6) and 7 (drums)
-seq:    lda track
-        cmp msong
-        beq @run
-        sta msong
-        lda #$025C              ; the intro stream voice stops
-        jsr dsp
-        ldy #0
-@ini:   lda seq_init,y
-        phy
-        jsr dsp
-        ply
-        iny
-        iny
-        cpy #seq_init_end-seq_init
-        bne @ini
-        jsr seq_rewind
-        stz seqclk
-        lda frame
-        sta seqlast
-@run:   lda frame
-        tax
-        sec
-        sbc seqlast
-        stx seqlast
-        cmp #9
-        bcc @el
-        lda #8
-@el:    xba
-        and #$FF00
-        clc
-        adc seqclk
-        sta seqclk
-        lda track
-        asl a
-        tax
-        lda seqclk
-        cmp seq_tempo,x
-        bcs @step
-        rts
-@step:  sbc seq_tempo,x
-        sta seqclk
-        stz kon
-        ldy #0
-@v:     lda [seqp],y
-        and #$00FF
-        beq @nx
-        cmp #255
-        beq @nx
-        asl a
-        tax
-        lda seq_pitch,x
-        sta t0
-        tya
-        asl a
-        tax
-        lda seq_reg,x
-        sta t1                  ; voice * $10
-        lda t0
-        and #$00FF
-        xba
-        ora t1
-        ora #$0002
-        phy
-        jsr dsp
-        lda t0
-        and #$FF00
-        ora t1
-        ora #$0003
-        jsr dsp
-        ply
-        jsr seq_vol
-        lda seq_bit,x
-        tsb kon
-@nx:    iny
-        cpy #3
-        bne @v
-        lda [seqp],y
-        and #$00FF
-        beq @go
-        clc
-        adc #5                  ; 1 -> sample 6 (kick), 2 -> 7 (snare)
-        xba
-        ora #$0074
-        phy
-        jsr dsp
-        ply
-        lda #$0070
-        sta t1
-        jsr seq_vol
-        lda #$0080
-        tsb kon
-@go:    lda mvol
-        beq @adv
-        lda kon
-        beq @adv
-        xba
-        ora #$004C
-        jsr dsp
-@adv:   lda seqp
-        clc
-        adc #4
-        sta seqp
-        lda seqp+2
-        adc #0
-        sta seqp+2
-        dec seqleft
-        bne @out
-        jsr seq_rewind
-@out:   rts
-seq_rewind:
-        lda track
-        asl a
-        tax
-        lda seq_n,x
-        sta seqleft
-        txa
-        asl a
-        tax
-        lda seq_ini,x
-        sta seqp
-        lda seq_ini+2,x
-        sta seqp+2
-        rts
-; both volumes of the voice in t1, Y = part (0..3); returns X = Y * 2
-seq_vol:
-        tya
-        asl a
-        tax
-        lda mvol
-        xba
-        lsr a                   ; mvol * 128
-        sta t0
-        txa
-        clc
-        adc t0
-        lsr t0
-        lsr t0
-        lsr t0                  ; mvol * 16
-        tax
-        lda seq_base,y
-        and #$00FF
-        sta t0
-        lda #0
-        ldx mvol
-        beq @z
-@mu:    clc
-        adc t0
-        dex
-        bne @mu
-@z:     lsr a
-        lsr a
-        xba
-        and #$FF00
-        sta t0
-        ora t1
-        phy
-        pha
-        jsr dsp
-        pla
-        ora #$0001
-        jsr dsp
-        ply
-        tya
-        asl a
-        tax
-        rts
-seq_reg:  .word $0050, $0020, $0060, $0070
-seq_bit:  .word $0020, $0004, $0040, $0080
-seq_base: .byte 56, 40, 22, 64
-seq_init: .word $0454, $0324, $0564, $BF55, $7056, $BF25, $6E26, $9C65, $4C66, $FF75, $E076, $0072, $0873
-seq_init_end:
 
 ; mptr and mrem from the piece at mseq of the current song
 piece:  ldx mseq

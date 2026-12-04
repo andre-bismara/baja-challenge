@@ -2,7 +2,7 @@
 // BAJA CHALLENGE (Android, 1.5.0): game states, HUD, cockpit, menus, input and main loop.
 // Port of jogo/jogo.py and jogo/painel.py; the game logic is the PC's, drawn with WebGL2 + a 2D overlay.
 
-const VERSAO = "1.7.0";
+const VERSAO = "1.7.1";
 const PILOTOS_IA = ["Rita Poeira", "Zé Lameiro", "Duda Turbo", "Caio Cascalho", "Bia Barranco"];
 const ui = document.getElementById("u").getContext("2d");
 const A = { carros: {}, props: {}, tex: {}, ceus: {} };           // loaded assets
@@ -80,7 +80,7 @@ function limparCorrida() {
   if (J.pista) { J.pista.destruir(); J.pista = null; }
   J.pausa = false;
 }
-// 10 s intro recorded from the PC game (1.7.0); fades are baked into the frames and the sound
+// 10 s intro recorded from the PC game (1.7.1); fades are baked into the frames and the sound
 const INTRO = { q: [], som: null };
 function carregarIntro() {
   return Promise.all(Array.from({ length: 200 }, (_, i) => carregarImagem("intro/q" + String(i).padStart(3, "0") + ".jpg"))).then(q => { INTRO.q = q; });

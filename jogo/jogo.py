@@ -109,7 +109,7 @@ class Jogo(Entity):
             destroy(self.vitrine)
             self.vitrine = None
 
-    # ================================================================= intro video (1.7.0)
+    # ================================================================= intro video (1.7.1)
     def abrir_intro(self):
         """10 s recorded from the game (ferramentas/gravar_intro.py); fades are baked into picture and sound."""
         pasta = Path(__file__).resolve().parent / "intro"

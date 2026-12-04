@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(baja LANGUAGES C ASM VERSION 1.7.0 DESCRIPTION "BAJA CHALLENGE")
+project(baja LANGUAGES C ASM VERSION 1.7.1 DESCRIPTION "BAJA CHALLENGE")
 psn00bsdk_add_executable(baja GPREL src/main_psx.c src/game.c)
 target_include_directories(baja PRIVATE src)
 target_compile_definitions(baja PRIVATE PS1_INTRO)
