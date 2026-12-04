@@ -33,7 +33,7 @@ Off-road 3D racing game written in **Python** with the
 
 ![Car and track selection menu](docs/menu.png)
 
-## Downloads (version 1.7.0, all systems)
+## Downloads (version 1.7.1, all systems)
 
 > **Neo Geo and Game Boy builds were removed** (after 1.5.0). Mentions of them in older release notes are history.
 
@@ -402,7 +402,7 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 
 ![Menu de escolha de carro e pista](docs/menu.png)
 
-## Downloads (versão 1.7.0, todos os sistemas)
+## Downloads (versão 1.7.1, todos os sistemas)
 
 > **As builds de Neo Geo e Game Boy foram removidas** (depois da 1.5.0). Menções em notas antigas são histórico.
 
