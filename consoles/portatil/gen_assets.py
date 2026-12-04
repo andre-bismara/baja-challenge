@@ -213,6 +213,7 @@ def nota(midi, oitava=0):
 import sys
 sys.path.insert(0, str(AQUI.parent / "comum"))
 from notas import MUSICAS as NOTAS
+from audio16 import tabela_motor
 def tabela_reg(lo): 
     r = []
     for n in range(128):
@@ -259,7 +260,7 @@ for g in range(10):
 out.append("static const uint8_t *const INTRO_AT[10] = {%s};" % ",".join(f"INTRO{g}" for g in range(10)))
 tons = []
 for c in CARROS:
-    tons.append([reg((115 if GG else 70) * c["tom"] * (1 + 2.6 * ((k / 64 * 4) % 1 * 0.55 + k / 64 * 0.45))) for k in range(64)])
+    tons.append([reg((115 if GG else 70) * v / 600) for v in tabela_motor([c], 1000)])
 arr("uint16_t", "ENGINE", tons, "[6][64]")
 
 (AQUI / "assets.h").write_text("\n".join(out) + "\n")

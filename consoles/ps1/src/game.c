@@ -930,7 +930,7 @@ static void draw_car(const Car *car, int roll, int flame)
 {
     Vec c, v[4]; int rx, rz, i, s = car->s;
     const Mesh *m = &MESHES[car->kind];
-    Color fire = {255,170,40}, shadow = {70,50,34};
+    Color shadow = {70,50,34};
     int w = m->halfW, len = m->halfL;
     track_at(s, &c, &rx, &rz);
     c.x += (rx * car->x) >> 12; c.z += (rz * car->x) >> 12;
@@ -952,10 +952,7 @@ static void draw_car(const Car *car, int roll, int flame)
     if (car != &player && cpt(0, 0, 0).z > 700) m = &MESHES[car->kind + 6];   /* distant rivals: light model */
 #endif
     draw_mesh(m, car == &player ? RIVALS : (int)(car - rival));
-    if (flame && (frameCount & 1)) {                    /* turbo flame at the exhaust */
-        v[0] = cpt(-14, 38, -len); v[1] = cpt(14, 38, -len); v[2] = cpt(0, 52, -len - 50);
-        poly3d(v, 3, fire);
-    }
+    (void)flame;                       /* no flame triangle: it looked like a drawing fault */
 }
 
 /* One tree or cactus (kind 0) or rock (kind 1) standing at view position p. h gives each one

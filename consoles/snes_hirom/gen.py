@@ -257,64 +257,27 @@ for c in CARROS:
     t = tabela_motor([c], 0x400)
     et += [t[min(63, int(k * 16 * 300 / 768 / 8))] for k in range(64)]
 tab("engine_tab", et)
-# Whole songs: each is cut into pieces of two beats; the pieces that sound closest to an earlier one are not
-# stored again, the sequence table just plays the earlier one. Song 5 is the intro sound.
-def pedacos(a):
-    on = np.maximum(np.diff(np.array([np.abs(a[i:i + 200]).mean() for i in range(0, len(a) - 200, 200)])), 0)
-    on -= on.mean()
-    lag = max(range(20, 41), key=lambda L: float(on[L:] @ on[:-L]))       # 0.4 .. 0.8 s a beat
-    n = max(1, round(lag * 200 * 2 / 48)) * 48
-    return n, [np.pad(a[i:i + n], (0, n - len(a[i:i + n]))) for i in range(0, len(a), n)]
-def assinatura(c):
-    m = np.log1p(np.abs(np.array([np.fft.rfft(p * np.hanning(len(p)), 512 if len(p) < 512 else None)[:len(p) // 2]
-                                  for p in np.array_split(c, 16)])) / 200)
-    return m.ravel()
-musicas, cand, total = [], [], 0
-for nome in ("intro",):
-    arq = AQUI.parents[1] / "jogo/intro/intro.ogg" if nome == "intro" else ARQUIVOS / f"musica_{nome}.ogg"
-    n, ps = pedacos(np.asarray(decodificar(arq, 10000, 0.55), float))
-    sig = [assinatura(p) for p in ps]
-    k = len(musicas)
-    for i in range(1, len(ps)):
-        total += n // 16 * 9
-        if nome != "intro":
-            d, j = min((np.abs(sig[i] - sig[j]).mean() / (np.abs(sig[i]).mean() + 1e-9), j) for j in range(i))
-            cand.append((d, k, i, j))
-    total += n // 16 * 9
-    musicas.append((n, ps))
-troca, fontes, pior = {}, set(), 0.0
-for d, k, i, j in sorted(cand):
-    if total <= 0x300000: break
-    if (k, i) in fontes or (k, j) in troca: continue
-    troca[(k, i)] = j; fontes.add((k, j)); total -= musicas[k][0] // 16 * 9; pior = d
-musica, seq, ini, fim, tam = bytearray(), [], [], [], []
-for k, (n, ps) in enumerate(musicas):
-    ini.append(len(seq) * 4); onde = {}
-    for i, p in enumerate(ps):
-        if (k, i) in troca: seq.append(onde[troca[(k, i)]]); continue
-        d = bytearray(brr(p))
-        assert len(d) == n // 16 * 9
+# Whole songs of the PC game streamed as BRR (mono, MUS_HZ; the console fakes stereo with a second, delayed voice).
+# Songs 0..4 = the tracks, 5 = the intro sound. The ROM is 6 MB (ExHiROM): banks D0-FF, then 40-5F.
+MUS_HZ, PECA = 14000, 7200 * 4          # a piece is a multiple of 48 samples
+REGIOES = [[0xD00000, 0x100000, 0x300000], [0x400000, 0x400000, 0x8000], [0x410000, 0x410000, 0x1F0000]]
+resto = bytearray(0x600000)
+musica_ini, musica_fim, tam, seq = [], [], [], []
+r, usado = 0, 0
+for nome in ("dunas", "mata", "canion", "cidade", "apocalipse", "intro"):
+    arq = AQUI.parents[1] / "jogo/intro/intro.ogg" if nome == "intro" else ARQUIVOS / f"musica_{nome}_mono.ogg"
+    a_ = np.asarray(decodificar(arq, MUS_HZ, 0.55), float)
+    musica_ini.append(len(seq) * 4)
+    for i in range(0, len(a_), PECA):
+        d = bytearray(brr(np.pad(a_[i:i + PECA], (0, max(0, i + PECA - len(a_))))))
         d[0::9] = bytes(x & 0xFC for x in d[0::9])
-        onde[i] = 0xD00000 + len(musica); musica += d; seq.append(onde[i])
-    fim.append(len(seq) * 4); tam.append(n // 16 * 9)
-    print("song", k, "pieces", len(ps), "reused", sum(1 for t in troca if t[0] == k), "seconds", round(len(ps) * n / 10000, 1))
-print("music bytes", len(musica), "worst reuse distance", round(float(pior), 3))
-assert len(musica) <= 0x300000
-(B / "musica.bin").write_bytes(musica)
-ini, fim, tam = ini * 6, fim * 6, tam * 6
-# ---- the five race songs as notes (consoles/comum/notas.py): 4 bytes a step (bass, lead, chord, drum), kept in ROM after the intro
-import sys
-sys.path.insert(0, str(AQUI.parent / "comum"))
-from notas import MUSICAS
-sq, passos, tempos = [], [], []
-for nome in ("dunas", "mata", "canion", "cidade", "apocalipse"):
-    m = MUSICAS[nome]
-    sq.append(f"${0xD00000 + len(musica):06X}"); passos.append(len(m["baixo"])); tempos.append(round(3600 / m["bpm"] / 4 * 256))
-    musica += bytes(v for t in zip(m["baixo"], m["melodia"], m["acorde"], m["bateria"]) for v in t)
-(B / "musica.bin").write_bytes(musica)
-tab("seq_ini", sq, ".dword"); tab("seq_n", passos); tab("seq_tempo", tempos)
-tab("seq_pitch", [min(0x3FFF, round(440 * 2 ** ((n - 69) / 12) * 8.192)) for n in range(128)])
-for nome, v in (("song_start", ini), ("song_end", fim), ("song_len", tam)): tab(nome, [f"${x:06X}" for x in v], ".dword")
+        if usado + len(d) > REGIOES[r][2]: r, usado = r + 1, 0
+        cpu, arqpos, _ = REGIOES[r]
+        resto[arqpos + usado:arqpos + usado + len(d)] = d; seq.append(cpu + usado); usado += len(d)
+    musica_fim.append(len(seq) * 4); tam.append(PECA // 16 * 9)
+    print("song", nome, "seconds", round(len(a_) / MUS_HZ, 1))
+(B / "musica.bin").write_bytes(resto[0x100000:])
+for nome, v in (("song_start", musica_ini), ("song_end", musica_fim), ("song_len", tam)): tab(nome, [f"${x:06X}" for x in v], ".dword")
 tab("songseq", [f"${x:06X}" for x in seq], ".dword")
 # ---- intro video: 60 frames (6 a second) of 96x56, 8 bit with one palette, drawn by Mode 7 (B11..B15)
 from PIL import Image

@@ -153,7 +153,7 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 | Group | Where the version lives |
 |---|---|
 | PC | `jogo/__init__.py` (`VERSAO`), `packaging/build_desktop.py` (`VER`), `packaging/Info.plist`, `packaging/instalador.nsi` |
-| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.7.0 = 15), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
+| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.7.1 = 16), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
 | PS1 | `consoles/ps1/CMakeLists.txt`, `consoles/ps1/build.sh` |
 | N64 | `consoles/n64/build.sh` (output name) |
 | Consoles | output names in each `consoles/<sys>/build.sh` (`BajaChallenge-<ver>-<Sys>.<ext>`); Neo Geo also `empacotar.py`, `copiar_verificacao.py` |
@@ -362,3 +362,11 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 - `testar_todos.sh snes megadrive gamegear dreamcast core pc android`: all PASS; all binaries rebuilt. Intro and the song after it checked by screenshot (PC, Android in Chrome; Android reports the menu song playing). Not verified: sound by ear, the APK on a phone, wheels in curves by eye, installers and DMGs, real devices.
 - After the visual pass: snes, megadrive, gamegear PASS (picture, sound). Game Gear 20 fps in one race sample (first track, mednafen), target 30 not reached. SNES/MD fps not re-measured; no GG ground grain; other tracks and hardware not checked.
 - SNES and Mega Drive after the visual pass: 30 fps in a race (mednafen, first track; SNES built-in counter with button A, Mega Drive temporary counter, not committed). Not measured: other tracks, several large rivals close to the camera, real hardware. This replaces the "not re-measured" note above.
+
+## 1.7.1
+
+- Wheels: `ferramentas/limpar_rodas.py` rewrites the wheel meshes in `jogo/modelos/*.npz`. Run it again after `hibridos.py` or `suv_onca.py`.
+- Engine: `ferramentas/estabilizar_motor.py` flattened the pitch ramp of `motor.wav` (run once only). SNES/MD (`comum/audio16.tabela_motor`) and GG hold one pitch in top gear.
+- SNES: songs streamed as BRR at 14000 Hz (voice 1 plus voice 2 delayed about 15 ms and panned). The SPC driver ticks at 62.5 Hz, so the CPU sends 42 x 3 bytes a tick: change both together. 6 MB ExHiROM: `build.sh` copies bank 0 to file 0x408000 and fixes the header; music in D0-FF and 40-5F. The note sequencer was removed. This replaces the 1.7.0 rule about SNES songs.
+- Game Gear `build.sh` failed without `GGFLAGS` set (fixed).
+- Test status: `testar_todos.sh` PASS on snes, megadrive, gamegear, n64, dreamcast, ps1, pc, core, motor, android. SNES: 30-31 fps, intro and first track song keep correct speed (waveform match), last track plays from the upper 2 MB (mednafen). Not verified: PS2 in an emulator, Snes9x/bsnes/Mesen, flash carts, real hardware, APK on a phone, wheels in motion in curves, engine and music by ear, Game Gear fps again.

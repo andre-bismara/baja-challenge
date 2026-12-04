@@ -46,6 +46,8 @@ def tabela_motor(carros, base):
             while g < len(marchas) - 1 and v > marchas[g]:
                 lo = marchas[g]; g += 1
             giro = (0.43 if g else 0.0) + (v - lo) / (marchas[g] - lo) * (0.57 if g else 1.0)
+            if g and g == len(marchas) - 1:      # top gear: one steady pitch
+                giro = 0.43 + 0.57 * 0.62
             giro = max(0.0, min(1.05, giro))
             tab.append(round(base * c["tom"] * (0.6 + 0.95 * giro)))
     return tab
