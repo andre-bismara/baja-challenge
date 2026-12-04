@@ -348,7 +348,8 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 - PC/Android model: `python3 ferramentas/suv_onca.py` writes `jogo/modelos/onca.npz` (about 82k triangles; wheels from `touro.npz`, centred). `ferramentas/hibridos.py` now builds only the Falcao.
 - Consoles: the `onca` entry of `consoles/modelos_limpos.py` (also the source of the 16-bit sprites).
 - Wheels (`jogo/carro.py`, `android/web/mundo.js`): steering 18 degrees with slower smoothing; spin capped at 17 degrees a frame. Console wheels are static meshes or sprites, so this does not apply there.
-- Pending (asked by the owner): 10 s intro recorded from the PC game on every system, music right after it with no silence, whole songs on the older consoles by reusing samples.
+- Intro (PC, Mac, Android): `ferramentas/gravar_intro.py` records `jogo/intro/` (200 JPEG frames at 20 a second + `intro.ogg`, fades baked in); state "intro" in `jogo/jogo.py` and `android/web/jogo.js`; Enter/tap skips. Re-run it after changing cars or the dunes track. Android calls `iniciarAudio()` at start, so the menu song no longer waits for a touch.
+- Pending (asked by the owner): the intro on the consoles; whole songs on the older consoles by reusing samples.
 
 ## Test status of 1.7.0 (kept here, not in the PR text)
-- `testar_todos.sh snes megadrive gamegear dreamcast core pc android`: all PASS; all binaries rebuilt. Not verified: the new Onca and the wheels seen inside the running games, PS1/PS2/N64 in an emulator, installers and DMGs, real devices.
+- `testar_todos.sh snes megadrive gamegear dreamcast core pc android`: all PASS; all binaries rebuilt. Intro and the song after it checked by screenshot (PC, Android in Chrome; Android reports the menu song playing). Not verified: sound by ear, the APK on a phone, wheels in curves by eye, PS1/PS2/N64 in an emulator, installers and DMGs, real devices.
