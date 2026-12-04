@@ -33,25 +33,25 @@ Off-road 3D racing game written in **Python** with the
 
 ![Car and track selection menu](docs/menu.png)
 
-## Downloads (version 1.5.1, all systems)
+## Downloads (version 1.5.2, all systems)
 
 > **Neo Geo and Game Boy builds were removed** (after 1.5.0). Mentions of them in older release notes are history.
 
 
 | System | File |
 |---|---|
-| Windows 64-bit (installer) | [BajaChallenge-1.5.1-Setup.exe](dist/BajaChallenge-1.5.1-Setup.exe) |
-| Windows 64-bit (MSI) | [BajaChallenge-1.5.1-x64.msi](dist/BajaChallenge-1.5.1-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.5.1-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.5.1-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.5.1-macOS-Intel.dmg](dist/BajaChallenge-1.5.1-macOS-Intel.dmg) |
-| Android 7.0 or later | [BajaChallenge-1.5.1-Android.apk](dist/BajaChallenge-1.5.1-Android.apk) |
-| PlayStation (emulator) | [BajaChallenge-1.5.1-PS1.chd](dist/BajaChallenge-1.5.1-PS1.chd) |
-| PlayStation 2 (emulator) | [BajaChallenge-1.5.1-PS2.chd](dist/BajaChallenge-1.5.1-PS2.chd) |
-| Mega Drive (emulator) | [BajaChallenge-1.5.1-MegaDrive.zip](dist/BajaChallenge-1.5.1-MegaDrive.zip) |
-| Super Nintendo (emulator) | [BajaChallenge-1.5.1-SNES.zip](dist/BajaChallenge-1.5.1-SNES.zip) |
-| Nintendo 64 (emulator) | [BajaChallenge-1.5.1-N64.zip](dist/BajaChallenge-1.5.1-N64.zip) |
-| Dreamcast (emulator) | [BajaChallenge-1.5.1-Dreamcast.chd](dist/BajaChallenge-1.5.1-Dreamcast.chd) |
-| Game Gear | [BajaChallenge-1.5.1-GameGear.zip](dist/BajaChallenge-1.5.1-GameGear.zip) |
+| Windows 64-bit (installer) | [BajaChallenge-1.5.2-Setup.exe](dist/BajaChallenge-1.5.2-Setup.exe) |
+| Windows 64-bit (MSI) | [BajaChallenge-1.5.2-x64.msi](dist/BajaChallenge-1.5.2-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.5.2-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.5.2-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.5.2-macOS-Intel.dmg](dist/BajaChallenge-1.5.2-macOS-Intel.dmg) |
+| Android 7.0 or later | [BajaChallenge-1.5.2-Android.apk](dist/BajaChallenge-1.5.2-Android.apk) |
+| PlayStation (emulator) | [BajaChallenge-1.5.2-PS1.chd](dist/BajaChallenge-1.5.2-PS1.chd) |
+| PlayStation 2 (emulator) | [BajaChallenge-1.5.2-PS2.chd](dist/BajaChallenge-1.5.2-PS2.chd) |
+| Mega Drive (emulator) | [BajaChallenge-1.5.2-MegaDrive.zip](dist/BajaChallenge-1.5.2-MegaDrive.zip) |
+| Super Nintendo (emulator) | [BajaChallenge-1.5.2-SNES.zip](dist/BajaChallenge-1.5.2-SNES.zip) |
+| Nintendo 64 (emulator) | [BajaChallenge-1.5.2-N64.zip](dist/BajaChallenge-1.5.2-N64.zip) |
+| Dreamcast (emulator) | [BajaChallenge-1.5.2-Dreamcast.chd](dist/BajaChallenge-1.5.2-Dreamcast.chd) |
+| Game Gear | [BajaChallenge-1.5.2-GameGear.zip](dist/BajaChallenge-1.5.2-GameGear.zip) |
 
 To download, open the file on GitHub and click **Download raw file**.
 Instructions (in Portuguese): [PC and Mac](dist/LEIAME-PC-Mac.txt) ·
@@ -67,7 +67,7 @@ Faster software renderer (N64, Dreamcast), better 30 fps pacing (N64, Dreamcast)
 The Dreamcast version now draws with the PowerVR chip at 640x480. Frame rate not measured on hardware; music and engine sound now work in the emulator.
 
 ## PlayStation 2 (experimental)
-`dist/BajaChallenge-1.5.1-PS2.chd`: PS2 build, tested in PCSX2 (video, controls, sound).
+`dist/BajaChallenge-1.5.2-PS2.chd`: PS2 build, tested in PCSX2 (video, controls, sound).
 
 PS2 and Dreamcast now show the PC sky images and road textures.
 
@@ -82,11 +82,10 @@ These three now play every song whole (4-bit IMA ADPCM, 22 kHz; they have no XA 
 
 PS1 and N64 use the clean sectional car models (PC proportions and paint); N64 uses the dense version nearby, as on PS2 and Dreamcast, and light models far away. N64 draws through the console's rasteriser (RDP). PS1 holds 29-30 fps in the emulator; N64 real frame rate is not measured. The start gantry is now high and chequered.
 
-## What is new in 1.5.1 (fix: +0.0.1)
+## What is new in 1.5.2 (+0.0.1)
 
-- **PlayStation music fixed:** the songs were silent; the drive mode is now set when each song starts.
-- **Engine sound in top gear** (PC, Mac, Android, PS1, Nintendo 64, Dreamcast): the pitch stays fixed.
-- All systems rebuilt as 1.5.1.
+- Game Gear: reworked port with the 5 PC tracks and 6 cars (banked ROM, 64 KB), 1 to 10 laps (button B on the title), championship, and lightning on the ruins track.
+- All systems rebuilt as 1.5.2.
 
 ## What was new in 1.5.0 (major bump: +0.1)
 
@@ -381,25 +380,25 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 
 ![Menu de escolha de carro e pista](docs/menu.png)
 
-## Downloads (versão 1.5.1, todos os sistemas)
+## Downloads (versão 1.5.2, todos os sistemas)
 
 > **As builds de Neo Geo e Game Boy foram removidas** (depois da 1.5.0). Menções em notas antigas são histórico.
 
 
 | Sistema | Arquivo |
 |---|---|
-| Windows 64 bits (instalador) | [BajaChallenge-1.5.1-Setup.exe](dist/BajaChallenge-1.5.1-Setup.exe) |
-| Windows 64 bits (MSI) | [BajaChallenge-1.5.1-x64.msi](dist/BajaChallenge-1.5.1-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.5.1-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.5.1-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.5.1-macOS-Intel.dmg](dist/BajaChallenge-1.5.1-macOS-Intel.dmg) |
-| Android 7.0 ou superior | [BajaChallenge-1.5.1-Android.apk](dist/BajaChallenge-1.5.1-Android.apk) |
-| PlayStation (emulador) | [BajaChallenge-1.5.1-PS1.chd](dist/BajaChallenge-1.5.1-PS1.chd) |
-| PlayStation 2 (emulador) | [BajaChallenge-1.5.1-PS2.chd](dist/BajaChallenge-1.5.1-PS2.chd) |
-| Mega Drive (emulador) | [BajaChallenge-1.5.1-MegaDrive.zip](dist/BajaChallenge-1.5.1-MegaDrive.zip) |
-| Super Nintendo (emulador) | [BajaChallenge-1.5.1-SNES.zip](dist/BajaChallenge-1.5.1-SNES.zip) |
-| Nintendo 64 (emulador) | [BajaChallenge-1.5.1-N64.zip](dist/BajaChallenge-1.5.1-N64.zip) |
-| Dreamcast (emulador) | [BajaChallenge-1.5.1-Dreamcast.chd](dist/BajaChallenge-1.5.1-Dreamcast.chd) |
-| Game Gear | [BajaChallenge-1.5.1-GameGear.zip](dist/BajaChallenge-1.5.1-GameGear.zip) |
+| Windows 64 bits (instalador) | [BajaChallenge-1.5.2-Setup.exe](dist/BajaChallenge-1.5.2-Setup.exe) |
+| Windows 64 bits (MSI) | [BajaChallenge-1.5.2-x64.msi](dist/BajaChallenge-1.5.2-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.5.2-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.5.2-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.5.2-macOS-Intel.dmg](dist/BajaChallenge-1.5.2-macOS-Intel.dmg) |
+| Android 7.0 ou superior | [BajaChallenge-1.5.2-Android.apk](dist/BajaChallenge-1.5.2-Android.apk) |
+| PlayStation (emulador) | [BajaChallenge-1.5.2-PS1.chd](dist/BajaChallenge-1.5.2-PS1.chd) |
+| PlayStation 2 (emulador) | [BajaChallenge-1.5.2-PS2.chd](dist/BajaChallenge-1.5.2-PS2.chd) |
+| Mega Drive (emulador) | [BajaChallenge-1.5.2-MegaDrive.zip](dist/BajaChallenge-1.5.2-MegaDrive.zip) |
+| Super Nintendo (emulador) | [BajaChallenge-1.5.2-SNES.zip](dist/BajaChallenge-1.5.2-SNES.zip) |
+| Nintendo 64 (emulador) | [BajaChallenge-1.5.2-N64.zip](dist/BajaChallenge-1.5.2-N64.zip) |
+| Dreamcast (emulador) | [BajaChallenge-1.5.2-Dreamcast.chd](dist/BajaChallenge-1.5.2-Dreamcast.chd) |
+| Game Gear | [BajaChallenge-1.5.2-GameGear.zip](dist/BajaChallenge-1.5.2-GameGear.zip) |
 
 Para baixar, abra o arquivo no GitHub e clique em **Download raw file**.
 Instruções: [PC e Mac](dist/LEIAME-PC-Mac.txt) · [consoles](dist/LEIAME-Consoles.txt).
@@ -414,7 +413,7 @@ Desenho por software mais rápido (N64, Dreamcast), ritmo de 30 fps corrigido (N
 A versão de Dreamcast agora desenha pelo chip PowerVR em 640x480. A taxa de quadros não foi medida no console; música e motor agora tocam no emulador.
 
 ## PlayStation 2 (experimental)
-`dist/BajaChallenge-1.5.1-PS2.chd`: versão para PS2, testada no PCSX2 (imagem, controle, som).
+`dist/BajaChallenge-1.5.2-PS2.chd`: versão para PS2, testada no PCSX2 (imagem, controle, som).
 
 PS2 e Dreamcast agora mostram os céus e as texturas de pista da versão PC.
 
@@ -429,11 +428,10 @@ Os três agora tocam todas as músicas inteiras (IMA ADPCM de 4 bits, 22 kHz; n�
 
 PS1 e N64 usam os modelos limpos feitos por seções (proporções e pintura do PC); o N64 usa a versão densa de perto, como PS2 e Dreamcast, e modelos leves ao longe. O N64 desenha pelo rasterizador do console (RDP). O PS1 mantém 29-30 fps no emulador; o fps real do N64 não foi medido. O pórtico de largada agora é alto e quadriculado.
 
-## Novidades da 1.5.1 (correção: +0.0.1)
+## Novidades da 1.5.2 (+0.0.1)
 
-- **Música do PlayStation corrigida:** as músicas não tocavam; o modo do drive agora é definido ao iniciar cada música.
-- **Som do motor na última marcha** (PC, Mac, Android, PS1, Nintendo 64, Dreamcast): o tom fica fixo.
-- Todos os sistemas recompilados como 1.5.1.
+- Game Gear: port retrabalhado com as 5 pistas e 6 carros do PC (ROM com bancos, 64 KB), 1 a 10 voltas (botão B no título), campeonato e raios na pista das ruínas.
+- Todos os sistemas recompilados como 1.5.2.
 
 ## Novidades anteriores: versão 1.5.0 (bump maior: +0.1)
 

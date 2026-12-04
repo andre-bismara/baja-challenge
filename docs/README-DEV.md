@@ -144,8 +144,8 @@ Traps: N64 tests boot `mktest.py`'s ROM, NOT the shipped one (libdragon IPL3 is 
 - Big feature set = +0.1 (1.3.0 -> 1.4.0, all systems); small fix = +0.0.1. Bump every system every time.
 | Group | Systems | Current |
 |---|---|---|
-| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.5.1 |
-| B | Mega Drive, SNES, Game Gear | 1.5.1 |
+| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.5.2 |
+| B | Mega Drive, SNES, Game Gear | 1.5.2 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
 regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.txt`).
@@ -153,7 +153,7 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 | Group | Where the version lives |
 |---|---|
 | PC | `jogo/__init__.py` (`VERSAO`), `packaging/build_desktop.py` (`VER`), `packaging/Info.plist`, `packaging/instalador.nsi` |
-| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.5.1 = 12), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
+| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.5.2 = 13), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
 | PS1 | `consoles/ps1/CMakeLists.txt`, `consoles/ps1/build.sh` |
 | N64 | `consoles/n64/build.sh` (output name) |
 | Consoles | output names in each `consoles/<sys>/build.sh` (`BajaChallenge-<ver>-<Sys>.<ext>`); Neo Geo also `empacotar.py`, `copiar_verificacao.py` |
@@ -321,3 +321,12 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 - Dreamcast: PVR tile lists enlarged (bins 32, overflow 6). Likely cause of the flicker, not reproduced.
 - N64 crash reported by the owner (emulator unknown), not reproduced. Fixed likely causes: D-cache not flushed after bss clear, FPU flush-to-zero off.
 - Test status: PS1, N64 (test ROM), Dreamcast, PS2, core PASS; PS2 29-30 fps. NOT verified: the shipped N64 ROM boot, the second external camera and flicker on screen, songs by ear or to their end, loop point, N64/DC fps, real hardware.
+
+## 1.5.2: Game Gear with all PC content
+- 5 tracks, 6 cars, 1-10 laps (button B on the title) and championship (after 10 laps). Winner = lowest sum of places (ties favour the player with 2+ wins).
+- ROM banking: `gen_assets.py` writes `carros0.c`/`carros1.c` (banks 2 and 3, git-ignored); `load_big` maps them in slot 2 (0x8000) so code in slot 1 stays mapped. Sprite slots 0..3 hold the four cars of a race (`set_cars`).
+- The engine (pseudo-3D road) was reworked from the previous one, not rewritten. Unused Game Boy branches were removed from `main.c`.
+- On Ubuntu, if `instalar_build.sh` fails on `--no-download`, install the same packages with online apt and `apt-get --fix-broken install`.
+
+## Test status of 1.5.2
+`testar_todos.sh` PASS (picture and sound): snes, megadrive, gamegear, dreamcast, pc; PASS core, motor, android; SKIP n64 (no plugin). PS1 and PS2 built, not run. Not verified: real hardware, installers, a full Game Gear championship, the ruins lightning on screen, 30 fps on Game Gear (not measured).

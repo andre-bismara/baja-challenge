@@ -5,8 +5,9 @@ import numpy as np
 AQUI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent))
 from dados_console import CARROS, ORDEM, PISTAS, CORRIDA, MENU, curvas, obstaculos
-# 1.5.0: the 2D consoles keep the first 3 tracks and 4 cars (ROM/VRAM limits; SNES bank 0 is full)
-CARROS, ORDEM, PISTAS = CARROS[:4], ORDEM[:4], PISTAS[:3]
+# Game Gear: every track and car of the PC game (car frames live in banked ROM)
+sys.path.insert(0, str(AQUI.parent / "comum"))
+from texturas import cores as cores_pista
 from sprites_carros import renderizar, indexar, prop
 
 GG = sys.argv[1] == "gg"
@@ -29,6 +30,19 @@ def tile(get):
             b.append(sum(((int(get(x, y)) >> p) & 1) << (7 - x) for x in range(8)))
     return b
 
+
+def prop_pc(tipo, pista, t):
+    """PC scenery of the two night tracks: lamp post (city), dead trunk (ruins)."""
+    if tipo == 1 or pista < 3:
+        return prop(tipo, min(pista, 2), t)
+    im = np.zeros((t, t), np.uint8); u = t // 8
+    im[u:t, 3*u:4*u+u//2] = 1 if pista == 3 else 3
+    if pista == 3:
+        im[0:2*u, 2*u:7*u] = 1; im[u:2*u, 5*u:7*u] = 2
+    else:
+        for k in range(3*u):
+            im[4*u-k, 3*u-k] = 1; im[5*u-k, 4*u+k] = 2
+    return im
 
 # ---------------------------------------------------------------- background tiles
 bg, achados = [], {}
@@ -108,13 +122,15 @@ for nome in ORDEM:
     brutos += [renderizar(nome, 16), renderizar(nome, 8)]
 if GG:
     soltos = []
-    for pista in range(3):
+    for pista in range(5):
         for tipo in (0, 1):
             for t in (16, 8):
-                im = prop(tipo, pista, t)
+                im = prop_pc(tipo, pista, t)
                 cores = [((0,0,0),(32,96,32),(64,160,64),(112,72,40),(192,144,96)),
                          ((0,0,0),(0,68,0),(34,136,34),(96,80,64),(160,144,128)),
-                         ((0,0,0),(96,96,32),(160,160,64),(112,40,24),(176,88,56))][pista]
+                         ((0,0,0),(96,96,32),(160,160,64),(112,40,24),(176,88,56)),
+                         ((0,0,0),(80,80,96),(255,224,112),(72,72,88),(128,128,160)),
+                         ((0,0,0),(56,40,32),(112,80,56),(80,64,56),(136,112,96))][pista]
                 rgba = np.zeros((t, t, 4), np.uint8)
                 for k in range(1, 5): rgba[im == k] = (*cores[k], 255)
                 soltos.append(rgba)
@@ -128,7 +144,7 @@ else:
         c = np.where(lum > 120, 1, np.where(lum > 55, 2, 3))
         carros_i.append(np.where(im[..., 3] > 0, c, 0).astype(np.uint8))
     props_i = []
-    for pista in range(3):
+    for pista in range(5):
         for tipo in (0, 1):
             for t in (16, 8):
                 im = prop(tipo, pista, t)
@@ -140,18 +156,24 @@ def baixo(im, w):                     # picture placed at the bottom of a w x 16
     return r
 
 grandes, medios, longe = [], [], []
-for k in range(4):
+for k in range(6):
     r, a, b, c, d, m, f = carros_i[k * 7:k * 7 + 7]
     quadros = [r, a, b, c, d] + ([a[:, ::-1], b[:, ::-1], c[:, ::-1]] if GG else [])
     grandes += [x for q in quadros for x in blocos(q, 32, 32)]
     medios += blocos(m, 16, 16)
     longe += blocos(baixo(f, 8), 8, 16)
-arr("uint8_t", "CAR_BIG", grandes)
+for n, parte in enumerate((grandes[:16384], grandes[16384:])):    # banks 2 and 3
+    (AQUI / f"carros{n}.c").write_text(f"#pragma bank {n + 2}\n#include <stdint.h>\nconst uint8_t CAR_BIG{n}[{len(parte)}] = {{" + ",".join(map(str, parte)) + "};\n")
+road = []
+for i in range(5):
+    c = cores_pista(i, 4)
+    road.append([(r >> 4) | (g >> 4) << 4 | (b >> 4) << 8 for r, g, b in (c[2], c[1])])
+arr("uint16_t", "ROAD_COL", road, "[5][2]")
 arr("uint8_t", "CAR_MID", medios)
 arr("uint8_t", "CAR_FAR", longe)
 out.append(f"#define BIG_FRAMES {8 if GG else 5}")
 objs = []
-for pista in range(3):
+for pista in range(5):
     for tipo in (0, 1):
         g, p = props_i[pista * 4 + tipo * 2], props_i[pista * 4 + tipo * 2 + 1]
         objs += blocos(g, 16, 16) + blocos(baixo(p, 8), 8, 16)      # 4 + 2 tiles
@@ -162,13 +184,13 @@ arr("uint8_t", "BEND", [(LINES - n) ** 2 * 127 // ((LINES - 1) ** 2) for n in ra
 arr("uint8_t", "DEPTH", [int(2400 / (n + 5)) & 255 for n in range(1, LINES + 1, 2)])
 # screen line (1..88) of an object `d` lap units ahead, in steps of 8
 arr("uint8_t", "LINE_OF_Z", [max(1, min(LINES, int(LINES * 74 / (74 + z * 8)))) for z in range(256)])
-arr("int8_t", "CURVES", [curvas(p, 24) for p in PISTAS], "[3][24]")
-arr("uint16_t", "JUMPS", [([int(s[0] * 24576) for s in p["saltos"]] + [0, 0, 0])[:3] for p in PISTAS], "[3][3]")
-listas = [obstaculos(i) for i in range(3)]
+arr("int8_t", "CURVES", [curvas(p, 24) for p in PISTAS], "[5][24]")
+arr("uint16_t", "JUMPS", [([int(s[0] * 24576) for s in p["saltos"]] + [0, 0, 0])[:3] for p in PISTAS], "[5][3]")
+listas = [obstaculos(i) for i in range(5)]
 n = max(map(len, listas))
 out.append(f"#define MAX_OBST {n}")
 out.append("typedef struct { uint16_t pos; int16_t x; uint8_t kind; } Obst;")
-arr("Obst", "OBSTS", [[(int(u * 24576), round(x * 1536), k) for u, x, k in l] + [(65535, 0, 0)] * (n - len(l)) for l in listas], f"[3][{n}]")
+arr("Obst", "OBSTS", [[(int(u * 24576), round(x * 1536), k) for u, x, k in l] + [(65535, 0, 0)] * (n - len(l)) for l in listas], f"[5][{n}]")
 arr("uint8_t", "NOBST", [len(l) for l in listas])
 arr("uint16_t", "CAR_TOP", [c["vel_max"] * 2 for c in CARROS])
 arr("uint8_t", "CAR_ACC", [round(c["acel"] * 3.2) for c in CARROS])
@@ -176,8 +198,8 @@ arr("uint8_t", "CAR_STEER", [round(c["direcao"] * 44) for c in CARROS])
 arr("uint8_t", "CAR_SLIDE", [round(128 * 5.0 / c["aderencia"]) for c in CARROS])
 
 def txt(s): return unicodedata.normalize("NFD", s).encode("ascii", "ignore").decode().upper()
-out.append("static const char * const NAMES[3] = {" + ",".join(f'"{txt(p["nome"])}"' for p in PISTAS) + "};")
-out.append("static const char * const CAR_NAMES[4] = {" + ",".join(f'"{txt(c["nome"])}"' for c in CARROS) + "};")
+out.append("static const char * const NAMES[5] = {" + ",".join(f'"{txt(p["nome"])}"' for p in PISTAS) + "};")
+out.append("static const char * const CAR_NAMES[6] = {" + ",".join(f'"{txt(c["nome"])}"' for c in CARROS) + "};")
 
 # ---------------------------------------------------------------- music and engine pitch
 def reg(hz):
@@ -197,6 +219,6 @@ for nome, m in (("RACE", CORRIDA), ("MENU", MENU)):
 tons = []
 for c in CARROS:
     tons.append([reg((115 if GG else 70) * c["tom"] * (1 + 2.6 * ((k / 64 * 4) % 1 * 0.55 + k / 64 * 0.45))) for k in range(64)])
-arr("uint16_t", "ENGINE", tons, "[4][64]")
+arr("uint16_t", "ENGINE", tons, "[6][64]")
 
 (AQUI / "assets.h").write_text("\n".join(out) + "\n")

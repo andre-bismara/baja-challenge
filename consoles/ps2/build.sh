@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/BajaChallenge-1.5.1-PS2.chd. Needs ps2dev (see get_toolchain.sh), genisoimage, ffmpeg, chdman.
+# Builds dist/BajaChallenge-1.5.2-PS2.chd. Needs ps2dev (see get_toolchain.sh), genisoimage, ffmpeg, chdman.
 set -euo pipefail
 cd "$(dirname "$0")"
 export PS2DEV=${PS2DEV:-/opt/ps2}; export PS2SDK=$PS2DEV/ps2sdk GSKIT=$PS2DEV/gsKit
@@ -18,5 +18,5 @@ python3 ../comum/gen_ceu.py ps2 build/cd
 python3 ../comum/gen_pc.py ps2 build/cd
 genisoimage -quiet -sysid PLAYSTATION -V BAJA_CHALLENGE -o build/baja.iso build/cd
 mkdir -p ../../dist
-chdman createcd -i build/baja.iso -o ../../dist/BajaChallenge-1.5.1-PS2.chd -f
-chdman verify -i ../../dist/BajaChallenge-1.5.1-PS2.chd
+chdman createcd -i build/baja.iso -o ../../dist/BajaChallenge-1.5.2-PS2.chd -f
+chdman verify -i ../../dist/BajaChallenge-1.5.2-PS2.chd

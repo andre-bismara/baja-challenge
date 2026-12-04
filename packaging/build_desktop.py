@@ -16,7 +16,7 @@ RAIZ = os.path.dirname(AQUI)
 DL = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.abspath("downloads")
 OBRA = os.path.join(DL, "obra")
 DIST = os.path.join(RAIZ, "dist")
-VER = "1.5.1"
+VER = "1.5.2"
 # Panda3D components the game does not use (video, FMOD, DirectX 9, OpenCV etc.)
 SEM_USO = ("avcodec", "avformat", "avutil", "swscale", "swresample", "libp3ffmpeg", "libp3assimp",
            "fmodex", "libfmodex", "libp3fmod", "libpandadx9", "d3dx9", "cgd3d9", "libopencv",
