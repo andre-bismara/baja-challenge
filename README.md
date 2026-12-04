@@ -74,9 +74,9 @@ PS2 and Dreamcast now show the PC sky images and road textures.
 
 PS1 and N64 now draw the PC skies and road textures on all five tracks. On the PS1 the speed went from about 12 to 29-30 fps (measured in Mednafen, first track). Car models are still the console ones. N64 real frame rate is not measured.
 
-## New car models on PS1 and N64, N64 drawn by the RDP
+## Cleaner cars on N64, N64 drawn by the RDP
 
-The car bodies are now rebuilt from the PC models. PS1 works in the spirit of Gran Turismo (smooth shading with a glint, light models for distant rivals) and holds 29-30 fps in the emulator. N64 works in the spirit of Cruis'n USA (models by distance) and now draws through the console's rasteriser (RDP). N64 real frame rate is not measured.
+PS1 and N64 use the clean sectional car models (PC proportions and paint); N64 uses the dense version nearby, as on PS2 and Dreamcast, and light models far away. N64 draws through the console's rasteriser (RDP). PS1 holds 29-30 fps in the emulator; N64 real frame rate is not measured. The start gantry is now high and chequered.
 
 ## What is new in 1.5.1 (fix: +0.0.1)
 
@@ -417,9 +417,9 @@ PS2 e Dreamcast agora mostram os céus e as texturas de pista da versão PC.
 
 PS1 e N64 agora usam os céus e as texturas de pista do PC nas cinco pistas. No PS1 a velocidade foi de cerca de 12 para 29-30 fps (medido no Mednafen, primeira pista). Os carros continuam os dos consoles. O fps real do N64 não foi medido.
 
-## Carros novos no PS1 e N64, N64 desenhando pelo RDP
+## Carros mais limpos no N64, N64 desenhando pelo RDP
 
-As carrocerias agora são reconstruídas a partir dos modelos do PC. O PS1 segue a ideia do Gran Turismo (sombreamento suave com brilho, modelos leves para rivais distantes) e mantém 29-30 fps no emulador. O N64 segue a ideia do Cruis'n USA (modelos por distância) e agora desenha pelo rasterizador do console (RDP). O fps real do N64 não foi medido.
+PS1 e N64 usam os modelos limpos feitos por seções (proporções e pintura do PC); o N64 usa a versão densa de perto, como PS2 e Dreamcast, e modelos leves ao longe. O N64 desenha pelo rasterizador do console (RDP). O PS1 mantém 29-30 fps no emulador; o fps real do N64 não foi medido. O pórtico de largada agora é alto e quadriculado.
 
 ## Novidades da 1.5.1 (correção: +0.0.1)
 

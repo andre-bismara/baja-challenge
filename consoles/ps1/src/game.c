@@ -839,15 +839,6 @@ static Vec cpt(int lr, int up, int fw)
 static Point sp[MESH_MAX_V];
 static short depth[MESH_MAX_V];
 
-#ifdef PS1_HW
-static int onscreen(const Point *p, int n)
-{
-    int i;
-    for (i = 0; i < n; i++) if (p[i].x < 0 || p[i].x > SCREEN_W || p[i].y < 0 || p[i].y > SCREEN_H) return 0;
-    return 1;
-}
-#endif
-
 static void draw_group(const Mesh *m, int g, int zmin, int span)
 {
     static short head[BUCKETS], link[MESH_MAX_F];
@@ -868,9 +859,6 @@ static void draw_group(const Mesh *m, int g, int zmin, int span)
             Point p[4]; Color col;
             p[0] = sp[f->a]; p[1] = sp[f->b]; p[2] = sp[f->c]; p[3] = sp[f->d];
             col.r = f->r; col.g = f->g; col.b = f->bl;
-#ifdef PS1_HW
-            if (g == 4 && m->g && onscreen(p, 3)) { gfx_tri_shaded(p, m->g[j - m->first[4]]); continue; }
-#endif
             poly2dk(p, f->c == f->d ? 3 : 4, col);
         }
 }
@@ -946,7 +934,7 @@ static void draw_car(const Car *car, int roll, int flame)
     }
     cbase = c; cbase.y += car->air + ((car->speed > 60) ? ((frameCount + s / 500) & 1) * 4 : 0); croll = roll;
     if (cpt(0, 0, -len).z < NEAR_Z * 2) return;
-#if defined(PS1_HW) || defined(N64_TEX)
+#ifdef N64_TEX
     if (car != &player && cpt(0, 0, 0).z > 700) m = &MESHES[car->kind + 6];   /* distant rivals: light model */
 #endif
     draw_mesh(m, car == &player ? RIVALS : (int)(car - rival));
@@ -1256,16 +1244,25 @@ static void draw_world(int camS)
             }
             if (p.z >= NEAR_Z * 2) draw_prop(p, ob->kind, ob->kind ? 150 : 300 + (i * 53) % 130, fog);
         }
-        if (seg == 0) {                      /* start gantry */
-            Vec p = a[1], q = a[4], p2, q2, p3, q3, in;
+        if (seg == 0) {                      /* start gantry: high, slim and chequered (a solid red beam read as a glitch) */
+            Vec p = a[1], q = a[4], p2, p3, in;
             Color c = fade(t->edge2, t->sky2, fog), post = fade((Color){30,30,34}, t->sky2, fog);
+            Color white = fade((Color){235,235,235}, t->sky2, fog);
             if (p.z > NEAR_Z * 2 && q.z > NEAR_Z * 2) {
-                p2 = p; p2.y += 520; q2 = q; q2.y += 520; p3 = p; p3.y += 640; q3 = q; q3.y += 640;
-                quad3d(p2, q2, q3, p3, c);
-                in = p; in.x += (q.x - p.x) / 28; in.z += (q.z - p.z) / 28;
-                { Vec t2 = in; t2.y += 520; quad3d(p, in, t2, p2, post); }
-                in = q; in.x += (p.x - q.x) / 28; in.z += (p.z - q.z) / 28;
-                { Vec t2 = in; t2.y += 520; quad3d(in, q, q2, t2, post); }
+                for (i = 0; i < 24; i++) {   /* two rows of squares and a thin trim underneath */
+                    Vec u = p, v = p, w, x;
+                    u.x += (q.x - p.x) * (i % 12) / 12;     u.z += (q.z - p.z) * (i % 12) / 12;
+                    v.x += (q.x - p.x) * (i % 12 + 1) / 12; v.z += (q.z - p.z) * (i % 12 + 1) / 12;
+                    u.y += (q.y - p.y) * (i % 12) / 12;     v.y += (q.y - p.y) * (i % 12 + 1) / 12;
+                    u.y += 730 + i / 12 * 35; v.y += 730 + i / 12 * 35; w = v; x = u; w.y += 35; x.y += 35;
+                    quad3d(u, v, w, x, ((i + i / 12) & 1) ? white : post);
+                }
+                p2 = p; p2.y += 715; p3 = q; p3.y += 715;
+                { Vec q3 = p3, q2 = p2; q3.y += 15; q2.y += 15; quad3d(p2, p3, q3, q2, c); }
+                in = p; in.x += (q.x - p.x) / 28; in.z += (q.z - p.z) / 28; p2 = p; p2.y += 715;
+                { Vec t2 = in; t2.y += 715; quad3d(p, in, t2, p2, post); }
+                in = q; in.x += (p.x - q.x) / 28; in.z += (p.z - q.z) / 28; p3 = q; p3.y += 715;
+                { Vec t2 = in; t2.y += 715; quad3d(in, q, p3, t2, post); }
             }
         }
         /* cars standing on this segment */

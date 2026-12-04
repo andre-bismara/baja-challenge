@@ -59,9 +59,6 @@ typedef float TexT;
 int gfx_sky(int track, int shift, int pano, int horizon);
 /* Textured road polygon: n corners of {x, y (as in gfx_poly), u, v (256 = one tile)}. */
 void gfx_road(const TexT (*p)[4], int n, int track);
-#ifdef PS1_HW
-void gfx_tri_shaded(const Point *p, const unsigned char *rgb);   /* one colour per corner */
-#endif
 #endif
 void game_init(void);
 void game_update(int buttons); /* fixed 30 Hz step */
