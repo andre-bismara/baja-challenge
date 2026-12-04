@@ -1,22 +1,10 @@
 #!/usr/bin/env bash
-# Builds dist/BajaChallenge-1.5.2-SNES.sfc. Needs: cc65 (ca65/ld65), python3 with Pillow and numpy,
-# ffmpeg and gcc (for the audio).
+# Builds dist/BajaChallenge-1.6.0-SNES.zip from the HiROM port in ../snes_hirom.
+# gen_assets.py stays here: snes_hirom/gen.py takes the SPC700 driver from it.
+# Needs: cc65 (ca65/ld65), python3 with Pillow and numpy, ffmpeg and gcc (for the audio).
 set -euo pipefail
 cd "$(dirname "$0")"
-python3 gen_assets.py
-W=$(mktemp -d)
-ca65 -o "$W/main.o" main.s
+bash ../snes_hirom/build.sh
 mkdir -p ../../dist
-ld65 -C lorom.cfg -o ../../dist/BajaChallenge-1.5.2-SNES.sfc "$W/main.o"
-python3 - <<'PY'
-p = "../../dist/BajaChallenge-1.5.2-SNES.sfc"
-d = bytearray(open(p, "rb").read())
-d += open("musica.bin", "rb").read()          # banks 2 and up: the music
-d += bytes(0x400000 - len(d))
-d[0x7FDC:0x7FE0] = b"\xff\xff\x00\x00"
-s = sum(d) & 0xFFFF
-d[0x7FDC:0x7FDE] = (s ^ 0xFFFF).to_bytes(2, "little")
-d[0x7FDE:0x7FE0] = s.to_bytes(2, "little")
-open(p, "wb").write(d)
-PY
-bash ../../tools/zipar_rom.sh ../../dist/BajaChallenge-1.5.2-SNES.sfc
+cp ../snes_hirom/build/baja-hirom.sfc ../../dist/BajaChallenge-1.6.0-SNES.sfc
+bash ../../tools/zipar_rom.sh ../../dist/BajaChallenge-1.6.0-SNES.sfc
