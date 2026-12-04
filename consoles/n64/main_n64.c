@@ -5,13 +5,13 @@
 #include <stdint.h>
 #include "platform.h"
 #include "soft.h"
+#include "gfx_rdp.h"
 #include "musica.h"
 
 #define UNC(a)  (*(volatile uint32_t *)(0xA0000000u | (a)))
 #define VI(o)   UNC(0x04400000u + (o))
 #define AI(o)   UNC(0x04500000u + (o))
 #define SI(o)   UNC(0x04800000u + (o))
-#define FB_PHYS 0x00200000u
 #define ROM(o)  (*(volatile uint32_t *)(0xB0001000u + (o)))
 
 void *memcpy(void *d, const void *s, unsigned n) { uint8_t *a = d; const uint8_t *b = s; while (n--) *a++ = *b++; return d; }
@@ -27,7 +27,7 @@ void *memmove(void *d, const void *s, unsigned n)
 static void vi_init(void)
 {
     VI(0x00) = 0x0303;               /* 32-bit colour, no anti-alias or interpolation */
-    VI(0x04) = FB_PHYS;
+    VI(0x04) = RDP_FB0;
     VI(0x08) = SCREEN_W;
     VI(0x0C) = 0x200;
     VI(0x14) = 0x03E52239;
@@ -39,17 +39,6 @@ static void vi_init(void)
     VI(0x2C) = 0x000E0204;
     VI(0x30) = 0x00000200;
     VI(0x34) = 0x00000400;
-}
-
-static void show(void)
-{
-    /* cached writes, then one write-back per 16-byte line: much faster than 76800 uncached stores */
-    uint32_t *dst = (uint32_t *)(0x80000000u | FB_PHYS);
-    int i, j;
-    for (i = 0; i < SCREEN_W * SCREEN_H; i += 4) {
-        for (j = 0; j < 4; j++) dst[i + j] = (fb[i + j] << 8) | 0xFF;
-        __asm__ volatile(".set push\n.set mips3\ncache 0x19, 0(%0)\n.set pop" : : "r"(dst + i) : "memory");   /* D hit write-back */
-    }
 }
 
 static void vsync(void)
@@ -145,8 +134,9 @@ int main(void)
         while (ticks() - last >= TICKS_30HZ && steps < 4) { game_update(keys); last += TICKS_30HZ; steps++; }
         if (!steps) { game_update(keys); last = ticks(); }
         if (steps == 4) last = ticks();
+        rdp_begin();
         game_render();
         ai_feed();
-        show();
+        VI(0x04) = rdp_end(ai_feed);     /* the RDP draws the hidden buffer; shown at the next blank */
     }
 }

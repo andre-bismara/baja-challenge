@@ -44,9 +44,12 @@ void snd_pan(int pan);
    Called every frame; the platform only acts when the value changes. */
 void snd_track(int track);
 
-#if defined(PS2_GS) || defined(DC_PVR) || defined(N64_TEX) || defined(__MIPSEL__)
+#if defined(__MIPSEL__) && !defined(PS2_GS)   /* the PS2 compiler defines __MIPSEL__ too */
+#define PS1_HW 1
+#endif
+#if defined(PS2_GS) || defined(DC_PVR) || defined(N64_TEX) || defined(PS1_HW)
 #define SKY_IMAGE 1
-#ifdef __MIPSEL__
+#ifdef PS1_HW
 typedef int TexT;          /* the PS1 has no FPU */
 #else
 typedef float TexT;

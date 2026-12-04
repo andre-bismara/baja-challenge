@@ -7,7 +7,11 @@
 #elif defined(HIDETAIL)
 #include "hd/malhas.h"            /* denser car meshes for the Android build */
 #else
+#ifdef N64_TEX
+#include "malhas_n64.h"
+#else
 #include "malhas.h"
+#endif
 #endif
 
 #define UI_R        (SCREEN_W - 320)      /* extra width of the 16:9 view: shift right-anchored UI */
@@ -44,7 +48,7 @@ typedef int Wide;
 #define DRAW_DIST   44
 #elif defined(HIDETAIL)
 #define DRAW_DIST   52
-#elif defined(__MIPSEL__)          /* PS1: shorter view distance to hold 30 fps */
+#elif defined(PS1_HW)          /* PS1: shorter view distance to hold 30 fps */
 #define DRAW_DIST   16
 #else
 #define DRAW_DIST   36
@@ -864,12 +868,12 @@ static signed char wheelSeen[RIVALS + 1][4];       /* per car: wheel painted ove
 static void draw_mesh(const Mesh *m, int slot)
 {
     int i, zmin = 0x7fff, zmax = -0x7fff, span, side, fwd;
-#ifdef __MIPSEL__      /* PS1: one car-to-view matrix per car instead of two rotations per vertex */
+#ifdef PS1_HW      /* PS1: one car-to-view matrix per car instead of two rotations per vertex */
     Vec o = cpt(0, 0, 0), ax = cpt(4096, 0, 0), ay = cpt(0, 4096, 0), az = cpt(0, 0, 4096);
     ax.x -= o.x; ax.y -= o.y; ax.z -= o.z; ay.x -= o.x; ay.y -= o.y; ay.z -= o.z; az.x -= o.x; az.y -= o.y; az.z -= o.z;
 #endif
     for (i = 0; i < m->nv; i++) {
-#ifdef __MIPSEL__
+#ifdef PS1_HW
         int l = m->v[i][0], u = m->v[i][1], w = m->v[i][2];
         Vec v = {o.x + ((ax.x * l + ay.x * u + az.x * w) >> 12), o.y + ((ax.y * l + ay.y * u + az.y * w) >> 12),
                  o.z + ((ax.z * l + ay.z * u + az.z * w) >> 12)};
@@ -930,6 +934,9 @@ static void draw_car(const Car *car, int roll, int flame)
     }
     cbase = c; cbase.y += car->air + ((car->speed > 60) ? ((frameCount + s / 500) & 1) * 4 : 0); croll = roll;
     if (cpt(0, 0, -len).z < NEAR_Z * 2) return;
+#ifdef N64_TEX
+    if (car != &player && cpt(0, 0, 0).z > 700) m = &MESHES[car->kind + 6];   /* distant rivals: light model */
+#endif
     draw_mesh(m, car == &player ? RIVALS : (int)(car - rival));
     if (flame && (frameCount & 1)) {                    /* turbo flame at the exhaust */
         v[0] = cpt(-14, 38, -len); v[1] = cpt(14, 38, -len); v[2] = cpt(0, 52, -len - 50);
@@ -1042,7 +1049,7 @@ static void draw_prop(Vec p, int kind, int h, int fog)
 
 /* Ground, kerbs and the road surface between two rows of six view-space points. */
 #ifdef SKY_IMAGE
-#ifdef __MIPSEL__
+#ifdef PS1_HW
 #define TEX_DIST   8               /* segments drawn with the PC road texture; farther ones use its colours */
 #define TEX_SPLIT  1
 #define TEX_LIMIT  3000            /* keeps the integer clipping products inside 32 bits */
@@ -1115,7 +1122,7 @@ static void road_quads(const Vec *a, const Vec *b, Color ground, Color edge, con
     quad3d(a[4], a[5], b[5], b[4], ground);
     quad3d(a[1], a[2], b[2], b[1], edge);
     quad3d(a[3], a[4], b[4], b[3], edge);
-#ifdef __MIPSEL__      /* PS1: every polygon costs CPU, so two textured halves near and one flat quad far */
+#ifdef PS1_HW      /* PS1: every polygon costs CPU, so two textured halves near and one flat quad far */
     if (!roadTex) { quad3d(a[2], a[3], b[3], b[2], rstrip[1]); return; }
 #define STRIPS 2
 #else
@@ -1237,16 +1244,25 @@ static void draw_world(int camS)
             }
             if (p.z >= NEAR_Z * 2) draw_prop(p, ob->kind, ob->kind ? 150 : 300 + (i * 53) % 130, fog);
         }
-        if (seg == 0) {                      /* start gantry */
-            Vec p = a[1], q = a[4], p2, q2, p3, q3, in;
+        if (seg == 0) {                      /* start gantry: high, slim and chequered (a solid red beam read as a glitch) */
+            Vec p = a[1], q = a[4], p2, p3, in;
             Color c = fade(t->edge2, t->sky2, fog), post = fade((Color){30,30,34}, t->sky2, fog);
+            Color white = fade((Color){235,235,235}, t->sky2, fog);
             if (p.z > NEAR_Z * 2 && q.z > NEAR_Z * 2) {
-                p2 = p; p2.y += 520; q2 = q; q2.y += 520; p3 = p; p3.y += 640; q3 = q; q3.y += 640;
-                quad3d(p2, q2, q3, p3, c);
-                in = p; in.x += (q.x - p.x) / 28; in.z += (q.z - p.z) / 28;
-                { Vec t2 = in; t2.y += 520; quad3d(p, in, t2, p2, post); }
-                in = q; in.x += (p.x - q.x) / 28; in.z += (p.z - q.z) / 28;
-                { Vec t2 = in; t2.y += 520; quad3d(in, q, q2, t2, post); }
+                for (i = 0; i < 24; i++) {   /* two rows of squares and a thin trim underneath */
+                    Vec u = p, v = p, w, x;
+                    u.x += (q.x - p.x) * (i % 12) / 12;     u.z += (q.z - p.z) * (i % 12) / 12;
+                    v.x += (q.x - p.x) * (i % 12 + 1) / 12; v.z += (q.z - p.z) * (i % 12 + 1) / 12;
+                    u.y += (q.y - p.y) * (i % 12) / 12;     v.y += (q.y - p.y) * (i % 12 + 1) / 12;
+                    u.y += 730 + i / 12 * 35; v.y += 730 + i / 12 * 35; w = v; x = u; w.y += 35; x.y += 35;
+                    quad3d(u, v, w, x, ((i + i / 12) & 1) ? white : post);
+                }
+                p2 = p; p2.y += 715; p3 = q; p3.y += 715;
+                { Vec q3 = p3, q2 = p2; q3.y += 15; q2.y += 15; quad3d(p2, p3, q3, q2, c); }
+                in = p; in.x += (q.x - p.x) / 28; in.z += (q.z - p.z) / 28; p2 = p; p2.y += 715;
+                { Vec t2 = in; t2.y += 715; quad3d(p, in, t2, p2, post); }
+                in = q; in.x += (p.x - q.x) / 28; in.z += (p.z - q.z) / 28; p3 = q; p3.y += 715;
+                { Vec t2 = in; t2.y += 715; quad3d(in, q, p3, t2, post); }
             }
         }
         /* cars standing on this segment */

@@ -93,6 +93,13 @@ Repo: `andre-bismara/baja-challenge` (formerly `jogo-baja-hd-demo`, game formerl
 - To measure: temporary `FntPrint` overlay in `main_psx.c` with `GetRCnt(RCntCNT1)` hblanks around `game_render` (budget about 480).
 - Test status: PS1, N64, Dreamcast, PS2 and core PASS (picture and sound). PS1 29-30 fps and PS2 30 fps in the emulators, first track. N64 and Dreamcast fps not measured; other tracks not looked at on PS1/N64; no real hardware. Dreamcast countdown still shows the old red band at the top. N64 does not use the RCP (software renderer).
 
+## PS1 / N64 cars, and N64 on the RDP
+- Do NOT auto-decimate the PC car meshes (`jogo/modelos/*.npz`): two attempts (clustering; voxel + quadric) looked melted in game and the owner rejected them. Consoles use the sectional models of `consoles/modelos_limpos.py`: PS1 normal (415 faces), N64 `hd` near (942) and normal for rivals farther than 700 units (`malhas_n64.h`, index kind + 6), PS2/Dreamcast `hd`.
+- The PS2 compiler also defines `__MIPSEL__`: PS1-only code must test `PS1_HW`.
+- N64: `consoles/n64/gfx_rdp.c` builds the RDP command list on the CPU (the RSP is not used): 1-cycle flat triangles, bilinear 64x32 road texture, sky as texture rectangles, no Z-buffer. 32-bit colour image (16-bit VI mode showed a broken picture in angrylion, not investigated). `gen_pc.py n64` writes the textures.
+- Start gantry: kept high (above 700 units) and chequered; low and plain it looked like a red glitch band on the grid.
+- Test status: PS1, N64, Dreamcast, PS2, core PASS. PS1 29-30 fps (Mednafen, first track), PS2 30 fps (PCSX2). N64 fps NOT measured; Dreamcast fps not measured. Gantry on later laps not looked at on screen. Only the first track seen. No real hardware.
+
 ## Quick test of every game (run after EVERY rebuild; costs ~10 lines of output)
 - `bash tools/testar_todos.sh [snes megadrive gamegear n64 dreamcast core pc android]` (no args = all). One line per system: PASS / FAIL / SKIP. Screenshots go to `docs/screenshots/teste/` (git-ignored; look at one with Read only if a line FAILS or looks odd).
 - What runs: SNES, Mega Drive, Game Boy, Game Gear in mednafen; N64 in mupen64plus + angrylion (emulator-only ROM from `consoles/n64/mktest.py`, needs a fresh `bash consoles/n64/build.sh` that leaves `consoles/n64/build/baja.elf`); Dreamcast in the flycast AppImage; `core` = `simtest.c` host simulation of the code shared by PS1/Android/N64/Dreamcast; PC (Ursina under Xvfb); Android (index.html of the APK in Playwright Chromium, SKIP if the browser is missing).

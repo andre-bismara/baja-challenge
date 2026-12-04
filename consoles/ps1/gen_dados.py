@@ -9,7 +9,7 @@ sys.path.insert(0, str(AQUI.parent)); sys.path.insert(0, str(AQUI.parent / 'comu
 from dados_console import CARROS, PISTAS, ORDEM, tracado, obstaculos
 from modelos_limpos import modelo, CARROS as MODELOS
 
-def malhas(hd=False):
+def malhas(hd=False, far=False):
     """Car meshes (consoles/modelos_limpos.py) as C tables, with the lighting
     baked into each face colour. Faces are grouped so that the renderer can paint
     wheels, body, cabin and extras in the right order."""
@@ -18,8 +18,9 @@ def malhas(hd=False):
          "typedef struct { unsigned short a, b, c, d; unsigned char r, g, bl; } Face;",
          "typedef struct { int nv, halfW, halfL; short first[8]; short side[4]; const short (*v)[3]; const Face *f; } Mesh;"]
     meshes, maxv, maxf = [], 0, 0
-    for k, nome in enumerate(ORDEM):
-        v, grupos = modelo(nome, hd)
+    todos = [(n, hd) for n in ORDEM] + ([(n, False) for n in ORDEM] if far else [])
+    for k, (nome, denso) in enumerate(todos):
+        v, grupos = modelo(nome, denso)
         fs, first = [], [0]
         for g in grupos:
             for idx, cor in g:
@@ -41,7 +42,7 @@ def malhas(hd=False):
         meshes.append(f"{{{len(vi)},{np.abs(vi[:, 0]).max()},{np.abs(vi[:, 2]).max()},{lista(first)},{lista(side)},V{k},F{k}}}")
         maxv, maxf = max(maxv, len(vi)), max(maxf, len(fs))
     h.append(f"#define MESH_MAX_V {maxv}\n#define MESH_MAX_F {maxf}")
-    h.append("static const Mesh MESHES[6] = {" + ",".join(meshes) + "};")
+    h.append(f"static const Mesh MESHES[{len(meshes)}] = {{" + ",".join(meshes) + "};")
     return "\n".join(h) + "\n"
 
 
@@ -80,7 +81,8 @@ for c, d in zip(CARROS, desc):
         txt(c["nome"]), d, top, round(c["acel"] * 6.4), round(c["direcao"] * 34), round(128 * 5 / c["aderencia"]),
         len(c["marchas"]), lista([round(g * top) for g in c["marchas"]]), *MODELOS[ORDEM[len(o) - base]]["tinta"], round(c["tom"] * 256)))
 o.append("};")
-(AQUI / "src" / "malhas.h").write_text(malhas())
+(AQUI / "src" / "malhas.h").write_text(malhas())                          # PS1
+(AQUI / "src" / "malhas_n64.h").write_text(malhas(hd=True, far=True))     # N64: dense near, light far
 (AQUI / "src" / "hd").mkdir(exist_ok=True)
 (AQUI / "src" / "hd" / "malhas.h").write_text(malhas(True))   # Android 1.3.0 (-DHD)
 
