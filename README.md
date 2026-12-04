@@ -84,9 +84,10 @@ PS1 and N64 use the clean sectional car models (PC proportions and paint); N64 u
 
 ## What is new in 1.7.0
 
-- **Intro video (PC/Mac, Android, PS1, Nintendo 64, Dreamcast, PS2):** 10 s recorded from the game with fades; Enter or tap skips. On Android the music now starts without waiting for a touch.
+- **Intro video (todas as versões / all versions):** 10 s recorded from the game with fades; Enter or tap skips. On Android the music now starts without waiting for a touch.
 - **Onça is now a conventional SUV** (white roof, roof rack, spare wheel), replacing the muscle car on every system.
 - **Steadier wheels in curves** (PC/Mac and Android): smaller and smoother front steering, visual spin capped so the rims no longer seem to shake.
+- SNES, Mega Drive and Game Gear play whole songs as notes (software transcription, an approximation). Game Gear ROM is now 256 KB.
 - All systems rebuilt as 1.7.0.
 
 ## What is new in 1.6.0
@@ -443,9 +444,10 @@ PS1 e N64 usam os modelos limpos feitos por seções (proporções e pintura do 
 
 ## Novidades da 1.7.0
 
-- **Vídeo de abertura (PC/Mac, Android, Dreamcast, PS2):** 10 s gravados do jogo, com fades; Enter ou toque pula. No Android a música começa sem esperar o toque.
+- **Vídeo de abertura (todas as versões):** 10 s gravados do jogo, com fades; Enter ou toque pula. No Android a música começa sem esperar o toque.
 - **A Onça agora é um SUV convencional** (teto branco, bagageiro, estepe), no lugar do muscle car, em todos os sistemas.
 - **Rodas firmes nas curvas** (PC/Mac e Android): esterço menor e mais suave, giro visual limitado.
+- SNES, Mega Drive e Game Gear tocam as músicas inteiras por notas (transcrição automática, aproximada). A ROM do Game Gear agora tem 256 KB.
 - Todos os sistemas recompilados como 1.7.0.
 
 ## Novidades da 1.6.0

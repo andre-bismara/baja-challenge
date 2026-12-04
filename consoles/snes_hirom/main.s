@@ -45,6 +45,14 @@ mptr:    .res 4
 mring:   .res 2
 msong:   .res 2
 mtick:   .res 2
+mseq:    .res 2          ; offset into songseq
+mrem:    .res 2          ; bytes left in the current piece
+seqp:    .res 4
+seqleft: .res 2
+seqclk:  .res 2
+seqlast: .res 2
+kon:     .res 2
+it:      .res 2          ; intro: 30 Hz tick
 spcn:    .res 2
 sa:      .res 2
 sx:      .res 2
@@ -174,6 +182,7 @@ fast:   sep #$20
         lda #$FFFF
         sta msong
         sep #$20
+        jsr intro
         jsr load_track
         rep #$20
         lda #3
@@ -1761,19 +1770,23 @@ send_music:
         lda mptr+2
         adc #0
         sta mptr+2
+        lda mrem
+        sec
+        sbc #3
+        sta mrem
+        bne @in
         lda track
         asl a
         asl a
         tax
-        lda mptr
+        lda mseq
+        clc
+        adc #4
         cmp song_end,x
-        lda mptr+2
-        sbc song_end+2,x
-        bcc @in
+        bcc @nx
         lda song_start,x
-        sta mptr
-        lda song_start+2,x
-        sta mptr+2
+@nx:    sta mseq
+        jsr piece
 @in:    rts
 
 sound:  lda svol              ; beep and crash voices
@@ -1863,7 +1876,10 @@ sound:  lda svol              ; beep and crash voices
         lda #$085C
         jsr dsp
 @m:     lda track
-        cmp msong
+        cmp #5
+        beq @st
+        jmp seq
+@st:    cmp msong
         beq @feed
         sta msong
         lda #$025C
@@ -1877,9 +1893,8 @@ sound:  lda svol              ; beep and crash voices
         asl a
         tax
         lda song_start,x
-        sta mptr
-        lda song_start+2,x
-        sta mptr+2
+        sta mseq
+        jsr piece
         lda #720
 @fill:  pha
         jsr send_music
@@ -1906,6 +1921,319 @@ sound:  lda svol              ; beep and crash voices
         bne @send
         bra @feed
 @done:  rts
+
+; sequencer of the race songs: voices 2 (bass in the data order: bass 5, lead 2, chord 6) and 7 (drums)
+seq:    lda track
+        cmp msong
+        beq @run
+        sta msong
+        lda #$025C              ; the intro stream voice stops
+        jsr dsp
+        ldy #0
+@ini:   lda seq_init,y
+        phy
+        jsr dsp
+        ply
+        iny
+        iny
+        cpy #seq_init_end-seq_init
+        bne @ini
+        jsr seq_rewind
+        stz seqclk
+        lda frame
+        sta seqlast
+@run:   lda frame
+        tax
+        sec
+        sbc seqlast
+        stx seqlast
+        cmp #9
+        bcc @el
+        lda #8
+@el:    xba
+        and #$FF00
+        clc
+        adc seqclk
+        sta seqclk
+        lda track
+        asl a
+        tax
+        lda seqclk
+        cmp seq_tempo,x
+        bcs @step
+        rts
+@step:  sbc seq_tempo,x
+        sta seqclk
+        stz kon
+        ldy #0
+@v:     lda [seqp],y
+        and #$00FF
+        beq @nx
+        cmp #255
+        beq @nx
+        asl a
+        tax
+        lda seq_pitch,x
+        sta t0
+        tya
+        asl a
+        tax
+        lda seq_reg,x
+        sta t1                  ; voice * $10
+        lda t0
+        and #$00FF
+        xba
+        ora t1
+        ora #$0002
+        phy
+        jsr dsp
+        lda t0
+        and #$FF00
+        ora t1
+        ora #$0003
+        jsr dsp
+        ply
+        jsr seq_vol
+        lda seq_bit,x
+        tsb kon
+@nx:    iny
+        cpy #3
+        bne @v
+        lda [seqp],y
+        and #$00FF
+        beq @go
+        clc
+        adc #5                  ; 1 -> sample 6 (kick), 2 -> 7 (snare)
+        xba
+        ora #$0074
+        phy
+        jsr dsp
+        ply
+        lda #$0070
+        sta t1
+        jsr seq_vol
+        lda #$0080
+        tsb kon
+@go:    lda mvol
+        beq @adv
+        lda kon
+        beq @adv
+        xba
+        ora #$004C
+        jsr dsp
+@adv:   lda seqp
+        clc
+        adc #4
+        sta seqp
+        lda seqp+2
+        adc #0
+        sta seqp+2
+        dec seqleft
+        bne @out
+        jsr seq_rewind
+@out:   rts
+seq_rewind:
+        lda track
+        asl a
+        tax
+        lda seq_n,x
+        sta seqleft
+        txa
+        asl a
+        tax
+        lda seq_ini,x
+        sta seqp
+        lda seq_ini+2,x
+        sta seqp+2
+        rts
+; both volumes of the voice in t1, Y = part (0..3); returns X = Y * 2
+seq_vol:
+        tya
+        asl a
+        tax
+        lda mvol
+        xba
+        lsr a                   ; mvol * 128
+        sta t0
+        txa
+        clc
+        adc t0
+        lsr t0
+        lsr t0
+        lsr t0                  ; mvol * 16
+        tax
+        lda seq_base,y
+        and #$00FF
+        sta t0
+        lda #0
+        ldx mvol
+        beq @z
+@mu:    clc
+        adc t0
+        dex
+        bne @mu
+@z:     lsr a
+        lsr a
+        xba
+        and #$FF00
+        sta t0
+        ora t1
+        phy
+        pha
+        jsr dsp
+        pla
+        ora #$0001
+        jsr dsp
+        ply
+        tya
+        asl a
+        tax
+        rts
+seq_reg:  .word $0050, $0020, $0060, $0070
+seq_bit:  .word $0020, $0004, $0040, $0080
+seq_base: .byte 56, 40, 22, 64
+seq_init: .word $0454, $0324, $0564, $BF55, $7056, $BF25, $6E26, $9C65, $4C66, $FF75, $E076, $0072, $0873
+seq_init_end:
+
+; mptr and mrem from the piece at mseq of the current song
+piece:  ldx mseq
+        lda songseq,x
+        sta mptr
+        lda songseq+2,x
+        sta mptr+2
+        lda track
+        asl a
+        asl a
+        tax
+        lda song_len,x
+        sta mrem
+        rts
+
+; 10 s intro before the title: Mode 7 as a 96x56 bitmap scaled 2.5 times, sound is song 5. Start or B skips.
+.a8
+intro:  lda #$80
+        sta $2115
+        sta $211A               ; outside the map: black
+        ldx #0
+        stx $2116
+        DMA0 $09, $18, zero, 0   ; 64 KB of zeros
+        stz $2115
+        ldx #0
+        stx $2116
+        rep #$20
+        lda #1
+        sta t0                  ; tile
+        stz t1                  ; map address of the row
+@row:   sep #$20
+        ldx t1
+        stx $2116
+        ldy #12
+@col:   lda t0
+        sta $2118
+        inc t0
+        dey
+        bne @col
+        rep #$20
+        lda t1
+        clc
+        adc #128
+        sta t1
+        cmp #896
+        bcc @row
+        sep #$20
+        stz $2121
+        DMA0 $00, $22, intro_pal, 512
+        .repeat 2, I
+        lda #$66
+        sta $211B+I*3
+        stz $211B+I*3
+        .endrepeat
+        stz $211C
+        stz $211C
+        stz $211D
+        stz $211D
+        stz $211F
+        stz $211F
+        stz $2120
+        stz $2120
+        lda #<-8
+        sta $210D
+        lda #>-8
+        sta $210D
+        lda #<-42
+        sta $210E
+        lda #>-42
+        sta $210E
+        lda #1
+        sta $212C
+        lda #$81
+        sta $4200
+        rep #$30
+        lda #5
+        sta track
+        lda #3
+        sta state
+        stz it
+@loop:  jsr wait_vblank
+        .a8
+        lda #$8F
+        sta $2100
+        rep #$20
+        lda it
+        ldx #0
+@div:   cmp #5
+        bcc @got
+        sbc #5
+        inx
+        bra @div
+@got:   sep #$20
+        lda intro_bank,x
+        sta $4304
+        rep #$20
+        txa
+        asl a
+        tax
+        lda intro_lo,x
+        sta $4302
+        lda #64
+        sta $2116
+        sep #$20
+        lda #$80
+        sta $2115
+        stz $4300
+        lda #$19
+        sta $4301
+        ldx #5376
+        stx $4305
+        lda #1
+        sta $420B
+        lda #$0F
+        sta $2100
+        rep #$30
+        jsr sound
+        inc it
+        lda it
+        cmp #300
+        bcs @end
+        sep #$20
+        lda $4212
+        and #1
+        bne *-5
+        rep #$20
+        lda $4219-1
+        and #$9000
+        beq @loop
+@end:   sep #$20
+        lda #$8F
+        sta $2100
+        stz $4200
+        stz $211A
+        rep #$20
+        stz track
+        sep #$20
+        rts
+zero:   .word 0
+.a16
 
 music_vol:  .word $0000, $1200, $2400, $3600, $4800
 engine_vol: .word $0000, $0800, $1000, $1800, $2000

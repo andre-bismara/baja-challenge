@@ -209,13 +209,54 @@ def reg(hz):
 def nota(midi, oitava=0):
     return 0 if not midi else reg(440 * 2 ** ((midi + oitava - 69) / 12))
 
-for nome, m in (("RACE", CORRIDA), ("MENU", MENU)):
-    arr("uint16_t", f"{nome}_LEAD", [nota(v) for v in m["melodia"]])
-    # Game Boy: the wave channel sounds one octave below the pulse channels
-    arr("uint16_t", f"{nome}_BASS", [nota(v, 12) for v in m["baixo"]])
-    arr("uint8_t", f"{nome}_DRUM", m["bateria"])
-    out.append(f"#define {nome}_LEN {len(m['melodia'])}")
-    out.append(f"#define {nome}_TEMPO {round(60 * 60 / m['bpm'] / 4 * 16)}")  # 1/16 video frames
+# Songs: whole transcriptions of the PC songs (consoles/comum/notas.py), 3 bytes a step (bass, lead, drum) in banks 4 and 5.
+import sys
+sys.path.insert(0, str(AQUI.parent / "comum"))
+from notas import MUSICAS as NOTAS
+def tabela_reg(lo): 
+    r = []
+    for n in range(128):
+        while 0 < n < lo: n += 12
+        r.append(reg(440 * 2 ** ((max(n, lo) - 69) / 12)))
+    return r
+arr("uint16_t", "NOTE_REG", tabela_reg(45))
+musicas = []
+for banco, nomes in ((4, ("menu", "dunas", "mata")), (5, ("canion", "cidade", "apocalipse"))):
+    c = [f"#pragma bank {banco}", "#include <stdint.h>"]
+    for nome in nomes:
+        m = NOTAS[nome]
+        d = [v for t in zip(m["baixo"], m["melodia"], m["bateria"]) for v in t]
+        c.append(f"const uint8_t SONG_{nome}[{len(d)}] = {{" + ",".join(map(str, d)) + "};")
+        musicas.append((nome, banco, len(m["baixo"]), round(60 * 60 / m["bpm"] / 4 * 16)))
+    assert sum(len(NOTAS[n]["baixo"]) * 3 for n in nomes) <= 16384
+    (AQUI / f"musica{banco}.c").write_text("\n".join(c) + "\n")
+out += [f"extern const uint8_t SONG_{n}[];" for n, *_ in musicas]
+out.append("static const uint8_t *const SONG_AT[6] = {%s};" % ",".join(f"SONG_{n}" for n, *_ in musicas))
+for k, tipo, nome in ((1, "uint8_t", "SONG_BANK"), (2, "uint16_t", "SONG_LEN"), (3, "uint16_t", "SONG_TEMPO")):
+    arr(tipo, nome, [m[k] for m in musicas])
+# Intro video: 40 pictures (4 a second) of 112x64, 16 colours each: palette (32 bytes) + 112 tiles, 4 a bank, banks 6..15
+from PIL import Image
+for g in range(10):
+    c = [f"#pragma bank {6 + g}", "#include <stdint.h>"]
+    d = []
+    for i in range(g * 4, g * 4 + 4):
+        im = Image.new("RGB", (112, 64))
+        im.paste(Image.open(AQUI.parents[1] / f"jogo/intro/q{i * 5:03d}.jpg").convert("RGB").resize((112, 63), Image.LANCZOS), (0, 0))
+        q = im.quantize(15, kmeans=3, dither=Image.Dither.FLOYDSTEINBERG)
+        pal = (q.getpalette() + [0] * 45)[:45]
+        base = Image.new("P", (1, 1)); base.putpalette([min(15, round(v / 17)) * 17 for v in pal] + [0] * 723)
+        q = im.quantize(palette=base, dither=Image.Dither.FLOYDSTEINBERG)
+        pal = base.getpalette()[:45]
+        px = np.asarray(q, np.uint8); px = np.where(px > 14, 0, px + 1)
+        for col in [0] + [pal[k*3] // 17 | (pal[k*3+1] // 17) << 4 | (pal[k*3+2] // 17) << 8 for k in range(15)]:
+            d += [col & 255, col >> 8]
+        for t in px.reshape(8, 8, 14, 8).transpose(0, 2, 1, 3).reshape(112, 8, 8):
+            for row in t:
+                d += [int(sum(((int(row[x]) >> p) & 1) << (7 - x) for x in range(8))) for p in range(4)]
+    c.append(f"const uint8_t INTRO{g}[{len(d)}] = {{" + ",".join(map(str, d)) + "};")
+    (AQUI / f"intro{g}.c").write_text("\n".join(c) + "\n")
+    out.append(f"extern const uint8_t INTRO{g}[];")
+out.append("static const uint8_t *const INTRO_AT[10] = {%s};" % ",".join(f"INTRO{g}" for g in range(10)))
 tons = []
 for c in CARROS:
     tons.append([reg((115 if GG else 70) * c["tom"] * (1 + 2.6 * ((k / 64 * 4) % 1 * 0.55 + k / 64 * 0.45))) for k in range(64)])

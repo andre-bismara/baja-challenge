@@ -3,7 +3,8 @@ BAJA CHALLENGE - versoes para emuladores
 As versoes de console sao ADAPTACOES do jogo (o original em Python nao roda
 nesses aparelhos). PS1, Nintendo 64 e Dreamcast (e Android/PC) tem 5 pistas,
 6 carros, corrida livre (1 a 10 voltas) e campeonato. O Mega Drive tambem tem 5 pistas e 6 carros
-(sem os modos, musicas encurtadas para ~90 s). SNES e Game Gear
+(sem os modos). SNES, Mega Drive e Game Gear
+tocam as musicas inteiras por notas (transcricao aproximada) e tem a abertura. SNES e Game Gear
 mantem as 3 primeiras pistas e os 4 primeiros carros, sem modos (memoria cheia). Todas tem 3 adversarios, saltos, o motor gravado e as
 musicas (adaptados a cada aparelho). Creditos e licencas no README do projeto (uso nao comercial).
 

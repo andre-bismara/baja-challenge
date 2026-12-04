@@ -10,7 +10,6 @@ from dados_console import CARROS, ORDEM, PISTAS, curvas, obstaculos
 # Mega Drive: all 5 tracks and 6 cars. Tiles of the new cars/props go to a second VRAM block (0xD000, tile 1664+).
 NP = len(PISTAS)
 MUSICAS = ("menu", "dunas", "mata", "canion", "cidade", "apocalipse")
-MAX_SEG = 90          # seconds per song: 6 songs must fit in the 4 MB cartridge
 sys.path.insert(0, str(here.parent / "comum"))
 from sprites_carros import renderizar, indexar, prop
 from audio16 import ARQUIVOS, decodificar, motor, tabela_motor
@@ -263,20 +262,38 @@ arr("u8", "Z80_DRIVER", list(bin_.read_bytes()))
 arr("u8", "ENGINE_LOOP", [int(v) for v in np.round(motor(6658, 4096) * 40 + 64)])
 arr("u16", "ENGINE_TAB", tabela_motor(CARROS, 256))     # 64 speed steps per car
 MUSIC_BANK = 8                                          # the music starts at 256 KB
-musica, songs, banco = bytearray(), [], MUSIC_BANK
-for nome in MUSICAS:
-    s = decodificar(ARQUIVOS / f"musica_{nome}.ogg", 6658)
-    s = s[:int(MAX_SEG * 6658)].copy()
-    fade = int(3 * 6658); s[-fade:] *= np.linspace(1, 0, fade)    # 3 s fade-out
-    s *= 60 / np.percentile(np.abs(s), 99.7)            # use the 7 bits well
-    d = np.clip(np.round(s) + 64, 1, 126).astype(np.uint8).tobytes()
-    if len(d) % 32768 == 0: d = d[:-1]
-    n = len(d) // 32768 + 1
-    songs.append((banco, banco + n - 1, 0x8000 + len(d) % 32768))
-    musica += d + bytes([64]) * (n * 32768 - len(d))
-    banco += n
-assert banco * 32768 <= 0x400000, "music does not fit in a 32 Mbit cartridge"
+# The only recording left is the 10 s intro sound; the six songs are played on the YM2612 from notes.
+intro_snd = here.parents[1] / "jogo/intro/intro.ogg"
+s = decodificar(intro_snd, 6658)
+s *= 60 / np.percentile(np.abs(s), 99.7)
+d = np.clip(np.round(s) + 64, 1, 126).astype(np.uint8).tobytes()
+if len(d) % 32768 == 0: d = d[:-1]
+n = len(d) // 32768 + 1
+out.append("static const u16 INTRO_SONG[3] = {%d,%d,%d};" % (MUSIC_BANK, MUSIC_BANK + n - 1, 0x8000 + len(d) % 32768))
+musica = bytearray(d + bytes([64]) * (n * 32768 - len(d)))
+# intro video: 50 frames (5 a second) of 256x144, 16 colours each: palette then 32x18 tiles
+from PIL import Image
+out.append("#define INTRO_VID 0x%XUL" % (0x40000 + len(musica)))
+for i in range(50):
+    q = Image.open(here.parents[1] / f"jogo/intro/q{i * 4:03d}.jpg").convert("RGB").resize((256, 144), Image.LANCZOS)
+    pal = (q.quantize(15, kmeans=3).getpalette() + [0] * 45)[:45]
+    pal = [min(7, round(c / 36.4)) * 36 for c in pal]      # the console's 3 bits a channel, then dithered
+    base = Image.new("P", (1, 1)); base.putpalette(pal + pal[:3] * 241)
+    q = q.quantize(palette=base, dither=Image.Dither.FLOYDSTEINBERG)
+    q = Image.fromarray(np.where(np.asarray(q) > 14, 0, np.asarray(q)).astype(np.uint8))
+    cores = [0] + [(pal[k*3] // 36) << 1 | (pal[k*3+1] // 36) << 5 | (pal[k*3+2] // 36) << 9 for k in range(15)]
+    px = (np.asarray(q, np.uint8) + 1).reshape(18, 8, 32, 8).transpose(0, 2, 1, 3).reshape(-1, 2)
+    musica += b"".join(c.to_bytes(2, "big") for c in cores) + ((px[:, 0] << 4) | px[:, 1]).astype(np.uint8).tobytes()
+import sys
+sys.path.insert(0, str(here.parent / "comum"))
+from notas import MUSICAS as NOTAS
+seqs = []
+for nome in ("menu", "dunas", "mata", "canion", "cidade", "apocalipse"):
+    m = NOTAS[nome]
+    seqs.append("{0x%XUL,%d,%d}" % (0x40000 + len(musica), len(m["baixo"]), round(3600 / m["bpm"] / 4 * 256)))
+    musica += bytes(v for t in zip(m["baixo"], m["melodia"], m["acorde"], m["bateria"]) for v in t)
+out.append("static const struct { unsigned long at; u16 steps, tempo; } SEQS[6] = {%s};" % ",".join(seqs))
+assert 0x40000 + len(musica) <= 0x400000
 (here / "musica.bin").write_bytes(bytes(musica))
-out.append("static const u16 SONGS[6][3] = {%s};" % ",".join("{%d,%d,%d}" % s for s in songs))
 (here / "assets.h").write_text("\n".join(out) + "\n")
 print("tiles", len(tiles))
