@@ -251,7 +251,7 @@ def texto(nome, t):
     tab(nome, [255 if c == " " else HUD.index(c) for c in t] + [254], ".byte")
 for nome, t in (("s_title", "BAJA CHALLENGE"), ("s_pista", "PISTA"), ("s_carro", "CARRO"), ("s_voltas", "VOLTAS"),
                 ("s_livre", "LIVRE"), ("s_camp", "CAMPEONATO"), ("s_start", "START"), ("s_pausa", "PAUSA"),
-                ("s_cont", "CONTINUAR"), ("s_sair", "SAIR"), ("s_kmh", "KMH"), ("s_mph", "MPH"),
+                ("s_cont", "CONTINUAR"), ("s_sair", "SAIR"), ("s_musica", "MUSICA"), ("s_efeitos", "EFEITOS"), ("s_kmh", "KMH"), ("s_mph", "MPH"),
                 ("s_fim", "FIM"), ("s_final", "FINAL"), ("s_cur", ">")):
     texto(nome, t)
 (B / "dados.inc").write_text("\n".join(inc) + "\n")

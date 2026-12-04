@@ -55,7 +55,7 @@ CARROS = {
         turbo=True, pais=("gaviao", "lobo"),
     ),
     "onca": dict(
-        nome="Onça", tipo="Muscle compacto", tom=1.10,
+        nome="Onça", tipo="SUV 4x4", tom=1.10,
         motor="V6 2.0 preparado",
         vel_max=152, acel=10.2, aderencia=5.2, direcao=1.0,
         rpm_marcha_lenta=1000, rpm_max=8400,

@@ -28,7 +28,7 @@ Traps: N64 tests boot `mktest.py`'s ROM, NOT the shipped one (libdragon IPL3 is 
 - NOT in the cache (too big for git): the PS1/N64/Dreamcast compilers. They come from Release `dreamcast-toolchain-v1` (see the Dreamcast section); download once with curl, check with `sha256sum -c SHA256SUMS-toolchain.txt`.
 - PS1 audio encoder: `tools/cache/psxavenc/` (see the PS1 music section).
 - Android (since 1.4.0, no clang/wasm any more): apt `aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless ffmpeg` + python3 with numpy, then `bash android/build.sh` (about 15 s). To test: Playwright is not needed, any Chrome works (see "Android = the PC game"). Other consoles: apt `cc65 gcc-m68k-linux-gnu z80asm gcc-mips-linux-gnu cmake ninja-build ffmpeg mame-tools zip` (N64 also needs `git clone https://github.com/DragonMinded/libdragon`).
-- SNES header: the title in `main.s` (HEADER segment) must be exactly 21 characters, else `ld65` overflows bank 0.
+- SNES is the HiROM port (see "SNES HiROM port"); the old bank 0 notes are history.
 
 ## Smoke test tools, ready offline (Ubuntu 24.04 x86-64, root)
 - `bash tools/cache/instalar_testes.sh` installs from the cache: apt packages (`tools/cache/apt-noble/`), Python 3.13 wheels incl. Playwright (`linux-wheels/`), the angrylion plugin (`n64/`). Dependencies already in the base image are not cached.
@@ -144,8 +144,8 @@ Traps: N64 tests boot `mktest.py`'s ROM, NOT the shipped one (libdragon IPL3 is 
 - Big feature set = +0.1 (1.3.0 -> 1.4.0, all systems); small fix = +0.0.1. Bump every system every time.
 | Group | Systems | Current |
 |---|---|---|
-| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.6.0 |
-| B | Mega Drive, SNES, Game Gear | 1.6.0 |
+| A | PC (Win/Mac), Android, PS1, Nintendo 64, Dreamcast | 1.7.0 |
+| B | Mega Drive, SNES, Game Gear | 1.7.0 |
 
 A bump means changing the version in every place below, then renaming `dist/` files and
 regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.txt`).
@@ -153,7 +153,7 @@ regenerating `dist/SHA256SUMS.txt` (`cd dist && sha256sum <files> > SHA256SUMS.t
 | Group | Where the version lives |
 |---|---|
 | PC | `jogo/__init__.py` (`VERSAO`), `packaging/build_desktop.py` (`VER`), `packaging/Info.plist`, `packaging/instalador.nsi` |
-| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.6.0 = 14), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
+| Android | `android/AndroidManifest.xml` (versionName, raise versionCode; 1.7.0 = 15), `android/build.sh` (output name), `VERSAO` in `android/web/jogo.js` |
 | PS1 | `consoles/ps1/CMakeLists.txt`, `consoles/ps1/build.sh` |
 | N64 | `consoles/n64/build.sh` (output name) |
 | Consoles | output names in each `consoles/<sys>/build.sh` (`BajaChallenge-<ver>-<Sys>.<ext>`); Neo Geo also `empacotar.py`, `copiar_verificacao.py` |
@@ -334,11 +334,21 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 ## SNES HiROM port (the shipped SNES build since 1.6.0)
 - Code in `consoles/snes_hirom/`; `consoles/snes/build.sh` builds it and writes the zip to `dist/`. `consoles/snes` keeps only that script and `gen_assets.py` (the SPC700 driver is read from it). Older notes about SNES bank 0 and `consoles/snes/main.s` are history.
 - `gen.py`: Mode 7 maps (road 1.45x the PC width), car sheets, scenery sprites, HUD font and strings, perspective HDMA tables, road grids, waypoints, jumps, SPC700 driver and the 5 songs in BRR (from $D00000).
-- 30 pictures a second with two logic steps each (`sub2`). Title menu, laps 1-10, championship, pause (km/h or mph).
+- 30 pictures a second with two logic steps each (`sub2`). Title menu, laps 1-10, championship, pause (km/h or mph, music and effects volume 0-4; voice 1 is the music, voice 0 the engine, 3 the beep, 4 the crash).
 - Lap progress looks at the next six waypoints. `wrapd` must return flags for its result (wrong flags froze the progress on the city track).
 - Traps: branches out of range become branch-over-jmp; keep phx/plx balanced; `champ_place` uses `t0` (the text X).
-- Missing from the old SNES build: 4 cameras, relief, handbrake, sound options.
+- Missing from the old SNES build: 4 cameras, relief, handbrake, stereo option.
 
 ## Test status of 1.6.0 (kept here, not in the PR text)
+- SNES pause volumes (update after 1.6.0, no bump): rows and values checked by screenshot in mednafen and `testar_todos.sh snes`; the loudness change was not checked by ear or measured.
 - SNES in mednafen: menu, pause and km/h/mph by screenshot; a one-lap championship through the 5 tracks up to the final screen with a temporary autopilot; earlier stages: 30-31 fps, scenery, driving, sound not silent. Not verified: races driven by hand, jumps on screen, scenery crashes, sound by ear, hardware.
 - `testar_todos.sh snes megadrive gamegear dreamcast core pc android`: all PASS. All binaries rebuilt. Not tested in this version: PS1, PS2 and N64 in an emulator; installers and DMGs not run.
+
+## 1.7.0: Onca SUV and steady wheels
+- PC/Android model: `python3 ferramentas/suv_onca.py` writes `jogo/modelos/onca.npz` (about 82k triangles; wheels from `touro.npz`, centred). `ferramentas/hibridos.py` now builds only the Falcao.
+- Consoles: the `onca` entry of `consoles/modelos_limpos.py` (also the source of the 16-bit sprites).
+- Wheels (`jogo/carro.py`, `android/web/mundo.js`): steering 18 degrees with slower smoothing; spin capped at 17 degrees a frame. Console wheels are static meshes or sprites, so this does not apply there.
+- Pending (asked by the owner): 10 s intro recorded from the PC game on every system, music right after it with no silence, whole songs on the older consoles by reusing samples.
+
+## Test status of 1.7.0 (kept here, not in the PR text)
+- `testar_todos.sh snes megadrive gamegear dreamcast core pc android`: all PASS; all binaries rebuilt. Not verified: the new Onca and the wheels seen inside the running games, PS1/PS2/N64 in an emulator, installers and DMGs, real devices.

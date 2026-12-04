@@ -65,11 +65,14 @@ CARROS["falcao"] = dict(
     corpo=[_mix(a, b) for a, b in zip(CARROS["gaviao"]["corpo"], CARROS["lobo"]["corpo"])],
     cabine=[_mix(a, b) for a, b in zip(CARROS["gaviao"]["cabine"], CARROS["lobo"]["cabine"])],
     roda=_mix(CARROS["gaviao"]["roda"], CARROS["lobo"]["roda"]), asa=CARROS["lobo"]["asa"])
+# 1.7.0: Onca is a conventional SUV (long flat roof, upright tailgate, higher stance)
 CARROS["onca"] = dict(
-    tinta=(225, 160, 20), faixa=(30, 28, 26), baixo=(110, 74, 10),
-    corpo=[_mix(a, b, .45) for a, b in zip(CARROS["touro"]["corpo"], CARROS["vespa"]["corpo"])],
-    cabine=[_mix(a, b, .45) for a, b in zip(CARROS["touro"]["cabine"], _amostra(CARROS["vespa"]["cabine"], 4))],
-    roda=_mix(CARROS["touro"]["roda"], CARROS["vespa"]["roda"], .45), asa=None)
+    tinta=(225, 160, 20), faixa=(34, 32, 30), baixo=(44, 42, 40),
+    corpo=[(-1.95, .78, .46, .94), (-1.70, .86, .38, .98), (-1.10, .88, .36, .98), (.10, .86, .36, .96),
+           (1.10, .87, .36, .92), (1.70, .83, .38, .84), (1.95, .72, .46, .74)],
+    cabine=[(-1.94, .80, .74, .00), (-1.78, .80, .70, .60), (-.50, .80, .70, .62), (.35, .80, .70, .60),
+            (.92, .80, .70, .00)],
+    roda=(.39, 1.24, -1.22), asa=None)
 
 
 class _Malha:
@@ -185,13 +188,14 @@ def modelo(nome, hd=False):
         for i, cor, fora in ((0, VIDRO, (1, .3, 0)), (2, VIDRO, (-1, .3, 0))):
             m.face(5, [pa[i], pa[i + 1], pb[i + 1], pb[i]], cor, fora)
         teto = [pa[1], pa[2], pb[2], pb[1]]
-        sentido = (-1 if a[3] == 0 else 1) if vidro else 0
+        sentido = (-1 if a[0] + b[0] < cab[1][0] + cab[-2][0] else 1) if vidro else 0
         if vidro:
             m.face(5, teto, VIDRO, (0, 1, sentido))
         else:                                     # painted roof with the centre stripe
             def corta(p, q, t):
                 return tuple(np.array(p) + (np.array(q) - np.array(p)) * t)
-            for t0, t1, cor in ((0, .34, tinta), (.34, .66, faixa), (.66, 1, tinta)):
+            teto_c = (236, 232, 220) if nome == "onca" else None
+            for t0, t1, cor in ((0, .34, teto_c or tinta), (.34, .66, teto_c or faixa), (.66, 1, teto_c or tinta)):
                 m.face(5, [corta(pa[1], pa[2], t0), corta(pa[1], pa[2], t1),
                            corta(pb[1], pb[2], t1), corta(pb[1], pb[2], t0)], cor, (0, 1, 0))
 
@@ -224,7 +228,7 @@ def modelo(nome, hd=False):
         for z in (zf, zt):
             w = float(np.interp(z, [s[0] for s in secs], [s[1] for s in secs]))
             m.caixa(4, sx * (w - .02) if sx > 0 else sx * (w + .07), sx * (w + .07) if sx > 0 else sx * (w - .02),
-                    2 * r - .05, 2 * r + .05, z - r * .9, z + r * .9, baixo)
+                    2 * r - .05, 2 * r + .05, z - r * .9, z + r * .9, tinta if nome == "onca" else baixo)
         w0 = float(np.interp(0, [s[0] for s in secs], [s[1] for s in secs]))
         m.caixa(4, min(sx * (w0 * .88), sx * (w0 + .04)), max(sx * (w0 * .88), sx * (w0 + .04)),
                 secs[0][2] - .02, secs[0][2] + .10, zt + r * 1.1, zf - r * 1.1, PRETO)
@@ -252,7 +256,7 @@ def modelo(nome, hd=False):
     for x0, x1, cor in ((-.34, -.12, PRETO), (.12, .34, PRETO)):
         m.face(4, [(x0 * wf / .8, hy(hz0), hz0), (x1 * wf / .8, hy(hz0), hz0),
                    (x1 * wf / .8, hy(hz1), hz1), (x0 * wf / .8, hy(hz1), hz1)], cor, (0, 1, 0))
-    if nome in ("touro", "lobo", "falcao", "onca"):                                 # roof lamp bar
+    if nome in ("touro", "lobo", "falcao"):                                 # roof lamp bar
         zc = cab[1][0] + .30
         m.caixa(5, -.42, .42, cintura(zc) + cab[1][3] + .02, cintura(zc) + cab[1][3] + .12, zc + .5, zc + .62, PRETO)
         for sx in (-.3, -.1, .1, .3):
@@ -263,6 +267,14 @@ def modelo(nome, hd=False):
         yr = cintura(zc) + cab[2][3] + .03
         m.caixa(5, -.30, .30, yr, yr + .05, zc - .40, zc + .40, PRETO)
         m.caixa(5, -.22, .22, yr + .05, yr + .20, zc - .22, zc + .22, PNEU)
+    if nome == "onca":                                            # SUV: roof rack and spare on the tailgate
+        top = cintura(-.5) + .63
+        for sx in (-.55, .55):
+            m.caixa(5, sx - .03, sx + .03, top, top + .12, -1.55, .15, PRETO)
+        for zz in (-1.5, -.7, .1):
+            m.caixa(5, -.55, .55, top + .09, top + .13, zz - .03, zz + .03, PRETO)
+        m.caixa(6, -.20, .48, .72, 1.30, secs[0][0] - .22, secs[0][0] - .04, PNEU)
+        m.caixa(6, .01, .27, .90, 1.12, secs[0][0] - .25, secs[0][0] - .22, CROMO)
     for sx in (-1, 1):                            # mud flaps and mirrors
         m.caixa(6, sx * .80 - .04, sx * .80 + .04, cintura(cab[-1][0]) + .02, cintura(cab[-1][0]) + .14,
                 cab[-1][0] - .16, cab[-1][0] - .06, tinta)
