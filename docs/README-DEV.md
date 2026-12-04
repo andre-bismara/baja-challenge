@@ -349,7 +349,9 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 - Consoles: the `onca` entry of `consoles/modelos_limpos.py` (also the source of the 16-bit sprites).
 - Wheels (`jogo/carro.py`, `android/web/mundo.js`): steering 18 degrees with slower smoothing; spin capped at 17 degrees a frame. Console wheels are static meshes or sprites, so this does not apply there.
 - Intro (PC, Mac, Android): `ferramentas/gravar_intro.py` records `jogo/intro/` (200 JPEG frames at 20 a second + `intro.ogg`, fades baked in); state "intro" in `jogo/jogo.py` and `android/web/jogo.js`; Enter/tap skips. Re-run it after changing cars or the dunes track. Android calls `iniciarAudio()` at start, so the menu song no longer waits for a touch.
-- Pending (asked by the owner): the intro on the consoles; whole songs on the older consoles by reusing samples.
+- Intro on Dreamcast and PS2: `consoles/comum/gen_intro.py` writes `INTRO.BIN` (100 frames, 256x144, 36 sectors each, read from disc as shown); sound is ADPCM track 6; state `ST_INTRO` in `game.c` under `INTRO_VIDEO`; Start/accelerate skips.
+- Pending (asked by the owner): the intro on PS1, N64, SNES, Mega Drive and Game Gear; whole songs on the older consoles by reusing samples.
 
 ## Test status of 1.7.0 (kept here, not in the PR text)
+- Intro update: Dreamcast checked by screenshots in flycast; `testar_todos.sh dreamcast core` PASS. PS2 compiled but not booted. Intro sound not checked by ear on either.
 - `testar_todos.sh snes megadrive gamegear dreamcast core pc android`: all PASS; all binaries rebuilt. Intro and the song after it checked by screenshot (PC, Android in Chrome; Android reports the menu song playing). Not verified: sound by ear, the APK on a phone, wheels in curves by eye, PS1/PS2/N64 in an emulator, installers and DMGs, real devices.

@@ -21,6 +21,8 @@ done
 ffmpeg -v error -y -i ../../jogo/audio_arquivos/motor.wav -ac 1 -ar 22050 -f s16le $B/cd/motor.raw
 python3 ../comum/gen_ceu.py dc $B/cd
 python3 ../comum/gen_pc.py dc $B/cd
+python3 ../comum/enc_adpcm.py ../../jogo/intro/intro.ogg $B/cd/intro.adp
+python3 ../comum/gen_intro.py dc $B/cd
 # IP.BIN: boot sector with the game title
 cat > $B/ip.txt <<'IPT'
 Hardware ID   : SEGA SEGAKATANA

@@ -91,11 +91,35 @@ void gfx_road(const TexT (*p)[4], int n, int track)
                                        SX(p[k][0]), SY(p[k][1]), 1, p[k][2], p[k][3], white);
 }
 
+/* INTRO.BIN: 36 sectors a frame, read as shown (the songs are already in RAM, the drive is free) */
+void gfx_intro(int frame)
+{
+    static GSTEXTURE tex;
+    static uint8_t buf[36 * 2048] __attribute__((aligned(128)));
+    static sceCdlFILE f;
+    static int found, shown = -1;
+    sceCdRMode mode = { 0, SCECdSpinNom, SCECdSecS2048, 0 };
+    if (!found) {
+        if (!sceCdSearchFile(&f, "\\INTRO.BIN;1")) return;
+        tex.Width = 256; tex.Height = 144; tex.PSM = GS_PSM_CT16; tex.Filter = GS_FILTER_LINEAR; tex.Mem = (void *)buf;
+        tex.Vram = gsKit_vram_alloc(gs, gsKit_texture_size(256, 144, GS_PSM_CT16), GSKIT_ALLOC_USERBUFFER);
+        gsKit_setup_tbw(&tex);
+        found = 1;
+    }
+    if (frame != shown) {
+        if (!(sceCdRead(f.lsn + frame * 36, 36, buf, &mode) && !sceCdSync(0))) return;
+        SyncDCache(buf, buf + sizeof buf); shown = frame;
+    }
+    gsKit_texture_upload(gs, &tex);       /* every picture: the VRAM block is ours alone */
+    gsKit_prim_sprite_texture(gs, &tex, 0, SY(30 * PIXEL_K), 0, 0, gs->Width, SY(210 * PIXEL_K), 256, 144, 1,
+                              GS_SETREG_RGBAQ(0x80, 0x80, 0x80, 0x80, 0));
+}
+
 /* ------------------------------------------------------------------ audio */
 #include "../comum/adpcm.h"
-static const char *FILES[7] = { "MENU", "DUNAS", "MATA", "CANION", "CIDADE", "APOCAL", "MOTOR" };
-static int16_t *data[7];
-static unsigned len[7];
+static const char *FILES[8] = { "MENU", "DUNAS", "MATA", "CANION", "CIDADE", "APOCAL", "MOTOR", "INTRO" };
+static int16_t *data[8];
+static unsigned len[8];
 static int trk = -1, music_vol = 8, eng_rate, eng_on;
 static unsigned eng_pos;
 static Adp adp;
@@ -144,13 +168,13 @@ static void load_audio(void)
     sceCdRMode mode = { 0, SCECdSpinNom, SCECdSecS2048, 0 };   /* raw sector reads: fileio takes ~20 s per track */
     int i;
     sceCdInit(SCECdINIT);
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < 8; i++) {
         char path[24]; sceCdlFILE f; unsigned n;
-        sprintf(path, "\\%s.%s;1", FILES[i], i < 6 ? "ADP" : "RAW");
+        sprintf(path, "\\%s.%s;1", FILES[i], i != 6 ? "ADP" : "RAW");
         if (!sceCdSearchFile(&f, path)) { printf("audio %s: not found\n", path); continue; }
         n = (f.size + 2047) / 2048;
         data[i] = memalign(64, n * 2048);
-        if (data[i] && sceCdRead(f.lsn, n, data[i], &mode) && !sceCdSync(0) && sceCdGetError() == SCECdErNO) len[i] = i < 6 ? f.size * 2 : f.size / 2;     /* samples */
+        if (data[i] && sceCdRead(f.lsn, n, data[i], &mode) && !sceCdSync(0) && sceCdGetError() == SCECdErNO) len[i] = i != 6 ? f.size * 2 : f.size / 2;     /* samples */
         printf("audio %s: %u samples\n", path, len[i]);
     }
 }
@@ -165,9 +189,10 @@ static void audio_feed(void)
         audio_render(synth, CHUNK * 2);             /* beeps and drums are made at 44100 Hz */
         for (i = 0; i < CHUNK; i++) {
             int v = synth[i * 2];
-            if (trk >= 0 && trk < 6 && len[trk]) {
-                if (adp.pos >= len[trk]) adp_reset(&adp);
-                v += adp_decode(&adp, ((const uint8_t *)data[trk])[adp.pos >> 1] >> ((adp.pos & 1) * 4) & 15) * music_vol / 14;
+            int s = trk == 6 ? 7 : trk;             /* track 6, the intro, is file 7 */
+            if (s >= 0 && s < 8 && len[s]) {
+                if (adp.pos >= len[s]) adp_reset(&adp);
+                v += adp_decode(&adp, ((const uint8_t *)data[s])[adp.pos >> 1] >> ((adp.pos & 1) * 4) & 15) * music_vol / 14;
             }
             if (eng_on && len[6]) {
                 v += data[6][eng_pos >> 16] / 3;
