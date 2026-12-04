@@ -12,6 +12,7 @@
 #include "pc_tex.h"     /* PC skies and roads, made by consoles/comum/gen_pc.py */
 #include "motor.h"      /* engine recording as SPU ADPCM, made by gen_dados.py */
 #include "faixas.h"     /* length of each music track on the CD */
+#include "intro_vq.h"   /* PC intro, vector quantised: consoles/comum/gen_intro_vq.py */
 
 #define PRIM_BYTES (128 * 1024)
 
@@ -80,6 +81,37 @@ static void use_textures(int track)
     LoadImage(&road, (const uint32_t *)ROAD_TEX[track]);
     DrawSync(0);
     texTrack = track;
+}
+
+/* One intro frame: expanded to 160x90 in VRAM at (512, 256) and drawn twice as large. */
+void gfx_intro(int frame)
+{
+    static uint16_t img[160 * 90];
+    static int shown = -1;
+    POLY_FT4 *q;
+    if (frame != shown) {
+        const uint16_t *book = (const uint16_t *)INTRO_VQ + frame * 2824;
+        const uint8_t *k = (const uint8_t *)(book + 1024);
+        RECT r = {512, 256, 160, 90};
+        int x, y;
+        DrawSync(0);
+        for (y = 0; y < 90; y += 2)
+            for (x = 0; x < 160; x += 2) {
+                const uint16_t *c = book + *k++ * 4;
+                uint16_t *d = img + y * 160 + x;
+                d[0] = c[0]; d[1] = c[1]; d[160] = c[2]; d[161] = c[3];
+            }
+        LoadImage(&r, (const uint32_t *)img);
+        DrawSync(0);
+        shown = frame;
+    }
+    q = (POLY_FT4 *)alloc_prim(sizeof(POLY_FT4));
+    if (!q) return;
+    setPolyFT4(q); setRGB0(q, 128, 128, 128);
+    setXY4(q, 0, 30, 320, 30, 0, 210, 320, 210);
+    setUV4(q, 0, 0, 160, 0, 0, 90, 160, 90);
+    q->tpage = getTPage(2, 0, 512, 256);
+    link_prim(q);
 }
 
 int gfx_sky(int track, int shift, int pano, int horizon)

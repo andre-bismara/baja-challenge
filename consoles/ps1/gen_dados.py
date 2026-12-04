@@ -132,5 +132,5 @@ for n in ("menu", "dunas", "mata", "canion", "cidade", "apocalipse"):
                                          str(RAIZ / "jogo" / "audio_arquivos" / f"musica_{n}.ogg")]))
     quadros.append(int(seg * 30) + 15)
 (AQUI / "src" / "faixas.h").write_text(
-    "/* gerado por gen_dados.py */\nstatic const int TRACK_FRAMES[6] = {" + ",".join(map(str, quadros)) + "};\n")
+    "/* gerado por gen_dados.py */\nstatic const int TRACK_FRAMES[7] = {" + ",".join(map(str, quadros)) + ",32767};\n")
 (AQUI / "src" / "dados.h").write_text("\n".join(o) + "\n")

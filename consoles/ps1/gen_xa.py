@@ -27,16 +27,17 @@ def limpar(s):                                     # no end-of-file flag inside 
     return s
 def main():
     musicas = [codificar(os.path.join(AQUI, "audio", f"musica_{n}.wav"), k) for k, n in enumerate(NOMES)]
+    musicas.append(codificar(os.path.join(AQUI, "audio", "intro.wav"), len(NOMES)))   # channel 6: intro sound
     sil = tempfile.mktemp(suffix=".wav")
     with wave.open(sil, "wb") as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100); w.writeframes(bytes(44100 * 4))
-    vazios = [limpar(codificar(sil, k)[0]) for k in range(len(NOMES), 8)]
+    vazios = [limpar(codificar(sil, k)[0]) for k in range(len(musicas), 8)]
     os.remove(sil)
     voltas = max(len(m) for m in musicas)
     saida = bytearray()
     for i in range(voltas):
         for k in range(8):
-            s = limpar(musicas[k][i]) if k < len(NOMES) and i < len(musicas[k]) else vazios[k - len(NOMES)] if k >= len(NOMES) else vazios[0]
+            s = limpar(musicas[k][i]) if k < len(musicas) and i < len(musicas[k]) else vazios[k - len(musicas)] if k >= len(musicas) else vazios[0]
             saida += s[16:]                         # 2336-byte sectors (subheader + data + EDC) for mkpsxiso
     open(os.path.join(AQUI, "audio", "musica.xa"), "wb").write(saida)
     print(f"musica.xa: {len(saida)} bytes, {voltas * 8} sectors")
