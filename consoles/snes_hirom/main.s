@@ -41,6 +41,26 @@ t2:      .res 2
 t3:      .res 2
 oamp:    .res 2          ; next free sprite * 4
 ready:   .res 2
+mptr:    .res 4
+mring:   .res 2
+msong:   .res 2
+mtick:   .res 2
+spcn:    .res 2
+sa:      .res 2
+sx:      .res 2
+beepn:   .res 2
+air:     .res 2
+safe:    .res 2
+oprog:   .res 2
+oi:      .res 2
+oc:      .res 2
+ocnt:    .res 2
+loops:   .res 2
+fps:     .res 2
+last:    .res 2
+showfps: .res 2
+sub2:    .res 2
+lastv:   .res 2
 
 .segment "BSS"
 oam:     .res 544
@@ -73,8 +93,11 @@ done:    .res 6
 reset:  sei
         clc
         xce
-        jml fast                ; run from bank $00
-fast:   rep #$30
+        jml $800000+fast        ; FastROM mirror
+fast:   sep #$20
+        lda #1
+        sta $00420D
+        rep #$30
         ldx #$1FFF
         txs
         lda #0
@@ -125,6 +148,10 @@ fast:   rep #$30
         ldx #.loword(tm_table)
         stx $4332
         stz $4334
+        rep #$30
+        jsr spc_boot
+        stz spcn
+        sep #$20
         jsr load_track
 
 main:   jsr wait_vblank
@@ -140,8 +167,21 @@ main:   jsr wait_vblank
         eor prev
         and pad
         sta hit
+        lda #1                  ; 30 pictures a second, two logic steps for each
+        sta sub2
         jsr game
+        stz sub2
+        jsr game
+        jsr sound
         jsr sprites
+        jsr meter
+        sep #$20
+        lda hit
+        bpl @nf                 ; A: show frames per second
+        lda showfps
+        eor #1
+        sta showfps
+@nf:    rep #$20
         sep #$20
         rep #$10
         lda hit+1
@@ -172,18 +212,27 @@ main:   jsr wait_vblank
         bra main
 @ns:    lda hit+1
         bit #$10                ; start after the finish: again
-        beq main
+        bne *+5
+        jmp main
         lda state
         cmp #2
-        bne main
+        beq *+5
+        jmp main
         jsr load_track
-        bra main
+        jmp main
 
-wait_vblank:
+wait_vblank:                    ; next vertical blank, at least two after the last one
         sep #$20
-        lda frame
+@a:     lda frame
 @w:     cmp frame
         beq @w
+        lda frame
+        sec
+        sbc lastv
+        cmp #2
+        bcc @a
+        lda frame
+        sta lastv
         rts
 
 ; vertical blank: camera and the HDMA tables of the current angle
@@ -310,6 +359,8 @@ load_track:
         lda #1
         sta $420B
         jsr load_cars
+        jsr load_props
+        rep #$30
         jsr new_race
         jsr sprites
         sep #$20
@@ -425,6 +476,87 @@ load_cars:
         lda #$04
         sta $2122
         rts
+load_props:
+        sep #$20
+        lda #$80
+        sta $2115
+        lda #$01
+        sta $4300
+        lda #$18
+        sta $4301
+        lda #^props
+        sta $4304
+        rep #$20
+        lda track
+        xba
+        asl a
+        asl a                   ; track * 1024
+        clc
+        adc #.loword(props)
+        sta t0
+        lda track
+        xba                     ; track * 256
+        clc
+        adc #.loword(props16)
+        sta t1
+        ldx #0
+@b:     lda prop_vram,x
+        sta $2116
+        lda t0
+        sta $4302
+        clc
+        adc #128
+        sta t0
+        lda #128
+        sta $4305
+        sep #$20
+        lda #1
+        sta $420B
+        rep #$20
+        inx
+        inx
+        cpx #16
+        bcc @b
+@s:     lda prop_vram,x
+        sta $2116
+        lda t1
+        sta $4302
+        clc
+        adc #64
+        sta t1
+        lda #64
+        sta $4305
+        sep #$20
+        lda #1
+        sta $420B
+        rep #$20
+        inx
+        inx
+        cpx #24
+        bcc @s
+        sep #$20
+        lda #208
+        sta $2121
+        stz $4300
+        lda #$22
+        sta $4301
+        rep #$20
+        lda track
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc #.loword(ppals)
+        sta $4302
+        lda #32
+        sta $4305
+        sep #$20
+        lda #1
+        sta $420B
+        rts
+prop_vram: .word $54C0,$55C0,$56C0,$57C0, $5CC0,$5DC0,$5EC0,$5FC0, $5480,$5580, $5C80,$5D80
 font_vram: .word $44C0,$45C0,$46C0,$47C0,$4CC0,$4DC0,$4EC0,$4FC0
 
 resume: lda #$81                ; NMI and automatic joypad read
@@ -590,6 +722,11 @@ wrapd:  and #$03FF
 
 new_race:
         rep #$30
+        stz air
+        stz safe
+        stz beepn
+        lda #$FFFF
+        sta msong               ; the song of the track starts again
         lda #127
         sta prog
         stz state
@@ -708,7 +845,23 @@ game:   lda state
         pla
         sta pad
         bra @after
-@run:   jsr drive
+@run:   lda safe
+        beq @ns
+        dec safe
+@ns:    lda air
+        beq @gr
+        dec air
+        bne @fly
+        jsr thud
+@fly:   lda pad
+        pha
+        and #$FCFF              ; no steering in the air
+        sta pad
+        jsr drive
+        pla
+        sta pad
+        bra @after
+@gr:    jsr drive
 @after: jsr car_point
         ; surface under the car
         lda cary
@@ -727,7 +880,12 @@ game:   lda state
         lda [gptr],y
         and #$00FF
         eor #1
-        sta offr
+        ldx air
+        beq @of
+        lda #0
+@of:    sta offr
+        lda prog
+        sta oprog
         ; progress along the lap: move on when a waypoint ahead is nearer
         lda prog
         jsr wpdist
@@ -745,9 +903,13 @@ game:   lda state
         bcs @np
         inc prog
 @adv:   inc prog
-@np:    jsr rivals_move
+@np:    jsr jumps
+        jsr rivals_move
+        lda sub2
+        bne @sk
+        jsr crashes
         jsr rivals_place
-        lda #1
+@sk:        lda #1
         sta t0
         ldx #4
 @pl:    lda rtot,x
@@ -836,7 +998,7 @@ rivals_move:
 ; world position of every rival, its distance and screen column; bumps into the player
 rivals_place:
         ldx #4
-@l:     phx
+@l:     nop
         lda track
         asl a
         sta t0
@@ -906,9 +1068,31 @@ rivals_place:
         sta speed
         lda #40                 ; no second bump for a moment; the rival keeps its pace
         sta rwait,x
-@nb:    ; camera space
-        stz rf,x
+        phx
+        jsr thud
+        plx
+@nb:    stz rf,x
         lda rx,x
+        sta t0
+        lda ry,x
+        sta t1
+        phx
+        jsr project
+        plx
+        cmp #0
+        beq @next
+        sta rf,x
+        lda t3
+        sta rsx,x
+@next:  dex
+        dex
+        bmi @done
+        jmp @l
+@done:  rts
+
+; world point t0, t1 -> A = distance ahead (0 = not visible), t3 = screen column
+project:
+        lda t0
         sec
         sbc posx+2
         jsr wrapd
@@ -916,9 +1100,9 @@ rivals_place:
         clc
         adc #320
         cmp #640
-        bcc *+5
+        bcc @x
         jmp @far
-        lda ry,x
+@x:     lda t1
         sec
         sbc posy+2
         jsr wrapd
@@ -926,8 +1110,9 @@ rivals_place:
         clc
         adc #320
         cmp #640
-        bcs @far
-        lda head+1
+        bcc @y
+        jmp @far
+@y:     lda head+1
         and #$00FF
         asl a
         tax
@@ -935,10 +1120,10 @@ rivals_place:
         sta op
         lda sine,x
         jsr mulv
-        sta t2                  ; dx sin
+        sta t2
         lda sine+128,x
         jsr mulv
-        sta t3                  ; dx cos
+        sta t3
         lda t1
         sta op
         lda sine+128,x
@@ -959,8 +1144,6 @@ rivals_place:
         bcc @far
         cmp #300
         bcs @far
-        clc
-        adc #0
         asl a
         tax
         lda t3
@@ -970,26 +1153,473 @@ rivals_place:
         bcs @far
         lda xtab,x
         sta mulb
-        lda t3                  ; |right| < 256: use it as the factor
+        lda t3
         jsr scale
         lda tmp+1
         clc
         adc #128
-        plx
-        sta rsx,x
+        sta t3
         lda t2
-        sta rf,x
-        bra @next
-@far:   plx
-@next:  dex
-        dex
-        bmi @done
-        jmp @l
+        rts
+@far:   lda #0
+        rts
+
+; jumps of the PC track: crossing one at speed throws the car in the air
+jumps:  lda prog
+        sec
+        sbc oprog
+        beq @r
+        sta t0
+        lda track
+        asl a
+        sta t1
+        asl a
+        adc t1
+        tax
+        ldy #3
+@l:     lda jump_t,x
+        cmp #999
+        beq @n
+        clc
+        sbc oprog               ; jump - oprog - 1
+        and #127
+        cmp t0
+        bcs @n
+        lda speed
+        cmp #$0180
+        bcc @n
+        lda #32
+        sta air
+@n:     inx
+        inx
+        dey
+        bne @l
+@r:     rts
+
+; first scenery entry near the car: oi = index * 2
+first_obj:
+        lda track
+        asl a
+        tax
+        lda of_t,x
+        sta t2
+        lda prog
+        and #127
+        asl a
+        tay
+        lda (t2),y
+        sta oi
+        rts
+
+; A = word of table (X = address of the per track table list) at entry oi
+.macro OBJ list
+        lda track
+        asl a
+        tax
+        lda list,x
+        sta t2
+        ldy oi
+        lda (t2),y
+.endmacro
+
+next_obj:
+        inc oi
+        inc oi
+        lda track
+        asl a
+        tax
+        lda oi
+        cmp onum,x
+        bcc @r
+        stz oi
+@r:     rts
+
+crashes:
+        lda air
+        ora safe
+        bne @r
+        jsr first_obj
+        lda #4
+        sta ocnt
+@l:     OBJ ox_t
+        sec
+        sbc carx
+        jsr wrapd
+        clc
+        adc #9
+        cmp #19
+        bcs @n
+        OBJ oy_t
+        sec
+        sbc cary
+        jsr wrapd
+        clc
+        adc #9
+        cmp #19
+        bcs @n
+        stz speed
+        lda #75                 ; time to drive away
+        sta safe
+        jsr thud
+@r:     rts
+@n:     jsr next_obj
+        dec ocnt
+        bne @l
+        rts
+
+; up to four trees or rocks ahead
+scenery:
+        jsr first_obj
+        lda #7
+        sta ocnt
+        stz oc
+@l:     OBJ ox_t
+        sta t0
+        OBJ oy_t
+        sta t1
+        jsr project
+        cmp #0
+        beq @n
+        sta by
+        lda t3
+        sta bx
+        OBJ ok_t
+        sta col
+        jsr prop_sprite
+        inc oc
+        lda oc
+        cmp #4
+        bcs @r
+@n:     jsr next_obj
+        dec ocnt
+        bne @l
+@r:     rts
+
+; by = distance, bx = screen column, col = kind
+prop_sprite:
+        ldy by
+        sep #$20
+        lda ytab,y
+        rep #$20
+        and #$00FF
+        sta by
+        cpy #64
+        bcs @sm
+        ldy #4                  ; 4x4 tiles
+        lda #$3B4C              ; tile 332 (tree), palette 5
+        ldx col
+        beq @go
+        lda #$3BCC              ; tile 460 (rock)
+        bra @go
+@sm:    ldy #2
+        lda #$3B48              ; tile 328
+        ldx col
+        beq @go
+        lda #$3BC8              ; tile 456
+@go:    sta bt
+        sty sl
+        tya
+        asl a
+        asl a
+        sta t0                  ; half width in pixels
+        lda bx
+        sec
+        sbc t0
+        sta bx
+        lda by
+        sec
+        sbc t0
+        sec
+        sbc t0
+        sta by
+        stz row
+@r:     stz col
+@k:     lda col
+        asl a
+        asl a
+        asl a
+        clc
+        adc bx
+        sta t0
+        lda row
+        asl a
+        asl a
+        asl a
+        clc
+        adc by
+        sta t1
+        cmp #224
+        bcs @s
+        lda t0
+        clc
+        adc #8
+        cmp #264
+        bcs @s
+        lda row
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc col
+        adc bt
+        ldy #0
+        jsr put
+@s:     inc col
+        lda col
+        cmp sl
+        bcc @k
+        inc row
+        lda row
+        cmp sl
+        bcc @r
+        rts
+
+; frames per second: game loops counted over 60 vertical blanks
+meter:  inc loops
+        lda frame
+        sec
+        sbc last
+        cmp #60
+        bcc @r
+        lda frame
+        sta last
+        lda loops
+        sta fps
+        stz loops
+@r:     rts
+
+; ------------------------------------------------------------------ sound
+spc_boot:
+@w1:    ldx $2140
+        cpx #$BBAA
+        bne @w1
+        ldx #$0200
+        stx $2142
+        sep #$20
+        lda #$01
+        sta $2141
+        lda #$CC
+        sta $2140
+@w2:    cmp $2140
+        bne @w2
+        ldx #0
+@send:  lda f:spc_image,x
+        sta $2141
+        txa
+        sta $2140
+@ack:   cmp $2140
+        bne @ack
+        inx
+        cpx #SPC_LEN
+        bne @send
+        ldx #$0200
+        stx $2142
+        stz $2141
+        txa
+        lda #<SPC_LEN
+        inc a
+        sta $2140
+@w3:    cmp $2140
+        bne @w3
+        rep #$20
+        ldx #0
+@init:  lda dsp_init,x
+        cmp #$FFFF
+        beq @done
+        phx
+        jsr dsp
+        plx
+        inx
+        inx
+        bra @init
 @done:  rts
+dsp_init:                       ; register low, value high
+        .word $206C, $005C, $7F0C, $7F1C, $002C, $003C, $004D, $003D, $002D, $035D
+        .word $0100, $0101, $0104, $0005, $7F07
+        .word $4810, $4811, $0214, $0015, $7F17, $0012, $0513
+        .word $3030, $3031, $0034, $0035, $7F37
+        .word $4040, $4041, $0044, $FF45, $1A46, $103D
+        .word $0002, $0003, $0032, $0033, $014C, $FFFF
+
+dsp:    sta $2140               ; A = value << 8 | register
+        sep #$20
+        lda spcn
+        inc a
+        and #$7F
+        sta spcn
+        ora #$80
+        sta $2142
+        ldx #2000
+@w:     cmp $2142
+        beq @ok
+        dex
+        bne @w
+@ok:    rep #$20
+        rts
+
+send_music:
+        lda [mptr]
+        ldx mring
+        cpx #4086
+        bne @p
+        ora #$0003
+@p:     sta $2140
+        ldy #2
+        sep #$20
+        lda [mptr],y
+        sta $2143
+        lda spcn
+        inc a
+        and #$7F
+        sta spcn
+        sta $2142
+        ldx #2000
+@w:     cmp $2142
+        beq @ok
+        dex
+        bne @w
+@ok:    rep #$20
+        lda mring
+        clc
+        adc #3
+        cmp #4095
+        bcc @r
+        lda #0
+@r:     sta mring
+        lda mptr
+        clc
+        adc #3
+        sta mptr
+        lda mptr+2
+        adc #0
+        sta mptr+2
+        lda track
+        asl a
+        asl a
+        tax
+        lda mptr
+        cmp song_end,x
+        lda mptr+2
+        sbc song_end+2,x
+        bcc @in
+        lda song_start,x
+        sta mptr
+        lda song_start+2,x
+        sta mptr+2
+@in:    rts
+
+sound:  lda car                 ; engine: pitch from the car and its speed
+        xba
+        lsr a
+        sta t0                  ; car * 128
+        lda speed
+        lsr a
+        lsr a
+        lsr a
+        and #$00FE
+        clc
+        adc t0
+        tax
+        lda engine_tab,x
+        sta sa
+        and #$00FF
+        xba
+        ora #$0002
+        jsr dsp
+        lda sa
+        and #$FF00
+        ora #$0003
+        jsr dsp
+        lda #$2000
+        jsr dsp
+        lda #$2001
+        jsr dsp
+        lda state               ; countdown beeps
+        bne @nb
+        lda timer
+        cmp #178
+        beq @b
+        cmp #118
+        beq @b
+        cmp #58
+        bne @nb
+@b:     jsr beep
+@nb:    lda beepn
+        beq @m
+        dec beepn
+        bne @m
+        lda #$085C
+        jsr dsp
+@m:     lda track
+        cmp msong
+        beq @feed
+        sta msong
+        lda #$025C
+        jsr dsp
+        lda #$0080
+        jsr dsp
+        stz mring
+        stz mtick
+        lda track
+        asl a
+        asl a
+        tax
+        lda song_start,x
+        sta mptr
+        lda song_start+2,x
+        sta mptr+2
+        lda #720
+@fill:  pha
+        jsr send_music
+        pla
+        dec a
+        bne @fill
+        lda #$005C
+        jsr dsp
+        lda #$024C
+        jmp dsp
+@feed:  sep #$20
+        lda $2141
+        cmp mtick
+        rep #$20
+        beq @done
+        sep #$20
+        inc mtick
+        rep #$20
+        lda #30
+@send:  pha
+        jsr send_music
+        pla
+        dec a
+        bne @send
+        bra @feed
+@done:  rts
+
+beep:   lda #$005C
+        jsr dsp
+        lda #$0032
+        jsr dsp
+        lda #$1033
+        jsr dsp
+        lda #$084C
+        jsr dsp
+        lda #10
+        sta beepn
+        rts
+
+thud:   lda #$2C6C
+        jsr dsp
+        lda #$104C
+        jmp dsp
 
 ; ---- sprites: HUD, player, rivals from near to far
 ; t0 = x, t1 = y, A = tile | attributes << 8, Y = 1 for a 64 pixel sprite
 put:    ldx oamp
+        cpx #512
+        bcc @room
+        rts
+@room:
         sta oam+2,x
         sep #$20
         lda t0
@@ -1073,7 +1703,26 @@ char:   cmp #16
         sta t1
 .endmacro
 
-hud:    AT 8, 8
+hud:    lda showfps
+        and #1
+        beq @nofps
+        AT 216, 24
+        lda fps
+        sta $4204
+        sep #$20
+        lda #10
+        sta $4206
+        rep #$20
+        .repeat 8
+        nop
+        .endrepeat
+        lda $4216
+        sta bt
+        lda $4214
+        jsr char
+        lda bt
+        jsr char
+@nofps: AT 8, 8
         CH 11
         lda prog
         xba
@@ -1202,7 +1851,28 @@ sprites:
         clc
         adc #151
         sta t1
-@st:    lda #$3000
+@st:    lda air                 ; height of the jump: air * (32 - air) / 8
+        beq @gnd
+        sep #$20
+        sta $4202
+        lda #32
+        sec
+        sbc air
+        sta $4203
+        nop
+        nop
+        nop
+        rep #$20
+        lda $4216
+        lsr a
+        lsr a
+        lsr a
+        sta t2
+        lda t1
+        sec
+        sbc t2
+        sta t1
+@gnd:   lda #$3000
         ldy #1
         jsr put
         ; rivals, nearest first (lower sprite numbers are in front)
@@ -1234,7 +1904,7 @@ sprites:
         jsr rival_sprite
         dec sl
         bne @pick
-@end:   rts
+@end:   jmp scenery
 
 ; rival X (0, 2, 4)
 rival_sprite:
@@ -1295,6 +1965,11 @@ rival_sprite:
         sbc #32
         sta by
         stz row
+        lda rf,x
+        cmp #130
+        bcc @r
+        lda #2
+        sta row
 @r:     stz col
 @k:     lda col
         asl a
@@ -1350,7 +2025,7 @@ tm_table: .byte 64, $10, 1, $11, 0
 
 .segment "HEADER"
         .byte "BAJA CHALLENGE HIROM "
-        .byte $21, $00, $0A, $00, $01, $00, $00
+        .byte $31, $00, $0C, $00, $01, $00, $00
         .word $FFFF, $0000
         .word 0, 0, irq, irq, irq, nmi, 0, irq
         .word 0, 0, irq, 0, irq, irq, reset, irq
