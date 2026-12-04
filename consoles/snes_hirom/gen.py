@@ -228,9 +228,19 @@ ns = {}
 exec(fonte_snd[fonte_snd.index("def spc():"):fonte_snd.index("# audio RAM image")], ns)
 pr = ns["spc"]()
 img = pr + [0] * (0x100 - len(pr))
-img += [0x10,0x03,0x10,0x03, 0x00,0x04,0x00,0x04, 0x00,0x10,0x00,0x10]
-img += [0] * (0x110 - len(img)); img += [0xB3] + [0x77]*4 + [0x99]*4
+img += [0] * (0x140 - len(img)); img += [0xB3] + [0x77]*4 + [0x99]*4         # square at $0340
 img += [0] * (0x200 - len(img)); img += list(brr(motor(8000, 5456) * 11000, loop=True))
+# instruments for the sequencer, from $2000: lead, bass, chord pad (64-sample loops), kick and snare
+def onda(amp): t = np.arange(64) / 64; w = sum(a * np.sin(2 * np.pi * (h + 1) * t) for h, a in enumerate(amp)); return w / np.abs(w).max() * 12000
+tk = np.arange(2400) / 16000; rs = np.random.default_rng(3)
+kick = np.sin(2 * np.pi * (45 * tk + 4 * (1 - np.exp(-tk * 30)))) * np.exp(-tk * 22) * 15000
+snare = (rs.uniform(-1, 1, 2400) * .8 + np.sin(2 * np.pi * 190 * tk) * .5) * np.exp(-tk * 28) * 11000
+img += [0] * (0x1E00 - len(img)); dirs = [(0x0340, 0x0340), (0x0400, 0x0400), (0x1000, 0x1000)]
+for w, laco in ((onda((1, .5, .33, .25, .2, .12, .1)), True), (onda((1, .6, .15, .1)), True), (onda((1, 0, .3, 0, .1)), True), (kick, False), (snare, False)):
+    d = bytearray(brr(w, loop=laco))
+    if not laco: d[-9] |= 1
+    dirs.append((0x200 + len(img), 0x200 + len(img))); img += list(d)
+for k, (a, l) in enumerate(dirs): img[0x100 + k * 4:0x104 + k * 4] = [a & 255, a >> 8, l & 255, l >> 8]
 if (len(img) + 1) & 255 == 0: img.append(0)
 (B / "spc.bin").write_bytes(bytes(img))
 inc.append('.segment "B10"\nspc_image: .incbin "build/spc.bin"\n.segment "CODE"\n' + f"SPC_LEN = {len(img)}")
@@ -252,7 +262,7 @@ def assinatura(c):
                                   for p in np.array_split(c, 16)])) / 200)
     return m.ravel()
 musicas, cand, total = [], [], 0
-for nome in ("dunas", "mata", "canion", "cidade", "apocalipse", "intro"):
+for nome in ("intro",):
     arq = AQUI.parents[1] / "jogo/intro/intro.ogg" if nome == "intro" else ARQUIVOS / f"musica_{nome}.ogg"
     n, ps = pedacos(np.asarray(decodificar(arq, 10000, 0.55), float))
     sig = [assinatura(p) for p in ps]
@@ -283,6 +293,19 @@ for k, (n, ps) in enumerate(musicas):
 print("music bytes", len(musica), "worst reuse distance", round(float(pior), 3))
 assert len(musica) <= 0x300000
 (B / "musica.bin").write_bytes(musica)
+ini, fim, tam = ini * 6, fim * 6, tam * 6
+# ---- the five race songs as notes (consoles/comum/notas.py): 4 bytes a step (bass, lead, chord, drum), kept in ROM after the intro
+import sys
+sys.path.insert(0, str(AQUI.parent / "comum"))
+from notas import MUSICAS
+sq, passos, tempos = [], [], []
+for nome in ("dunas", "mata", "canion", "cidade", "apocalipse"):
+    m = MUSICAS[nome]
+    sq.append(f"${0xD00000 + len(musica):06X}"); passos.append(len(m["baixo"])); tempos.append(round(3600 / m["bpm"] / 4 * 256))
+    musica += bytes(v for t in zip(m["baixo"], m["melodia"], m["acorde"], m["bateria"]) for v in t)
+(B / "musica.bin").write_bytes(musica)
+tab("seq_ini", sq, ".dword"); tab("seq_n", passos); tab("seq_tempo", tempos)
+tab("seq_pitch", [min(0x3FFF, round(440 * 2 ** ((n - 69) / 12) * 8.192)) for n in range(128)])
 for nome, v in (("song_start", ini), ("song_end", fim), ("song_len", tam)): tab(nome, [f"${x:06X}" for x in v], ".dword")
 tab("songseq", [f"${x:06X}" for x in seq], ".dword")
 # ---- intro video: 60 frames (6 a second) of 96x56, 8 bit with one palette, drawn by Mode 7 (B11..B15)

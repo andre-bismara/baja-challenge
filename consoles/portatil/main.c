@@ -145,22 +145,28 @@ static void sound_tick(void)
 static void drum(uint8_t d) { if (!crash_left && opt_music) { if (d == 1) noise(6, 12, 5); else noise(4, 10, 4); } }
 static void silence_notes(void) { lead_vol = bass_vol = 0; }
 
+static void sequence(uint8_t want, uint8_t elapsed)      /* song 0 = menu, 1..5 = the track songs */
+{
+    uint8_t b, l, d;
+    const uint8_t *p;
+    if (want != song) { song = want; step_at = 0; step_clock = 0; silence_notes(); }
+    step_clock += (uint16_t)elapsed << 4;
+    if (step_clock < SONG_TEMPO[want]) return;
+    step_clock -= SONG_TEMPO[want];
+    if (step_clock >= SONG_TEMPO[want]) step_clock = 0;
+    SWITCH_ROM2(SONG_BANK[want]);
+    p = SONG_AT[want] + 0x4000 + step_at * 3;
+    b = p[0]; l = p[1]; d = p[2];
+    if (b == 255) bass_vol = 0; else if (b) bass(NOTE_REG[b]);
+    if (l == 255) lead_vol = 0; else if (l) lead(NOTE_REG[l]);
+    if (d) drum(d);
+    if (++step_at >= SONG_LEN[want]) step_at = 0;
+}
+
 static void sound(uint8_t elapsed)            /* once per picture */
 {
-    uint8_t want = state <= ST_TITLE ? 0 : 1;
-    const uint16_t *m, *b;
-    const uint8_t *d;
-    uint16_t len, tempo, k;
-    if (want != song) { song = want; step_at = 0; step_clock = 0; silence_notes(); }
-    if (want) { m = RACE_LEAD; b = RACE_BASS; d = RACE_DRUM; len = RACE_LEN; tempo = RACE_TEMPO; }
-    else { m = MENU_LEAD; b = MENU_BASS; d = MENU_DRUM; len = MENU_LEN; tempo = MENU_TEMPO; }
-    step_clock += (uint16_t)elapsed << 4;
-    if (step_clock >= tempo) {
-        step_clock -= tempo;
-        lead(m[step_at]); bass(b[step_at]);
-        if (d[step_at]) drum(d[step_at]);
-        if (++step_at >= len) step_at = 0;
-    }
+    uint16_t k;
+    sequence(state <= ST_TITLE ? 0 : track + 1, elapsed);
     if (beep_left) {
         beep_left = beep_left > elapsed ? beep_left - elapsed : 0;
         if (!beep_left) engine(0);
@@ -243,8 +249,8 @@ static void load_big(uint8_t c, uint8_t f)
     uint16_t off;
     if (big_frame[c] == f) return;
     big_frame[c] = f;
-    if (n < 4) { off = (uint16_t)(n * BIG_FRAMES + f) * 512u; SWITCH_ROM2(2); off += (uint16_t)CAR_BIG0; }
-    else { off = (uint16_t)((n - 4) * BIG_FRAMES + f) * 512u; SWITCH_ROM2(3); off += (uint16_t)CAR_BIG1; }
+    if (n < 4) { off = (uint16_t)(n * BIG_FRAMES + f) * 512u; SWITCH_ROM2(2); off += (uint16_t)CAR_BIG0 + 0x4000u; }
+    else { off = (uint16_t)((n - 4) * BIG_FRAMES + f) * 512u; SWITCH_ROM2(3); off += (uint16_t)CAR_BIG1 + 0x4000u; }
     sprite_tiles(T_BIG(c), 16, (const uint8_t *)((off & 0x3FFF) | 0x8000));
 }
 
@@ -767,10 +773,57 @@ static void build(void)
     last_spr = nspr;
 }
 
+/* 10 s intro: 40 pictures of 112x64 on the background, double buffered; sound is the start of the dunes song,
+   fading in and out. Start or button 1 skips. */
+static void intro(void)
+{
+    uint8_t f, i, x, y, level = opt_music, w[28], buf = 0, first = 1;
+    uint16_t start, last, base, map;
+    static const uint8_t zero[32] = { 0 };
+    const uint8_t *d;
+    map = (uint16_t)(shadow_VDP_R2 & 0x0E) << 10;
+    for (y = 0; y < 28; y++) for (x = 0; x < 64; x += 32) vram_copy(map + y * 64u + x, zero, 32);
+    vram_copy(0, zero, 32);
+    for (i = 0; i < 64; i++) hide_sprite(i);
+    shadow_OAM[0] = 0xD0;                 /* end of the sprite list */
+    for (i = 0; i < 16; i++) colour(i, 0);
+    SHOW_BKG; DISPLAY_ON;
+    set_interrupts(VBL_IFLAG); enable_interrupts();
+    start = last = sys_time;
+    for (f = 0; f < 40; f++) {
+        SWITCH_ROM2(6 + (f >> 2));
+        d = INTRO_AT[f >> 2] + 0x4000 + (uint16_t)(f & 3) * 3616u;   /* linked at 0x4000, read in slot 2 */
+        base = buf ? 256 : 1;      /* the name table may sit at 0x1800: stay clear of it */
+        SWITCH_ROM2(6 + (f >> 2));
+        set_bkg_native_data(base, 112, d + 32);
+        do {
+            uint16_t t, now;
+            vsync(); now = sys_time; t = now - start;
+            opt_music = t < 90 ? t / 9 : t > 510 ? (t >= 600 ? 0 : (600 - t) / 9) : 10;
+            sequence(1, now - last); sound_tick(); last = now;
+        } while ((uint16_t)(sys_time - start) < (uint16_t)f * 15u);
+        SWITCH_ROM2(6 + (f >> 2));
+        for (i = 0; i < 16; i++) colour(i, d[i << 1] | (uint16_t)d[(i << 1) + 1] << 8);
+        for (y = 0; y < 8; y++) {
+            for (x = 0; x < 14; x++) { w[x << 1] = (uint8_t)(base + y * 14 + x); w[(x << 1) + 1] = (base + y * 14 + x) >> 8; }
+            vram_copy(map + (y + 8) * 64u + 18, w, 28);
+        }
+        buf ^= 1;
+        i = joypad();
+        if (!first && (i & (J_START | J_A))) break;
+        first = 0;
+    }
+    shadow_OAM[0] = 0xC0; opt_music = level; song = 255; silence_notes(); sound_init();
+    DISPLAY_OFF;
+    for (y = 0; y < 28; y++) for (x = 0; x < 64; x += 32) vram_copy(map + y * 64u + x, zero, 32);
+}
+
 void main(void)
 {
     uint8_t i;
     DISPLAY_OFF;
+    sound_init();
+    intro();
     set_sprite_palette(0, 1, SPR_PAL);
     set_bkg_native_data(0, BG_COUNT, BG_TILES);
     set_cars();

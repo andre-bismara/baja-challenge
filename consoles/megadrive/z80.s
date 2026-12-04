@@ -17,6 +17,7 @@ EBANK:    equ 0x0E04          ; last bank of the song
 ENDL:     equ 0x0E05          ; end address inside the last bank
 ENDH:     equ 0x0E06
 RESTART:  equ 0x0E07          ; 1 = start the song from the beginning
+BUSY:     equ 0x0E09          ; 1 while the Z80 is between a YM2612 address and its data
 CRASH:    equ 0x0E08          ; crash thud: FM pan bits (0x80 L, 0x40 R, 0xC0 both)
 MUSTAB:   equ 0x0C00          ; volume tables (page aligned), written by the 68000
 ENGTAB:   equ 0x0D00
@@ -55,10 +56,14 @@ setup:    ld a, (hl)
 main:     ld a, (YMA)         ; wait for the timer
           rrca
           jr nc, main
+          ld a, 1
+          ld (BUSY), a
           ld a, 0x2A          ; play the sample prepared last time
           ld (YMA), a
           ld a, (outv)
           ld (YMD), a
+          xor a
+          ld (BUSY), a
 
           ld a, (RESTART)
           or a
@@ -102,12 +107,16 @@ inbank:   ld (mptr), hl
           ld a, 1             ; loop it
           ld (RESTART), a
 
-engine:   ld a, 0x27          ; clear the timer flag (keep Timer A running)
+engine:   ld a, 1
+          ld (BUSY), a
+          ld a, 0x27          ; clear the timer flag (keep Timer A running)
           ld (YMA), a
           nop
           nop
           ld a, 0x15
           ld (YMD), a
+          xor a
+          ld (BUSY), a
           ld c, 64            ; silence
           ld a, (FLAGS)
           bit 1, a
@@ -165,6 +174,8 @@ voice:    db 0xB0,0x3F, 0xA4,0x0A, 0xA0,0x69
 
 ; write register A = E to the YM2612
 ym:       ld d, a
+          ld a, 1
+          ld (BUSY), a
 ym1:      ld a, (YMA)
           rla
           jr c, ym1
@@ -175,6 +186,8 @@ ym2:      ld a, (YMA)
           jr c, ym2
           ld a, e
           ld (YMD), a
+          xor a
+          ld (BUSY), a
           ret
 
 ; select ROM bank A (keeps BC)

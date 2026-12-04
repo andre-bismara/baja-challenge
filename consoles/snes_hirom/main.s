@@ -47,6 +47,11 @@ msong:   .res 2
 mtick:   .res 2
 mseq:    .res 2          ; offset into songseq
 mrem:    .res 2          ; bytes left in the current piece
+seqp:    .res 4
+seqleft: .res 2
+seqclk:  .res 2
+seqlast: .res 2
+kon:     .res 2
 it:      .res 2          ; intro: 30 Hz tick
 spcn:    .res 2
 sa:      .res 2
@@ -1871,7 +1876,10 @@ sound:  lda svol              ; beep and crash voices
         lda #$085C
         jsr dsp
 @m:     lda track
-        cmp msong
+        cmp #5
+        beq @st
+        jmp seq
+@st:    cmp msong
         beq @feed
         sta msong
         lda #$025C
@@ -1913,6 +1921,179 @@ sound:  lda svol              ; beep and crash voices
         bne @send
         bra @feed
 @done:  rts
+
+; sequencer of the race songs: voices 2 (bass in the data order: bass 5, lead 2, chord 6) and 7 (drums)
+seq:    lda track
+        cmp msong
+        beq @run
+        sta msong
+        lda #$025C              ; the intro stream voice stops
+        jsr dsp
+        ldy #0
+@ini:   lda seq_init,y
+        phy
+        jsr dsp
+        ply
+        iny
+        iny
+        cpy #seq_init_end-seq_init
+        bne @ini
+        jsr seq_rewind
+        stz seqclk
+        lda frame
+        sta seqlast
+@run:   lda frame
+        tax
+        sec
+        sbc seqlast
+        stx seqlast
+        cmp #9
+        bcc @el
+        lda #8
+@el:    xba
+        and #$FF00
+        clc
+        adc seqclk
+        sta seqclk
+        lda track
+        asl a
+        tax
+        lda seqclk
+        cmp seq_tempo,x
+        bcs @step
+        rts
+@step:  sbc seq_tempo,x
+        sta seqclk
+        stz kon
+        ldy #0
+@v:     lda [seqp],y
+        and #$00FF
+        beq @nx
+        cmp #255
+        beq @nx
+        asl a
+        tax
+        lda seq_pitch,x
+        sta t0
+        tya
+        asl a
+        tax
+        lda seq_reg,x
+        sta t1                  ; voice * $10
+        lda t0
+        and #$00FF
+        xba
+        ora t1
+        ora #$0002
+        phy
+        jsr dsp
+        lda t0
+        and #$FF00
+        ora t1
+        ora #$0003
+        jsr dsp
+        ply
+        jsr seq_vol
+        lda seq_bit,x
+        tsb kon
+@nx:    iny
+        cpy #3
+        bne @v
+        lda [seqp],y
+        and #$00FF
+        beq @go
+        clc
+        adc #5                  ; 1 -> sample 6 (kick), 2 -> 7 (snare)
+        xba
+        ora #$0074
+        phy
+        jsr dsp
+        ply
+        lda #$0070
+        sta t1
+        jsr seq_vol
+        lda #$0080
+        tsb kon
+@go:    lda mvol
+        beq @adv
+        lda kon
+        beq @adv
+        xba
+        ora #$004C
+        jsr dsp
+@adv:   lda seqp
+        clc
+        adc #4
+        sta seqp
+        lda seqp+2
+        adc #0
+        sta seqp+2
+        dec seqleft
+        bne @out
+        jsr seq_rewind
+@out:   rts
+seq_rewind:
+        lda track
+        asl a
+        tax
+        lda seq_n,x
+        sta seqleft
+        txa
+        asl a
+        tax
+        lda seq_ini,x
+        sta seqp
+        lda seq_ini+2,x
+        sta seqp+2
+        rts
+; both volumes of the voice in t1, Y = part (0..3); returns X = Y * 2
+seq_vol:
+        tya
+        asl a
+        tax
+        lda mvol
+        xba
+        lsr a                   ; mvol * 128
+        sta t0
+        txa
+        clc
+        adc t0
+        lsr t0
+        lsr t0
+        lsr t0                  ; mvol * 16
+        tax
+        lda seq_base,y
+        and #$00FF
+        sta t0
+        lda #0
+        ldx mvol
+        beq @z
+@mu:    clc
+        adc t0
+        dex
+        bne @mu
+@z:     lsr a
+        lsr a
+        xba
+        and #$FF00
+        sta t0
+        ora t1
+        phy
+        pha
+        jsr dsp
+        pla
+        ora #$0001
+        jsr dsp
+        ply
+        tya
+        asl a
+        tax
+        rts
+seq_reg:  .word $0050, $0020, $0060, $0070
+seq_bit:  .word $0020, $0004, $0040, $0080
+seq_base: .byte 56, 40, 22, 64
+seq_init: .word $0454, $0324, $0564, $BF55, $7056, $BF25, $6E26, $9C65, $4C66, $FF75, $E076, $0072, $0873
+seq_init_end:
 
 ; mptr and mrem from the piece at mseq of the current song
 piece:  ldx mseq
