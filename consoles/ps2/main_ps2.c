@@ -92,13 +92,15 @@ void gfx_road(const TexT (*p)[4], int n, int track)
 }
 
 /* ------------------------------------------------------------------ audio */
+#include "../comum/adpcm.h"
 static const char *FILES[7] = { "MENU", "DUNAS", "MATA", "CANION", "CIDADE", "APOCAL", "MOTOR" };
 static int16_t *data[7];
 static unsigned len[7];
 static int trk = -1, music_vol = 8, eng_rate, eng_on;
-static unsigned music_pos, eng_pos;
+static unsigned eng_pos;
+static Adp adp;
 
-void snd_track(int t) { if (t != trk) { trk = t; music_pos = 0; } }
+void snd_track(int t) { if (t != trk) { trk = t; adp_reset(&adp); } }
 void snd_options(int st, int sfx, int mus) { (void)st; (void)sfx; music_vol = mus; }
 void snd_engine(int rate, int boosting, int on) { eng_rate = rate + (boosting ? 24 : 0); eng_on = on; }
 
@@ -144,11 +146,11 @@ static void load_audio(void)
     sceCdInit(SCECdINIT);
     for (i = 0; i < 7; i++) {
         char path[24]; sceCdlFILE f; unsigned n;
-        sprintf(path, "\\%s.RAW;1", FILES[i]);
+        sprintf(path, "\\%s.%s;1", FILES[i], i < 6 ? "ADP" : "RAW");
         if (!sceCdSearchFile(&f, path)) { printf("audio %s: not found\n", path); continue; }
         n = (f.size + 2047) / 2048;
         data[i] = memalign(64, n * 2048);
-        if (data[i] && sceCdRead(f.lsn, n, data[i], &mode) && !sceCdSync(0) && sceCdGetError() == SCECdErNO) len[i] = f.size / 2;
+        if (data[i] && sceCdRead(f.lsn, n, data[i], &mode) && !sceCdSync(0) && sceCdGetError() == SCECdErNO) len[i] = i < 6 ? f.size * 2 : f.size / 2;     /* samples */
         printf("audio %s: %u samples\n", path, len[i]);
     }
 }
@@ -163,7 +165,10 @@ static void audio_feed(void)
         audio_render(synth, CHUNK * 2);             /* beeps and drums are made at 44100 Hz */
         for (i = 0; i < CHUNK; i++) {
             int v = synth[i * 2];
-            if (trk >= 0 && trk < 6 && len[trk]) { v += data[trk][music_pos] * music_vol / 14; if (++music_pos >= len[trk]) music_pos = 0; }
+            if (trk >= 0 && trk < 6 && len[trk]) {
+                if (adp.pos >= len[trk]) adp_reset(&adp);
+                v += adp_decode(&adp, ((const uint8_t *)data[trk])[adp.pos >> 1] >> ((adp.pos & 1) * 4) & 15) * music_vol / 14;
+            }
             if (eng_on && len[6]) {
                 v += data[6][eng_pos >> 16] / 3;
                 eng_pos += (unsigned)eng_rate << 8;  /* rate 256 = recorded speed */

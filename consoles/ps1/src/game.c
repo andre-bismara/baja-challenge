@@ -848,6 +848,7 @@ static void draw_group(const Mesh *m, int g, int zmin, int span)
         const Face *f = &m->f[i];
         Point a = sp[f->a], b = sp[f->b], c = sp[f->c], d = sp[f->d];
         int k;
+        if (depth[f->a] < NEAR_Z || depth[f->b] < NEAR_Z || depth[f->c] < NEAR_Z || depth[f->d] < NEAR_Z) continue;
         /* twice the signed screen area of the whole face */
         if ((c.x - a.x) * (d.y - b.y) - (c.y - a.y) * (d.x - b.x) <= 0) continue;
         k = ((depth[f->a] + depth[f->b] + depth[f->c] + depth[f->d]) / 4 - zmin) * BUCKETS / span;
@@ -888,7 +889,7 @@ static void draw_mesh(const Mesh *m, int slot)
         sp[i].x = clampi(SCREEN_W * K / 2 + PROJ(v.x, z), -2000 * K, 2000 * K);
         sp[i].y = clampi(SCREEN_H * K / 2 - PROJ(v.y, z), -2000 * K, 2000 * K);
     }
-    if (zmin < NEAR_Z) return;                      /* partly behind the camera */
+    if (zmax < NEAR_Z) return;                      /* wholly behind the camera */
     span = zmax - zmin + 1;
     /* camera position in car coordinates */
     {
@@ -933,7 +934,7 @@ static void draw_car(const Car *car, int roll, int flame)
         quad3d(v[0], v[1], v[2], v[3], shadow);
     }
     cbase = c; cbase.y += car->air + ((car->speed > 60) ? ((frameCount + s / 500) & 1) * 4 : 0); croll = roll;
-    if (cpt(0, 0, -len).z < NEAR_Z * 2) return;
+    if (cpt(0, 0, len).z < NEAR_Z && cpt(0, 0, -len).z < NEAR_Z) return;
 #ifdef N64_TEX
     if (car != &player && cpt(0, 0, 0).z > 700) m = &MESHES[car->kind + 6];   /* distant rivals: light model */
 #endif

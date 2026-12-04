@@ -8,8 +8,8 @@ static float depth;
 
 void gfx_init(void)
 {
-    pvr_init_params_t par = { { PVR_BINSIZE_16, PVR_BINSIZE_0, PVR_BINSIZE_0, PVR_BINSIZE_0, PVR_BINSIZE_0 },
-                              1024 * 1024, 0, 0, 0, 3 };
+    pvr_init_params_t par = { { PVR_BINSIZE_32, PVR_BINSIZE_0,   /* big cars put many polygons in one tile: */ PVR_BINSIZE_0, PVR_BINSIZE_0, PVR_BINSIZE_0 },
+                              1024 * 1024, 0, 0, 0, 6 };           /* with 16/3 the tile lists could overflow (flicker) */
     pvr_poly_cxt_t cxt;
     vid_set_mode(DM_640x480, PM_RGB565);
     pvr_init(&par);

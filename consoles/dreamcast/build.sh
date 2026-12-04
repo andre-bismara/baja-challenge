@@ -16,7 +16,7 @@ sh-elf-objcopy -R .stack -O binary baja.elf $B/baja.bin
 # flycast (and its HLE boot) runs the unscrambled binary; set SCRAMBLE=1 for a scrambled one (real hardware tools)
 if [ "${SCRAMBLE:-0}" = 1 ]; then $KOS/utils/scramble/scramble $B/baja.bin $B/cd/1ST_READ.BIN; else cp $B/baja.bin $B/cd/1ST_READ.BIN; fi
 for n in menu dunas mata canion cidade apocalipse; do
-  ffmpeg -v error -y -t 34 -i ../../jogo/audio_arquivos/musica_$n.ogg -ac 1 -ar 22050 -f s16le $B/cd/musica_$n.raw
+  python3 ../comum/enc_adpcm.py ../../jogo/audio_arquivos/musica_$n.ogg $B/cd/musica_$n.adp
 done
 ffmpeg -v error -y -i ../../jogo/audio_arquivos/motor.wav -ac 1 -ar 22050 -f s16le $B/cd/motor.raw
 python3 ../comum/gen_ceu.py dc $B/cd

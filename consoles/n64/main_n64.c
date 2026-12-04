@@ -1,12 +1,13 @@
 /* BAJA CHALLENGE - Nintendo 64 layer. Bare metal (no libdragon code, only its open IPL3 boot loader):
    the shared game core (../ps1/src/game.c) draws with the software renderer (../ps1/src/soft.c) into a
    320x240 32-bit frame buffer shown by the VI. Controller through the PIF, sound through the AI.
-   Music is streamed from the cartridge (22050 Hz mono 16-bit), see gen_music.sh. */
+   Music is streamed from the cartridge (22050 Hz mono IMA ADPCM, whole songs), see gen_music.sh. */
 #include <stdint.h>
 #include "platform.h"
 #include "soft.h"
 #include "gfx_rdp.h"
 #include "musica.h"
+#include "../comum/adpcm.h"
 
 #define UNC(a)  (*(volatile uint32_t *)(0xA0000000u | (a)))
 #define VI(o)   UNC(0x04400000u + (o))
@@ -81,11 +82,13 @@ static int pad(void)
 #define AUDIO_N 736                      /* samples per frame (44100 / 60) */
 static int16_t abuf[2][AUDIO_N * 2] __attribute__((aligned(16)));
 static int abuf_i, trk = -1, trk_want = -1;
-static uint32_t trk_pos;                 /* in samples at 22050 Hz */
 static int music_vol = 8;
 
 void snd_track(int t) { trk_want = t; }
 void snd_options(int st, int sfx, int mus) { (void)st; (void)sfx; music_vol = mus; }
+
+static Adp adp;
+static uint32_t word;                    /* ROM word holding the current 8 samples */
 
 static void ai_init(void)
 {
@@ -99,20 +102,24 @@ static void ai_feed(void)
     int16_t tmp[AUDIO_N]; int16_t *o = abuf[abuf_i]; int i;
     volatile int16_t *u = (volatile int16_t *)(0xA0000000u | ((uint32_t)o & 0x1FFFFFFFu));
     if (AI(0x0C) & 0x80000000u) return;  /* queue is full */
-    if (trk_want != trk) { trk = trk_want; trk_pos = 0; }
+    if (trk_want != trk) { trk = trk_want; adp_reset(&adp); }
     audio_render(tmp, AUDIO_N);
     for (i = 0; i < AUDIO_N; i++) {
         int v = tmp[i];
         if (trk >= 0 && trk < MUSIC_TRACKS && music_vol > 0) {
-            uint32_t s = (trk_pos + (uint32_t)(i >> 1)) % MUSIC_LEN[trk];
-            uint32_t w = ROM(MUSIC_ROM[trk] + (s & ~1u) * 2);
-            int m = (int16_t)((s & 1) ? (w & 0xFFFF) : (w >> 16));
-            v += m * music_vol / 14;
+            if (!(i & 1)) {
+                uint32_t byte, w;
+                if (adp.pos >= MUSIC_LEN[trk]) adp_reset(&adp);
+                byte = adp.pos >> 1;
+                if (!(adp.pos & 7) || !adp.pos) word = ROM(MUSIC_ROM[trk] + (byte & ~3u));
+                w = word >> (24 - 8 * (byte & 3));
+                adp_decode(&adp, w >> ((adp.pos & 1) * 4) & 15);
+            }
+            v += adp.pred * music_vol / 14;
         }
         if (v > 32767) v = 32767; else if (v < -32768) v = -32768;
         u[i * 2] = (int16_t)v; u[i * 2 + 1] = (int16_t)v;
     }
-    if (trk >= 0 && trk < MUSIC_TRACKS) trk_pos = (trk_pos + AUDIO_N / 2) % MUSIC_LEN[trk];
     AI(0x00) = (uint32_t)o & 0x1FFFFFFFu;
     AI(0x04) = AUDIO_N * 4;
     abuf_i ^= 1;
