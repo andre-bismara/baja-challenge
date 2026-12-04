@@ -60,7 +60,7 @@ int gfx_sky(int track, int shift, int pano, int horizon);
 /* Textured road polygon: n corners of {x, y (as in gfx_poly), u, v (256 = one tile)}. */
 void gfx_road(const TexT (*p)[4], int n, int track);
 #endif
-#if defined(DC_PVR) || defined(PS2_GS)
+#if defined(DC_PVR) || defined(PS2_GS) || defined(N64_TEX) || defined(PS1_INTRO)
 #define INTRO_VIDEO 1       /* 10 s intro recorded from the PC game; music track 6 is its sound */
 void gfx_intro(int frame);  /* frame 0..99 (10 a second), 16:9 in the middle of the screen */
 #endif

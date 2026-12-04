@@ -125,6 +125,36 @@ static void ai_feed(void)
     abuf_i ^= 1;
 }
 
+/* ------------------------------------------------------------------ intro video (vector quantised, from ROM) */
+static int intro_want = -1;
+void gfx_intro(int frame) { intro_want = frame; }
+
+static void intro_blit(uint32_t fb)
+{
+    static uint32_t f[1412];
+    static int loaded = -1;
+    volatile uint32_t *o = (volatile uint32_t *)(0xA0000000u | (fb & 0x1FFFFFFFu));
+    const uint16_t *book = (const uint16_t *)f;
+    const uint8_t *k = (const uint8_t *)f + 2048;
+    int x, y, i;
+    if (intro_want != loaded) {
+        loaded = intro_want;
+        for (i = 0; i < 1412; i++) { f[i] = ROM(INTRO_ROM + loaded * 5648 + i * 4); if (!(i & 127)) ai_feed(); }
+    }
+    for (y = 0; y < 90; y += 2) {
+        for (x = 0; x < 160; x += 2) {
+            const uint16_t *c = book + *k++ * 4;
+            for (i = 0; i < 4; i++) {
+                uint32_t p = c[i], rgb = ((p & 31) << 27) | ((p >> 5 & 31) << 19) | ((p >> 10 & 31) << 11) | 255;
+                volatile uint32_t *d = o + (30 + (y + (i >> 1)) * 2) * SCREEN_W + (x + (i & 1)) * 2;
+                d[0] = d[1] = d[SCREEN_W] = d[SCREEN_W + 1] = rgb;
+            }
+        }
+        ai_feed();
+    }
+    intro_want = -1;
+}
+
 /* ------------------------------------------------------------------ main */
 int main(void)
 {
@@ -144,6 +174,10 @@ int main(void)
         rdp_begin();
         game_render();
         ai_feed();
-        VI(0x04) = rdp_end(ai_feed);     /* the RDP draws the hidden buffer; shown at the next blank */
+        {
+            uint32_t fb = rdp_end(ai_feed);  /* the RDP draws the hidden buffer; shown at the next blank */
+            if (intro_want >= 0) intro_blit(fb);
+            VI(0x04) = fb;
+        }
     }
 }

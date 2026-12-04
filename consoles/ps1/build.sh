@@ -11,7 +11,9 @@ mkdir -p audio
 for n in menu dunas mata canion cidade apocalipse; do
   ffmpeg -v error -y -i ../../jogo/audio_arquivos/musica_$n.ogg -ac 2 -ar 44100 -c:a pcm_s16le audio/musica_$n.wav
 done
+ffmpeg -v error -y -i ../../jogo/intro/intro.ogg -ac 2 -ar 44100 -c:a pcm_s16le audio/intro.wav
 python3 gen_xa.py
+python3 ../comum/gen_intro_vq.py ps1 src/intro_vq.h
 B=$(mktemp -d)
 export PSN00BSDK_LIBS=$PSN00BSDK/lib/libpsn00b PATH=$PSN00BSDK/bin:$PS1_GCC/bin:$PATH
 PREFIXO=${PS1_PREFIX:-mipsel-none-elf}
