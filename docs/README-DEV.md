@@ -13,9 +13,15 @@ Console builds, from the repo root:
 
 Where things are: game core `consoles/ps1/src/game.c` (PS1/N64/DC/PS2, so rebuild all four after editing); renderers `ps1/src/main_psx.c`, `n64/gfx_rdp.c`, `dreamcast/gfx_pvr.c`, `ps2/main_ps2.c`; music codec `comum/adpcm.h` + `comum/enc_adpcm.py`.
 
-Music: PC/Android OGG; PS1 CD-XA; PS2/DC/N64 whole songs in IMA ADPCM 22050 Hz mono (none of them has XA playback here); SNES BRR; Mega Drive PCM.
+Music: PC/Android OGG; PS1 CD-XA; PS2/DC/N64 whole songs in IMA ADPCM 22050 Hz mono (none of them has XA playback here); SNES BRR (SPC700, whole songs); Mega Drive PCM (since 1.7.2: original songs, 8-bit 6658 Hz, see below); Game Gear PSG notes.
 
 Traps: N64 tests boot `mktest.py`'s ROM, NOT the shipped one (libdragon IPL3 is black in mupen64plus, and Ubuntu's `ares` package has no N64 core). Mupen64plus does not emulate the D-cache: memory written uncached must not have dirty cache lines (boot.S flushes after clearing bss). `draw_mesh` skips only the faces that cross the near plane.
+
+## Mega Drive music = original songs (1.7.2)
+- `consoles/megadrive/gen_assets.py` encodes `jogo/audio_arquivos/musica_*.ogg` (menu, dunas, mata, canion, cidade, apocalipse) as unsigned 8-bit around 64, 6658 Hz mono, in whole 32 KB banks after the intro sound; `SONGS[6]` = first bank, last bank, end address. The intro video goes after the songs (read linearly by the 68000, `INTRO_VID`). Song length = what is left of 4 MB shared equally (`MAX_SEG`, printed by the script: ~69 s) with a 3 s fade-out; the Z80 loops it. `main.c` `sound()` hands the song to `z80.s` (RESTART/SBANK/EBANK/ENDL); the 68000 note sequencer and FM setup were removed (`notas.py` is still used by Game Gear).
+- More length needs a smaller intro (50 frames x 18 KB = 900 KB) or 4-bit DPCM in `z80.s` (loop budget is 538 cycles per sample). Checked: capture in mednafen (`som megadrive` PASS) and 10 Hz envelope correlation with the original menu song (0.47, offset matches). Not judged by ear.
+- PS2 was NOT rebuilt for 1.7.2 (no `/opt/ps2` in this session; `consoles/ps2/get_toolchain.sh` downloads the third-party ps2dev toolchain and needs the owner's OK). `dist/BajaChallenge-1.7.1-PS2.chd` is still the PS2 file; its sources and `build.sh` are already bumped to 1.7.2, so the next PS2 build just needs `bash consoles/ps2/build.sh`, then the README line and `SHA256SUMS.txt` updated.
+- SNES is NOT sequenced any more: the SPC700 plays the whole original songs as BRR (see 1.7.1).
 
 ## Removed builds: Neo Geo and Game Boy
 - Game Gear check (2026-12-03): `bash tools/testar_todos.sh gamegear` PASS (17 colours, race screen looked at) on the committed zip, using the cached xdotool and apt `mednafen xvfb imagemagick`. The ROM was not rebuilt.
