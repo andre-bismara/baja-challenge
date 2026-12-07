@@ -262,79 +262,15 @@ static void sound_init(void)
     Z80_RESET = 0x100;
 }
 
-/* ---- music: the six songs as notes (SEQS), on YM2612 channels 2 (bass), 3 (lead) and 4 (chord); drums on the PSG noise.
-   The Z80 shares the chip: writes are done holding its bus, never between one of its address/data pairs. */
-#define YM(i) (*(volatile u8 *)(0xA04000 + (i)))
-static void ym(int part, int reg, int val)
-{
-    for (;;) {
-        z80_hold();
-        if (!Z80_RAM[Z80_VARS + 9]) break;
-        z80_release();
-    }
-    while (YM(0) & 0x80) { }
-    YM(part * 2) = reg; __asm__ volatile("nop;nop;nop;nop");
-    while (YM(0) & 0x80) { }
-    YM(part * 2 + 1) = val;
-    z80_release();
-}
-static const u8 VPART[3] = { 0, 0, 1 }, VCH[3] = { 1, 2, 0 }, VKEY[3] = { 1, 2, 4 };
-static const u8 VTL[3] = { 18, 24, 34 };
-static const u16 FNUM[12] = { 644, 682, 723, 766, 811, 859, 910, 965, 1022, 1083, 1147, 1215 };
-static void fm_init(void)
-{
-    /* per operator (1,3,2,4): multiple, level, attack, decay, sustain rate, sustain/release */
-    static const u8 P[3][6] = { { 1, 30, 31, 10, 3, 0x27 }, { 2, 34, 28, 8, 4, 0x36 }, { 1, 40, 20, 6, 3, 0x36 } };
-    int v, op;
-    ym(0, 0x28, 0x01); ym(0, 0x28, 0x02); ym(0, 0x28, 0x04);
-    for (v = 0; v < 3; v++) {
-        int p = VPART[v], c = VCH[v];
-        for (op = 0; op < 4; op++) {
-            int r = op * 4 + c, car = op >= 2;
-            ym(p, 0x30 + r, car ? 1 : P[v][0]); ym(p, 0x40 + r, car ? VTL[v] : P[v][1]);
-            ym(p, 0x50 + r, P[v][2]); ym(p, 0x60 + r, P[v][3]); ym(p, 0x70 + r, P[v][4]); ym(p, 0x80 + r, P[v][5]); ym(p, 0x90 + r, 0);
-        }
-        ym(p, 0xB0 + c, 0x24); ym(p, 0xB4 + c, 0xC0);
-    }
-}
-static int seq_song = -1, seq_pos, seq_clk, seq_vol = -1;
-static u16 seq_last;
-static void music_off(void) { ym(0, 0x28, 0x01); ym(0, 0x28, 0x02); ym(0, 0x28, 0x04); }
-static void sequencer(int want)
-{
-    const u8 *s;
-    int v, el = (u16)(vblanks - seq_last);
-    seq_last = vblanks;
-    if (want != seq_song) { seq_song = want; seq_pos = 0; seq_clk = 0; el = 0; music_off(); }
-    if (opt_music != seq_vol) {
-        seq_vol = opt_music;
-        for (v = 0; v < 3; v++) for (el = 2; el < 4; el++) ym(VPART[v], 0x40 + el * 4 + VCH[v], opt_music ? VTL[v] + (10 - opt_music) * 4 : 127);
-        el = 1;
-    }
-    seq_clk += (el > 8 ? 8 : el) << 8;
-    if (seq_clk < SEQS[want].tempo) return;
-    seq_clk -= SEQS[want].tempo;
-    s = (const u8 *)(SEQS[want].at + ((u32)seq_pos << 2));
-    for (v = 0; v < 3; v++) {
-        int n = s[v], oct, semi;
-        if (!n) continue;
-        ym(0, 0x28, VKEY[v]);
-        if (n == 255) continue;
-        oct = divu(n, 12); semi = modu(n, 12);
-        ym(VPART[v], 0xA4 + VCH[v], ((oct - 1) << 3) | (FNUM[semi] >> 8));
-        ym(VPART[v], 0xA0 + VCH[v], FNUM[semi] & 255);
-        ym(0, 0x28, 0xF0 | VKEY[v]);
-    }
-    if (s[3] && opt_music && !drum_left && state != ST_PAUSE) noise(s[3] == 1 ? 6 : 4, s[3] == 1 ? 11 : 9, s[3] == 1 ? 5 : 3);
-    if (++seq_pos >= SEQS[want].steps) seq_pos = 0;
-}
+/* ---- music: the six original songs, recorded (8-bit, 6658 Hz), played by the Z80 on the YM2612 DAC (z80.s). */
+static int song = -1;                      /* song playing on the Z80 */
 
 static void intro(void);
 static void sound(void)
 {
     /* menu song on the title screen, one song for each track during the race */
     int want = state <= ST_TITLE ? 0 : track + 1;
-    int flags = state <= ST_TITLE || state == ST_PAUSE ? 0 : 2;      /* the Z80 only plays the engine now */
+    int flags = state <= ST_TITLE || state == ST_PAUSE ? 1 : 3;      /* music plays on in the pause menu */
     /* engine pitch from the table of the chosen car (speed in steps of 8) */
     int k = speed >> 3, step;
     if (k > 63) k = 63;
@@ -345,7 +281,16 @@ static void sound(void)
     Z80_RAM[Z80_VARS + 1] = step & 255;
     Z80_RAM[Z80_VARS + 2] = step >> 8;
     z80_release();
-    sequencer(want);
+    if (want != song) {
+        z80_hold();
+        Z80_RAM[Z80_VARS + 3] = SONGS[want][0];
+        Z80_RAM[Z80_VARS + 4] = SONGS[want][1];
+        Z80_RAM[Z80_VARS + 5] = SONGS[want][2] & 255;
+        Z80_RAM[Z80_VARS + 6] = SONGS[want][2] >> 8;
+        Z80_RAM[Z80_VARS + 7] = 1;                  /* start from the beginning */
+        z80_release();
+        song = want;
+    }
 
     /* PSG: countdown beeps and noise effects */
         if (beep_left && !--beep_left) psg_tone(0, 0, 0);
@@ -839,7 +784,6 @@ int main(void)
     sound_init();
     intro();
     video_init();
-    fm_init();
     title_init();
     state = ST_SPLASH;
     build();

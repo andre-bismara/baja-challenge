@@ -265,18 +265,21 @@ arr("u8", "Z80_DRIVER", list(bin_.read_bytes()))
 arr("u8", "ENGINE_LOOP", [int(v) for v in np.round(motor(6658, 4096) * 40 + 64)])
 arr("u16", "ENGINE_TAB", tabela_motor(CARROS, 256))     # 64 speed steps per car
 MUSIC_BANK = 8                                          # the music starts at 256 KB
-# The only recording left is the 10 s intro sound; the six songs are played on the YM2612 from notes.
-intro_snd = here.parents[1] / "jogo/intro/intro.ogg"
-s = decodificar(intro_snd, 6658)
-s *= 60 / np.percentile(np.abs(s), 99.7)
-d = np.clip(np.round(s) + 64, 1, 126).astype(np.uint8).tobytes()
-if len(d) % 32768 == 0: d = d[:-1]
-n = len(d) // 32768 + 1
+# Recorded sound: the 10 s intro sound, then the six original songs (8-bit, 6658 Hz, from jogo/audio_arquivos/*.ogg), each in
+# whole 32 KB banks for the Z80 (z80.s); the intro video (read linearly by the 68000) goes after them. The songs share what
+# is left of the 4 MB cartridge equally (about 70 s each, 3 s fade-out) -- see MAX_SEG below.
+def banco_pcm(s):
+    s = s * (60 / np.percentile(np.abs(s), 99.7))             # use the 7 bits well
+    d = np.clip(np.round(s) + 64, 1, 126).astype(np.uint8).tobytes()
+    if len(d) % 32768 == 0: d = d[:-1]
+    n = len(d) // 32768 + 1
+    return d, n
+d, n = banco_pcm(decodificar(here.parents[1] / "jogo/intro/intro.ogg", 6658))
 out.append("static const u16 INTRO_SONG[3] = {%d,%d,%d};" % (MUSIC_BANK, MUSIC_BANK + n - 1, 0x8000 + len(d) % 32768))
 musica = bytearray(d + bytes([64]) * (n * 32768 - len(d)))
 # intro video: 50 frames (5 a second) of 256x144, 16 colours each: palette then 32x18 tiles
 from PIL import Image
-out.append("#define INTRO_VID 0x%XUL" % (0x40000 + len(musica)))
+video = bytearray()
 for i in range(50):
     q = Image.open(here.parents[1] / f"jogo/intro/q{i * 4:03d}.jpg").convert("RGB").resize((256, 144), Image.LANCZOS)
     pal = (q.quantize(15, kmeans=3).getpalette() + [0] * 45)[:45]
@@ -286,17 +289,24 @@ for i in range(50):
     q = Image.fromarray(np.where(np.asarray(q) > 14, 0, np.asarray(q)).astype(np.uint8))
     cores = [0] + [(pal[k*3] // 36) << 1 | (pal[k*3+1] // 36) << 5 | (pal[k*3+2] // 36) << 9 for k in range(15)]
     px = (np.asarray(q, np.uint8) + 1).reshape(18, 8, 32, 8).transpose(0, 2, 1, 3).reshape(-1, 2)
-    musica += b"".join(c.to_bytes(2, "big") for c in cores) + ((px[:, 0] << 4) | px[:, 1]).astype(np.uint8).tobytes()
-import sys
-sys.path.insert(0, str(here.parent / "comum"))
-from notas import MUSICAS as NOTAS
-seqs = []
-for nome in ("menu", "dunas", "mata", "canion", "cidade", "apocalipse"):
-    m = NOTAS[nome]
-    seqs.append("{0x%XUL,%d,%d}" % (0x40000 + len(musica), len(m["baixo"]), round(3600 / m["bpm"] / 4 * 256)))
-    musica += bytes(v for t in zip(m["baixo"], m["melodia"], m["acorde"], m["bateria"]) for v in t)
-out.append("static const struct { unsigned long at; u16 steps, tempo; } SEQS[6] = {%s};" % ",".join(seqs))
-assert 0x40000 + len(musica) <= 0x400000
+    video += b"".join(c.to_bytes(2, "big") for c in cores) + ((px[:, 0] << 4) | px[:, 1]).astype(np.uint8).tobytes()
+livre = 0x400000 - 0x40000 - len(musica) - len(video) - 2 * 32768
+bancos = max(1, livre // 32768 // 6)                           # banks for each song
+MAX_SEG = bancos * 32768 / 6658
+songs, banco = [], MUSIC_BANK + n
+for nome in MUSICAS:
+    s = decodificar(ARQUIVOS / f"musica_{nome}.ogg", 6658)
+    s = s[:int(MAX_SEG * 6658) - 6658].copy()
+    fade = int(3 * 6658); s[-fade:] *= np.linspace(1, 0, fade)    # 3 s fade-out
+    d, k = banco_pcm(s)
+    songs.append((banco, banco + k - 1, 0x8000 + len(d) % 32768))
+    musica += d + bytes([64]) * (k * 32768 - len(d))
+    banco += k
+out.append("static const u16 SONGS[6][3] = {%s};" % ",".join("{%d,%d,%d}" % x for x in songs))
+out.append("#define INTRO_VID 0x%XUL" % (0x40000 + len(musica)))
+musica += video
+assert 0x40000 + len(musica) <= 0x400000, "music + intro do not fit in a 32 Mbit cartridge"
+print("songs of %.0f s, ROM data %d KB" % (MAX_SEG, (0x40000 + len(musica)) // 1024))
 (here / "musica.bin").write_bytes(bytes(musica))
 (here / "assets.h").write_text("\n".join(out) + "\n")
 print("tiles", len(tiles))

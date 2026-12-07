@@ -8,27 +8,27 @@ tocam as musicas inteiras por notas (transcricao aproximada) e tem a abertura. S
 mantem as 3 primeiras pistas e os 4 primeiros carros, sem modos (memoria cheia). Todas tem 3 adversarios, saltos, o motor gravado e as
 musicas (adaptados a cada aparelho). Creditos e licencas no README do projeto (uso nao comercial).
 
-PS1 - BajaChallenge-1.7.1-PS1.chd (3D com poligonos)
+PS1 - BajaChallenge-1.7.2-PS1.chd (3D com poligonos)
   Emuladores: DuckStation, SwanStation, Beetle PSX (estes exigem uma BIOS sua).
   X acelera, Quadrado freia, Circulo ou R1 freio de mao, setas viram,
   Start pausa; na pausa X confirma e Select volta ao menu.
   Menu: esquerda/direita = pista, cima/baixo = carro,
   Triangulo = modo (corrida livre / campeonato), Quadrado = numero de voltas.
 
-MEGA DRIVE - BajaChallenge-1.7.1-MegaDrive.zip (pseudo-3D, 5 pistas, 6 carros)
+MEGA DRIVE - BajaChallenge-1.7.2-MegaDrive.zip (pseudo-3D, 5 pistas, 6 carros)
   Emuladores: BlastEm, Genesis Plus GX, Kega Fusion.
   B acelera, A freia, C freio de mao, Start pausa.
   Na pausa: B ou C confirma, A volta ao menu.
   Menu: esquerda/direita = pista, cima/baixo = carro.
 
-SUPER NINTENDO - BajaChallenge-1.7.1-SNES.zip (Mode 7, ExHiROM 6 MB)
+SUPER NINTENDO - BajaChallenge-1.7.2-SNES.zip (Mode 7, ExHiROM 6 MB)
   Emuladores: Snes9x, bsnes, Mesen.
   Menu: cima/baixo escolhe, esquerda/direita muda (pista, carro, voltas,
   modo), Start comeca. Corrida: B acelera, Y freia, Start pausa
   (continuar, km/h ou mph, musica,
   efeitos, sair). A mostra os quadros por segundo.
 
-GAME GEAR - BajaChallenge-1.7.1-GameGear.zip
+GAME GEAR - BajaChallenge-1.7.2-GameGear.zip
   botao 2 acelera, 1 freia.
   baixo = freio de mao, Start pausa.
   Na pausa: cima/baixo escolhem, esquerda/direita ajustam,
@@ -45,12 +45,12 @@ CAMERAS (4 vistas: traseira, mais perto, dentro do carro, so pista)
   PS1: Triangulo. Mega Drive, Game Gear: Cima (na contagem e na corrida).
   Android: botao CAM (tecla C). PC/Mac: tecla C.
 
-NINTENDO 64 - BajaChallenge-1.7.1-N64.zip (mesmo nucleo do PS1, desenho por software)
+NINTENDO 64 - BajaChallenge-1.7.2-N64.zip (mesmo nucleo do PS1, desenho por software)
   Emuladores com plugin RDP preciso (ares, simple64, Project64 com angrylion). A acelera, B freia, L/R freio de mao,
   C-cima camera, Z volta, Start pausa.
   Menu: C-cima = modo (corrida livre / campeonato), B = numero de voltas. Testada no mupen64plus com plugin angrylion (boot de teste); hardware real nao verificado.
 
-DREAMCAST - BajaChallenge-1.7.1-Dreamcast.chd (KallistiOS, mesmo nucleo do PS1)
+DREAMCAST - BajaChallenge-1.7.2-Dreamcast.chd (KallistiOS, mesmo nucleo do PS1)
   A/gatilho direito acelera, X freia, B turbo, Y camera, gatilho esquerdo volta, Start pausa.
   Menu: Y = modo (corrida livre / campeonato), X = numero de voltas.
   Testado no flycast 2.7 (boot HLE); com a BIOS real so aparece o menu da BIOS; hardware real nao verificado.
