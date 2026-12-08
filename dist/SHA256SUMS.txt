@@ -1,4 +1,3 @@
-38851fb33efb3f34852813b4a041536a8d05db4bd58d23696eaf408bbdad589b  BajaChallenge-1.7.1-PS2.chd
 083fa9cacd5ae4cdc237439d0da8beee929ee80922961de0e55b661eefd0010c  BajaChallenge-1.7.2-Android.apk
 9fa0b6207a49d9397bb8bb54b6f7cea21d6e9fbb7fe0b036065761dc0a90a2d0  BajaChallenge-1.7.2-Dreamcast.chd
 2342b8370702232180430f162c0344fef9e79a3cdee6f82de91b400e8cf3e5b4  BajaChallenge-1.7.2-GameGear.zip
@@ -10,3 +9,4 @@ bf281963758c9d66e758b352b616fac86bf1fa18cb4eb848f605b604004a6479  BajaChallenge-
 6c0db8b5981d1b52a06e6a0b414f713e6b1eede2149d12ed0b2db0bd8ba41552  BajaChallenge-1.7.2-macOS-AppleSilicon.dmg
 6fe98d6555e46c07c56f7c98d78f6f83200ec1fc22ca152e2f5e42801679ada5  BajaChallenge-1.7.2-macOS-Intel.dmg
 f81fb983b496303e3bb4289c4d2a7977a706ae61e1c763c795a1cfebed851958  BajaChallenge-1.7.2-x64.msi
+7d56d34632eb3f8f1b9806d32930c3086412c0a7b0162493e4099580c43e0489  BajaChallenge-1.7.2-PS2.chd
