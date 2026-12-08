@@ -23,5 +23,6 @@ mkdir -p ../../dist
 args=""; off=$((0x200000))
 for n in menu dunas mata canion cidade apocalipse intro; do args="$args -s $off $B/musica_$n.adp"; off=$((off + ($(stat -c %s $B/musica_$n.adp) + 15) / 16 * 16)); done
 args="$args -s $off $B/intro.vq"
-$B/n64tool -t "BAJA CHALLENGE" -l 12M -o ../../dist/BajaChallenge-1.7.2-N64.z64 $B/baja.elf $args
+# the shipped ROM boots like the emulator test ROM (own 4 KB boot, no IPL3): the libdragon IPL3 stays black in mupen64plus/RMG
+python3 mktest.py $B/baja.elf ../../dist/BajaChallenge-1.7.2-N64.z64
 bash ../../tools/zipar_rom.sh ../../dist/BajaChallenge-1.7.2-N64.z64

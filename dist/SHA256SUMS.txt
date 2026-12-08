@@ -3,7 +3,7 @@
 9fa0b6207a49d9397bb8bb54b6f7cea21d6e9fbb7fe0b036065761dc0a90a2d0  BajaChallenge-1.7.2-Dreamcast.chd
 2342b8370702232180430f162c0344fef9e79a3cdee6f82de91b400e8cf3e5b4  BajaChallenge-1.7.2-GameGear.zip
 116db64c9dd13611266f3c19d3c1d533869cfe3eb1bd0ddc1e39de34e68181b6  BajaChallenge-1.7.2-MegaDrive.zip
-a11c17839505decdfc52402a87fe131b1555be8224491068765fdc1be9d90b3f  BajaChallenge-1.7.2-N64.zip
+677caf06ccd42339591cb85b411627f1572abbe134e1eb038d9401ef4f6e23a8  BajaChallenge-1.7.2-N64.zip
 bf281963758c9d66e758b352b616fac86bf1fa18cb4eb848f605b604004a6479  BajaChallenge-1.7.2-PS1.chd
 001f24ca84e2449ca0de110876a608cc883f6b31269ad8a847ff360bfdd624cd  BajaChallenge-1.7.2-SNES.zip
 2fd583f6e392feea2022c2af965d02a3922ad4fd395a9ec0b581433462b7be62  BajaChallenge-1.7.2-Setup.exe
