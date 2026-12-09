@@ -9,7 +9,7 @@
 
 #define DPC(o)  (*(volatile uint32_t *)(0xA4100000u + (o)))
 #define WORDS   40000
-#define SLIVER  0.3f
+#define SLIVER  0.0f
 static inline float fabsf(float v) { return v < 0 ? -v : v; }
 #define PHYS(p) ((uint32_t)(p) & 0x1FFFFFFFu)
 
@@ -127,7 +127,7 @@ void gfx_poly(const Point *p, int n, int r, int g, int b)
     q[0][0] = p[0].x; q[0][1] = p[0].y;
     for (k = 2; k < n; k++) {
         q[1][0] = p[k - 1].x; q[1][1] = p[k - 1].y; q[2][0] = p[k].x; q[2][1] = p[k].y;
-        triangle(q[0], q[1], q[2], 0);
+        triangle(q[0], q[1], q[2], 1);
     }
 }
 

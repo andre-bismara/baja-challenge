@@ -25,7 +25,7 @@ for n in menu dunas mata canion cidade apocalipse intro; do args="$args -s $off 
 args="$args -s $off $B/intro.vq"
 # Default: the shipped ROM boots like the emulator test ROM (own 4 KB boot, no IPL3), because the libdragon IPL3 stays black in
 # mupen64plus/RMG. Hardware variant (UNVERIFIED): N64_IPL3=<first 4096 bytes of any libdragon .z64, or boot/bin/ipl3_*.z64 of libdragon>
-if [ -n "$N64_IPL3" ]; then
+if [ -n "${N64_IPL3:-}" ]; then
   $B/n64tool -h "$N64_IPL3" -t "BAJA CHALLENGE" -l 12M -o ../../dist/BajaChallenge-1.7.2-N64.z64 $B/baja.elf $args
 else
   python3 mktest.py $B/baja.elf ../../dist/BajaChallenge-1.7.2-N64.z64
