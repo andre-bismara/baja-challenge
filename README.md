@@ -33,25 +33,25 @@ Off-road 3D racing game written in **Python** with the
 
 ![Car and track selection menu](docs/menu.png)
 
-## Downloads (version 1.7.2, all systems)
+## Downloads (version 1.7.3, all systems)
 
 > **Neo Geo and Game Boy builds were removed** (after 1.5.0). Mentions of them in older release notes are history.
 
 
 | System | File |
 |---|---|
-| Windows 64-bit (installer) | [BajaChallenge-1.7.2-Setup.exe](dist/BajaChallenge-1.7.2-Setup.exe) |
-| Windows 64-bit (MSI) | [BajaChallenge-1.7.2-x64.msi](dist/BajaChallenge-1.7.2-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.7.2-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.7.2-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.7.2-macOS-Intel.dmg](dist/BajaChallenge-1.7.2-macOS-Intel.dmg) |
-| Android 7.0 or later | [BajaChallenge-1.7.2-Android.apk](dist/BajaChallenge-1.7.2-Android.apk) |
-| PlayStation (emulator) | [BajaChallenge-1.7.2-PS1.chd](dist/BajaChallenge-1.7.2-PS1.chd) |
-| PlayStation 2 (emulator) | [BajaChallenge-1.7.2-PS2.chd](dist/BajaChallenge-1.7.2-PS2.chd) |
-| Mega Drive (emulator) | [BajaChallenge-1.7.2-MegaDrive.zip](dist/BajaChallenge-1.7.2-MegaDrive.zip) |
-| Super Nintendo (emulator) | [BajaChallenge-1.7.2-SNES.zip](dist/BajaChallenge-1.7.2-SNES.zip) |
-| Nintendo 64 (emulator) | [BajaChallenge-1.7.2-N64.zip](dist/BajaChallenge-1.7.2-N64.zip) |
-| Dreamcast (emulator) | [BajaChallenge-1.7.2-Dreamcast.chd](dist/BajaChallenge-1.7.2-Dreamcast.chd) |
-| Game Gear | [BajaChallenge-1.7.2-GameGear.zip](dist/BajaChallenge-1.7.2-GameGear.zip) |
+| Windows 64-bit (installer) | [BajaChallenge-1.7.3-Setup.exe](dist/BajaChallenge-1.7.3-Setup.exe) |
+| Windows 64-bit (MSI) | [BajaChallenge-1.7.3-x64.msi](dist/BajaChallenge-1.7.3-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.7.3-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.7.3-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.7.3-macOS-Intel.dmg](dist/BajaChallenge-1.7.3-macOS-Intel.dmg) |
+| Android 7.0 or later | [BajaChallenge-1.7.3-Android.apk](dist/BajaChallenge-1.7.3-Android.apk) |
+| PlayStation (emulator) | [BajaChallenge-1.7.3-PS1.chd](dist/BajaChallenge-1.7.3-PS1.chd) |
+| PlayStation 2 (emulator) | [BajaChallenge-1.7.3-PS2.chd](dist/BajaChallenge-1.7.3-PS2.chd) |
+| Mega Drive (emulator) | [BajaChallenge-1.7.3-MegaDrive.zip](dist/BajaChallenge-1.7.3-MegaDrive.zip) |
+| Super Nintendo (emulator) | [BajaChallenge-1.7.3-SNES.zip](dist/BajaChallenge-1.7.3-SNES.zip) |
+| Nintendo 64 (emulator) | [BajaChallenge-1.7.3-N64.zip](dist/BajaChallenge-1.7.3-N64.zip) |
+| Dreamcast (emulator) | [BajaChallenge-1.7.3-Dreamcast.chd](dist/BajaChallenge-1.7.3-Dreamcast.chd) |
+| Game Gear | [BajaChallenge-1.7.3-GameGear.zip](dist/BajaChallenge-1.7.3-GameGear.zip) |
 
 To download, open the file on GitHub and click **Download raw file**.
 Instructions (in Portuguese): [PC and Mac](dist/LEIAME-PC-Mac.txt) ·
@@ -82,12 +82,19 @@ These three now play every song whole (4-bit IMA ADPCM, 22 kHz; they have no XA 
 
 PS1 and N64 use the clean sectional car models (PC proportions and paint); N64 uses the dense version nearby, as on PS2 and Dreamcast, and light models far away. N64 draws through the console's rasteriser (RDP). PS1 holds 29-30 fps in the emulator; N64 real frame rate is not measured. The start gantry is now high and chequered.
 
+## What is new in 1.7.3
+
+- **Cleaner cars on Nintendo 64** (also in RMG/GLideN64): flat polygons are drawn as textured triangles and Gouraud shading uses a 64-texel light ramp, so no more garbled stripes. Simpler details (no door seams, handles, hood strips, lamp surrounds) on N64.
+- **Smaller wheels with the rims recessed** in the tyres on PS1/PS2/N64/Dreamcast; the far-side wheel is no longer seen through the body from behind.
+- N64: intro video drawn through the RDP (visible in GLideN64), bigger audio buffers (less crackle).
+- All systems rebuilt as 1.7.3.
+
 ## What is new in 1.7.2
 
 - **N64 ROM fixed for RMG / mupen64plus** (black screen before): it now boots like the emulator test ROM. Real hardware and flashcarts are not supported by this ROM (an IPL3 variant exists for testing: see `docs/README-DEV.md`).
 
 - **Mega Drive plays the original songs again** (recorded, 8-bit 6658 Hz on the YM2612 DAC, Z80 driver) instead of the note transcription. The 4 MB cartridge also holds the intro video, so each song is cut to about 69 s with a 3 s fade-out and loops. SNES already plays the whole original songs as BRR in the SPC700 (1.7.1); Game Gear keeps its PSG transcription.
-- All systems rebuilt as 1.7.2.
+- All systems rebuilt as 1.7.3.
 
 ## What is new in 1.7.1
 
@@ -409,25 +416,25 @@ Jogo de corrida off-road em 3D feito em **Python** com o motor
 
 ![Menu de escolha de carro e pista](docs/menu.png)
 
-## Downloads (versão 1.7.2, todos os sistemas)
+## Downloads (versão 1.7.3, todos os sistemas)
 
 > **As builds de Neo Geo e Game Boy foram removidas** (depois da 1.5.0). Menções em notas antigas são histórico.
 
 
 | Sistema | Arquivo |
 |---|---|
-| Windows 64 bits (instalador) | [BajaChallenge-1.7.2-Setup.exe](dist/BajaChallenge-1.7.2-Setup.exe) |
-| Windows 64 bits (MSI) | [BajaChallenge-1.7.2-x64.msi](dist/BajaChallenge-1.7.2-x64.msi) |
-| macOS Apple Silicon | [BajaChallenge-1.7.2-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.7.2-macOS-AppleSilicon.dmg) |
-| macOS Intel | [BajaChallenge-1.7.2-macOS-Intel.dmg](dist/BajaChallenge-1.7.2-macOS-Intel.dmg) |
-| Android 7.0 ou superior | [BajaChallenge-1.7.2-Android.apk](dist/BajaChallenge-1.7.2-Android.apk) |
-| PlayStation (emulador) | [BajaChallenge-1.7.2-PS1.chd](dist/BajaChallenge-1.7.2-PS1.chd) |
-| PlayStation 2 (emulador) | [BajaChallenge-1.7.2-PS2.chd](dist/BajaChallenge-1.7.2-PS2.chd) |
-| Mega Drive (emulador) | [BajaChallenge-1.7.2-MegaDrive.zip](dist/BajaChallenge-1.7.2-MegaDrive.zip) |
-| Super Nintendo (emulador) | [BajaChallenge-1.7.2-SNES.zip](dist/BajaChallenge-1.7.2-SNES.zip) |
-| Nintendo 64 (emulador) | [BajaChallenge-1.7.2-N64.zip](dist/BajaChallenge-1.7.2-N64.zip) |
-| Dreamcast (emulador) | [BajaChallenge-1.7.2-Dreamcast.chd](dist/BajaChallenge-1.7.2-Dreamcast.chd) |
-| Game Gear | [BajaChallenge-1.7.2-GameGear.zip](dist/BajaChallenge-1.7.2-GameGear.zip) |
+| Windows 64 bits (instalador) | [BajaChallenge-1.7.3-Setup.exe](dist/BajaChallenge-1.7.3-Setup.exe) |
+| Windows 64 bits (MSI) | [BajaChallenge-1.7.3-x64.msi](dist/BajaChallenge-1.7.3-x64.msi) |
+| macOS Apple Silicon | [BajaChallenge-1.7.3-macOS-AppleSilicon.dmg](dist/BajaChallenge-1.7.3-macOS-AppleSilicon.dmg) |
+| macOS Intel | [BajaChallenge-1.7.3-macOS-Intel.dmg](dist/BajaChallenge-1.7.3-macOS-Intel.dmg) |
+| Android 7.0 ou superior | [BajaChallenge-1.7.3-Android.apk](dist/BajaChallenge-1.7.3-Android.apk) |
+| PlayStation (emulador) | [BajaChallenge-1.7.3-PS1.chd](dist/BajaChallenge-1.7.3-PS1.chd) |
+| PlayStation 2 (emulador) | [BajaChallenge-1.7.3-PS2.chd](dist/BajaChallenge-1.7.3-PS2.chd) |
+| Mega Drive (emulador) | [BajaChallenge-1.7.3-MegaDrive.zip](dist/BajaChallenge-1.7.3-MegaDrive.zip) |
+| Super Nintendo (emulador) | [BajaChallenge-1.7.3-SNES.zip](dist/BajaChallenge-1.7.3-SNES.zip) |
+| Nintendo 64 (emulador) | [BajaChallenge-1.7.3-N64.zip](dist/BajaChallenge-1.7.3-N64.zip) |
+| Dreamcast (emulador) | [BajaChallenge-1.7.3-Dreamcast.chd](dist/BajaChallenge-1.7.3-Dreamcast.chd) |
+| Game Gear | [BajaChallenge-1.7.3-GameGear.zip](dist/BajaChallenge-1.7.3-GameGear.zip) |
 
 Para baixar, abra o arquivo no GitHub e clique em **Download raw file**.
 Instruções: [PC e Mac](dist/LEIAME-PC-Mac.txt) · [consoles](dist/LEIAME-Consoles.txt).
@@ -457,12 +464,19 @@ Os três agora tocam todas as músicas inteiras (IMA ADPCM de 4 bits, 22 kHz; n�
 
 PS1 e N64 usam os modelos limpos feitos por seções (proporções e pintura do PC); o N64 usa a versão densa de perto, como PS2 e Dreamcast, e modelos leves ao longe. O N64 desenha pelo rasterizador do console (RDP). O PS1 mantém 29-30 fps no emulador; o fps real do N64 não foi medido. O pórtico de largada agora é alto e quadriculado.
 
+## Novidades da 1.7.3
+
+- **Carros mais limpos no Nintendo 64** (também no RMG/GLideN64): polígonos planos viram triângulos com textura e o Gouraud usa uma rampa de luz de 64 texels, sem faixas quebradas. Detalhes mais simples (sem frestas de porta, maçanetas, faixas do capô, molduras dos faróis) no N64.
+- **Rodas menores com o aro embutido** no pneu em PS1/PS2/N64/Dreamcast; a roda do lado oposto não aparece mais através da carroceria vista por trás.
+- N64: vídeo de abertura desenhado pelo RDP (visível no GLideN64), buffers de áudio maiores (menos picotes).
+- Todos os sistemas recompilados como 1.7.3.
+
 ## Novidades da 1.7.2
 
 - **ROM do N64 corrigida para o RMG / mupen64plus** (antes ficava tela preta): agora ela inicia como a ROM de teste de emulador. Hardware real e flashcarts não são suportados por esta ROM (existe uma variante com IPL3 para testes: veja `docs/README-DEV.md`).
 
 - **O Mega Drive volta a tocar as músicas originais** (gravadas, 8 bits a 6658 Hz no DAC do YM2612, driver no Z80) em vez da transcrição por notas. O cartucho de 4 MB também guarda a abertura em vídeo, então cada música é cortada em cerca de 69 s com fade-out de 3 s e repete. O SNES já toca as músicas originais inteiras em BRR no SPC700 (1.7.1); o Game Gear continua com a transcrição no PSG.
-- Todos os sistemas recompilados como 1.7.2.
+- Todos os sistemas recompilados como 1.7.3.
 
 ## Novidades da 1.7.1
 

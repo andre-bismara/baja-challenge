@@ -9,19 +9,28 @@ sys.path.insert(0, str(AQUI.parent)); sys.path.insert(0, str(AQUI.parent / 'comu
 from dados_console import CARROS, PISTAS, ORDEM, tracado, obstaculos
 from modelos_limpos import modelo, CARROS as MODELOS
 
-def malhas(hd=False, far=False):
+def malhas(hd=False, far=False, gouraud=False):
     """Car meshes (consoles/modelos_limpos.py) as C tables, with the lighting
     baked into each face colour. Faces are grouped so that the renderer can paint
     wheels, body, cabin and extras in the right order."""
     luz = np.array((0.35, 0.85, -0.4)); luz /= np.linalg.norm(luz)
     h = ["/* gerado por gen_dados.py */",
-         "typedef struct { unsigned short a, b, c, d; unsigned char r, g, bl; } Face;",
+         "typedef struct { unsigned short a, b, c, d; unsigned char r, g, bl; } Face;" if not gouraud else
+         "typedef struct { unsigned short a, b, c, d; unsigned char r, g, bl, s[4]; } Face;   /* s: per-corner light, 128 = 1.0 */",
          "typedef struct { int nv, halfW, halfL; short first[8]; short side[4]; const short (*v)[3]; const Face *f; } Mesh;"]
     meshes, maxv, maxf = [], 0, 0
     todos = [(n, hd) for n in ORDEM] + ([(n, False) for n in ORDEM] if far else [])
     for k, (nome, denso) in enumerate(todos):
         v, grupos = modelo(nome, denso)
         fs, first = [], [0]
+        normais = {}                      # Gouraud: corner light = mean over the faces around the corner that are not a hard edge
+        if gouraud:
+            for g in grupos:
+                for idx, cor in g:
+                    p = v[idx]
+                    n = np.cross(p[1] - p[0], p[2] - p[0]) + np.cross(p[2] - p[0], p[-1] - p[0])
+                    n = n / (np.linalg.norm(n) + 1e-9)
+                    for i in idx: normais.setdefault(tuple(np.round(v[i], 3)), []).append(n)
         for g in grupos:
             for idx, cor in g:
                 p = v[idx]
@@ -29,14 +38,22 @@ def malhas(hd=False, far=False):
                 n = n / (np.linalg.norm(n) + 1e-9)
                 sombra = 0.74 + 0.34 * max(0.0, float(n @ luz))
                 q = idx if len(idx) == 4 else idx + [idx[-1]]
-                fs.append(list(q) + [min(255, int(x * sombra)) for x in cor])
+                if gouraud:
+                    sh = []
+                    for i in q:
+                        viz = [m_ for m_ in normais[tuple(np.round(v[i], 3))] if float(m_ @ n) > 0.6]
+                        mm = np.mean(viz, axis=0); mm = mm / (np.linalg.norm(mm) + 1e-9)
+                        sh.append(int(round(128 * (0.74 + 0.34 * max(0.0, float(mm @ luz))))))
+                    fs.append(list(q) + list(cor) + sh)
+                else:
+                    fs.append(list(q) + [min(255, int(x * sombra)) for x in cor])
             first.append(len(fs))
         side = [int(round(max(abs(v[i][0]) for idx, _ in grupos[w] for i in idx) * ESCALA)) *
                 (-1 if v[grupos[w][0][0][0]][0] < 0 else 1) for w in range(4)]
         vi = np.round(v * ESCALA).astype(int)
         vi, again = np.unique(vi, axis=0, return_inverse=True)   # faces share corners: transform each only once
         again = again.reshape(-1)
-        fs = [[int(again[i]) for i in t[:4]] + t[4:] for t in fs]
+        fs = [[int(again[i]) for i in t[:4]] + t[4:7] + ([lista(t[7:11])] if gouraud else []) for t in fs]
         h.append(f"static const short V{k}[{len(vi)}][3] = {{" + ",".join(lista(p) for p in vi.tolist()) + "};")
         h.append(f"static const Face F{k}[{len(fs)}] = {{" + ",".join(lista(t) for t in fs) + "};")
         meshes.append(f"{{{len(vi)},{np.abs(vi[:, 0]).max()},{np.abs(vi[:, 2]).max()},{lista(first)},{lista(side)},V{k},F{k}}}")
@@ -82,7 +99,7 @@ for c, d in zip(CARROS, desc):
         len(c["marchas"]), lista([round(g * top) for g in c["marchas"]]), *MODELOS[ORDEM[len(o) - base]]["tinta"], round(c["tom"] * 256)))
 o.append("};")
 (AQUI / "src" / "malhas.h").write_text(malhas())                          # PS1
-(AQUI / "src" / "malhas_n64.h").write_text(malhas(hd=True, far=True))     # N64: dense near, light far
+(AQUI / "src" / "malhas_n64.h").write_text(malhas(hd=True, far=True, gouraud=True))     # N64: dense near, light far
 (AQUI / "src" / "hd").mkdir(exist_ok=True)
 (AQUI / "src" / "hd" / "malhas.h").write_text(malhas(True))   # Android 1.3.0 (-DHD)
 

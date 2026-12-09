@@ -9,7 +9,7 @@
 
 #define DPC(o)  (*(volatile uint32_t *)(0xA4100000u + (o)))
 #define WORDS   40000
-#define SLIVER  0.3f
+#define SLIVER  0.0f
 static inline float fabsf(float v) { return v < 0 ? -v : v; }
 #define PHYS(p) ((uint32_t)(p) & 0x1FFFFFFFu)
 
@@ -50,6 +50,11 @@ static void set_mode(int m)
     mode = m;
     put(0x27000000u, 0);                                               /* sync pipe */
     put(0x2F000000u | (m == 2 ? 1u << 13 : 0) | (6u << 9) | (3u << 4), 0);
+    if (m == 4) {            /* Gouraud ramp: texel (light ramp) x primitive colour, both cycles */
+        put(0x3C000000u | (1u << 20) | (3u << 15) | (7u << 12) | (7u << 9) | (1u << 5) | 3u,
+            (15u << 28) | (15u << 24) | (7u << 21) | (7u << 18) | (7u << 15) | (7u << 12) | (6u << 9) | (7u << 6) | (7u << 3) | 6u);
+        return;
+    }
     {
         uint32_t d = m == 1 ? 3 : 1;
         put(0x3C000000u | (15u << 20) | (31u << 15) | (7u << 12) | (7u << 9) | (15u << 5) | 31u,
@@ -68,18 +73,18 @@ static int fx(float v) { return (int)(v * 65536.0f); }
 static int quarter(float y) { return (int)(y * 4.0f + (y < 0 ? -0.5f : 0.5f)); }
 
 /* Triangle with corners {x, y, s, t} (s, t in texel * 32). */
-static void triangle(const float *a, const float *b, const float *c, int textured)
+static void triangle(const float *a, const float *b, const float *c, int kind)  
 {
     const float *t;
     float y1, y2, y3, hx, hy, mx, my, lx, ly, ish, ism, isl, fy, area;
-    int i;
+    int i, textured = kind == 1;
     if (b[1] < a[1]) { t = a; a = b; b = t; }
     if (c[1] < b[1]) { t = b; b = c; c = t; }
     if (b[1] < a[1]) { t = a; a = b; b = t; }
     y1 = quarter(a[1]) * 0.25f; y2 = quarter(b[1]) * 0.25f; y3 = quarter(c[1]) * 0.25f;
     hx = c[0] - a[0]; hy = y3 - y1; mx = b[0] - a[0]; my = y2 - y1; lx = c[0] - b[0]; ly = y3 - y2;
     area = hx * my - hy * mx;
-    if (hy < 0.5f || (area > -0.5f && area < 0.5f) || !room(24)) return;
+    if (hy < 0.5f || (area > -2.0f && area < 2.0f) || !room(40)) return;
     ish = hx / hy; ism = my > 0 ? mx / my : 0; isl = ly > 0 ? lx / ly : 0;
     /* GLideN64 rebuilds the last corner as the crossing of two edge lines (slopes cut to 1/16384): nearly parallel
        edges (thin slivers) throw that corner far away and draw spikes, so such triangles are dropped */
@@ -119,6 +124,38 @@ void gfx_rect(int x, int y, int w, int h, int r, int g, int b)
     put(0x36000000u | (x1 << 14) | (y1 << 2), (x << 14) | (y << 2));
 }
 
+/* Gouraud polygon through the TEXTURED triangle path (GLideN64 rebuilds shaded 0x0C triangles with spikes): the colour is
+   primitive x a 64-texel light ramp, and each corner's light (0..138, 128 = 1.0) is its texture coordinate. */
+static uint16_t ramp[64] __attribute__((aligned(16)));
+static int rampLoaded;
+void gfx_poly_g(const Point *p, int n, int r, int g, int b, const unsigned char *light)
+{
+    float q[3][4]; int k, j;
+    uint32_t c;
+    if (!rampLoaded) { for (j = 0; j < 64; j++) { int v = (j * 31 + 31) / 63; ramp[j] = (uint16_t)((v << 11) | (v << 6) | (v << 1) | 1); } rampLoaded = 1; }
+    if (!room(64)) return;
+    r = r * 138 / 128; g = g * 138 / 128; b = b * 138 / 128;
+    c = ((uint32_t)(r > 255 ? 255 : r) << 24) | ((uint32_t)(g > 255 ? 255 : g) << 16) | ((uint32_t)(b > 255 ? 255 : b) << 8) | 0xFF;
+    if (mode != 4) {
+        set_mode(4); loadedRoad = -1;
+        put(0x3D100000u | 63, PHYS(ramp));
+        put(0x28000000u, 0);
+        put(0x35100000u | (16 << 9), 0);
+        put(0x26000000u, 0);
+        put(0x34000000u, (63u << 14));
+        color = 0;
+    }
+    if (c != color) { put(0x27000000u, 0); put(0x3A000000u, c); color = c; }
+    for (k = 2; k < n; k++) {
+        int ix[3] = {0, k - 1, k};
+        for (j = 0; j < 3; j++) {
+            int s = light[ix[j]]; if (s > 138) s = 138;
+            q[j][0] = p[ix[j]].x; q[j][1] = p[ix[j]].y; q[j][2] = (float)(s * 63 / 138) * 32.0f; q[j][3] = 0;
+        }
+        triangle(q[0], q[1], q[2], 1);
+    }
+}
+
 void gfx_poly(const Point *p, int n, int r, int g, int b)
 {
     float q[3][4] = {{0}};
@@ -127,7 +164,7 @@ void gfx_poly(const Point *p, int n, int r, int g, int b)
     q[0][0] = p[0].x; q[0][1] = p[0].y;
     for (k = 2; k < n; k++) {
         q[1][0] = p[k - 1].x; q[1][1] = p[k - 1].y; q[2][0] = p[k].x; q[2][1] = p[k].y;
-        triangle(q[0], q[1], q[2], 0);
+        triangle(q[0], q[1], q[2], 1);
     }
 }
 

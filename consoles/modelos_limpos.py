@@ -14,6 +14,10 @@ GRUPOS = ("roda0", "roda1", "roda2", "roda3", "corpo", "cabine", "extra")
 PRETO, PNEU, VIDRO, REFLEXO = (34, 34, 38), (28, 28, 30), (44, 66, 92), (96, 138, 176)
 LANTERNA, FAROL, PLACA = (222, 36, 30), (255, 236, 160), (232, 232, 224)
 
+import os
+SIMPLES = os.environ.get("BAJA_SIMPLE") == "1"     # N64: no door seams / handles / roundel / hood strips / lamp surrounds
+RODA_ESC, RODA_FORA = (float(v) for v in os.environ.get("BAJA_RODA", "0.8,.04").split(","))   # wheel size factor, outer face offset past the body
+
 # corpo: (z, half width, bottom, belt line)     cabine: (z, half width at base, at roof, roof height)
 CARROS = {
     "gaviao": dict(
@@ -200,28 +204,29 @@ def modelo(nome, hd=False):
                            corta(pb[1], pb[2], t1), corta(pb[1], pb[2], t0)], cor, (0, 1, 0))
 
     r, zf, zt = d["roda"]
+    r *= RODA_ESC                                  # smaller wheels (preview/tuning: BAJA_RODA="scale,outer")
     LADOS = 24 if hd else 10
     CROMO, ESCURO = (196, 200, 208), (52, 52, 58)
     for i, (sx, z) in enumerate(((-1, zf), (-1, zt), (1, zf), (1, zt))):
         w = float(np.interp(z, [s[0] for s in secs], [s[1] for s in secs]))
-        xi, xo = sx * (w - .24), sx * (w + .07)
+        xi, xo = sx * (w - .24), sx * (w + RODA_FORA)
         ang = (np.arange(LADOS) + .5) * 2 * np.pi / LADOS
         k = r / np.cos(np.pi / LADOS)             # flat side down, touching the ground
         anel = lambda x, f: [(x, r + f * k * np.cos(a), z + f * k * np.sin(a)) for a in ang]
-        fo, di = anel(xo, 1), anel(xo, .60)
+        xr = xo - sx * .035                       # rim recessed inside the tyre wall (hubcap sits within the tyre)
+        fo, di = anel(xo, 1), anel(xr, .60)
         ii = anel(xi, 1)
         aro = faixa if nome in ("vespa", "touro") else CROMO
         for j in range(LADOS):
             n = (j + 1) % LADOS
             c = np.mean([fo[j], fo[n]], axis=0)
             m.face(i, [ii[j], ii[n], fo[n], fo[j]], PNEU if j & 1 else PRETO, (0, c[1] - r, c[2] - z))
-            m.face(i, [fo[j], fo[n], di[n], di[j]], PNEU, (sx, 0, 0))
-            # rim: alternating light and dark sectors read as spokes, with a hub in the middle
-            centro = (xo + sx * .015, r, z)
-            m.face(i, [di[j], di[n], centro], aro if j & 1 else ESCURO, (sx, 0, 0))
-        cubo = [(xo + sx * .03, r + .07 * np.cos(a), z + .07 * np.sin(a)) for a in ang]
+            m.face(i, [fo[j], fo[n], di[n], di[j]], PNEU, (sx, 0, 0))                 # sidewall sloping into the rim
+            centro = (xr, r, z)
+            m.face(i, [di[j], di[n], centro], aro if j & 1 else ESCURO, (sx, 0, 0))   # alternating sectors read as spokes
+        cubo = [(xr + sx * .02, r + .07 * np.cos(a), z + .07 * np.sin(a)) for a in ang]
         for j in range(LADOS):
-            m.face(i, [cubo[j], cubo[(j + 1) % LADOS], (xo + sx * .045, r, z)], CROMO, (sx, 0, 0))
+            m.face(i, [cubo[j], cubo[(j + 1) % LADOS], (xr + sx * .035, r, z)], CROMO, (sx, 0, 0))
 
     # fender flares above the wheels, wheel-arch shadows and side skirts
     for sx in (-1, 1):
@@ -232,14 +237,15 @@ def modelo(nome, hd=False):
         w0 = float(np.interp(0, [s[0] for s in secs], [s[1] for s in secs]))
         m.caixa(4, min(sx * (w0 * .88), sx * (w0 + .04)), max(sx * (w0 * .88), sx * (w0 + .04)),
                 secs[0][2] - .02, secs[0][2] + .10, zt + r * 1.1, zf - r * 1.1, PRETO)
-        # door seams, handle and race roundel
-        for zz in (zt + r * 1.2, zf - r * 1.2):
-            m.caixa(4, min(sx * w0, sx * (w0 + .015)), max(sx * w0, sx * (w0 + .015)),
-                    secs[0][2] + .14, cintura(0) - .03, zz - .01, zz + .01, ESCURO)
-        m.caixa(4, min(sx * w0, sx * (w0 + .02)), max(sx * w0, sx * (w0 + .02)),
-                cintura(0) - .14, cintura(0) - .10, zt + r * 1.2 + .08, zt + r * 1.2 + .30, CROMO)
-        m.caixa(4, min(sx * w0, sx * (w0 + .02)), max(sx * w0, sx * (w0 + .02)),
-                secs[0][2] + .30, secs[0][2] + .55, (zt + zf) / 2 - .16, (zt + zf) / 2 + .16, PLACA)
+        if not SIMPLES:
+            # door seams, handle and race roundel
+            for zz in (zt + r * 1.2, zf - r * 1.2):
+                m.caixa(4, min(sx * w0, sx * (w0 + .015)), max(sx * w0, sx * (w0 + .015)),
+                        secs[0][2] + .14, cintura(0) - .03, zz - .01, zz + .01, ESCURO)
+            m.caixa(4, min(sx * w0, sx * (w0 + .02)), max(sx * w0, sx * (w0 + .02)),
+                    cintura(0) - .14, cintura(0) - .10, zt + r * 1.2 + .08, zt + r * 1.2 + .30, CROMO)
+            m.caixa(4, min(sx * w0, sx * (w0 + .02)), max(sx * w0, sx * (w0 + .02)),
+                    secs[0][2] + .30, secs[0][2] + .55, (zt + zf) / 2 - .16, (zt + zf) / 2 + .16, PLACA)
 
     # bumpers, exhaust, grille and hood detail
     zt_, zf_ = secs[0][0], secs[-1][0]
@@ -248,12 +254,13 @@ def modelo(nome, hd=False):
     m.caixa(4, -wf * .84, wf * .84, secs[-1][2] - .03, secs[-1][2] + .13, zf_ - .01, zf_ + .09, CROMO)
     for sx in (-1, 1):
         m.caixa(4, sx * .24 - .05, sx * .24 + .05, secs[0][2] + .01, secs[0][2] + .10, zt_ - .22, zt_ - .02, (40, 40, 44))
-        m.caixa(4, sx * wf * .56 - .07, sx * wf * .56 + .07, secs[-1][2] + .15, secs[-1][2] + .27,
-                zf_ - .01, zf_ + .05, PRETO)                      # lamp surrounds
+        if not SIMPLES:
+            m.caixa(4, sx * wf * .56 - .07, sx * wf * .56 + .07, secs[-1][2] + .15, secs[-1][2] + .27,
+                    zf_ - .01, zf_ + .05, PRETO)                      # lamp surrounds
     m.caixa(4, -wf * .34, wf * .34, secs[-1][2] + .15, secs[-1][2] + .28, zf_ - .01, zf_ + .04, (20, 20, 24))
     hz0, hz1 = secs[-3][0], secs[-1][0] - .10
     hy = lambda z: float(np.interp(z, [s_[0] for s_ in secs], [s_[3] for s_ in secs])) + .035
-    for x0, x1, cor in ((-.34, -.12, PRETO), (.12, .34, PRETO)):
+    for x0, x1, cor in (() if SIMPLES else ((-.34, -.12, PRETO), (.12, .34, PRETO))):
         m.face(4, [(x0 * wf / .8, hy(hz0), hz0), (x1 * wf / .8, hy(hz0), hz0),
                    (x1 * wf / .8, hy(hz1), hz1), (x0 * wf / .8, hy(hz1), hz1)], cor, (0, 1, 0))
     if nome in ("touro", "lobo", "falcao"):                                 # roof lamp bar
