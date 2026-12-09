@@ -378,3 +378,12 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 - SNES: songs streamed as BRR at 14000 Hz (voice 1 plus voice 2 delayed about 15 ms and panned). The SPC driver ticks at 62.5 Hz, so the CPU sends 42 x 3 bytes a tick: change both together. 6 MB ExHiROM: `build.sh` copies bank 0 to file 0x408000 and fixes the header; music in D0-FF and 40-5F. The note sequencer was removed. This replaces the 1.7.0 rule about SNES songs.
 - Game Gear `build.sh` failed without `GGFLAGS` set (fixed).
 - Test status: `testar_todos.sh` PASS on snes, megadrive, gamegear, n64, dreamcast, ps1, pc, core, motor, android. SNES: 30-31 fps, intro and first track song keep correct speed (waveform match), last track plays from the upper 2 MB (mednafen). Not verified: PS2 in an emulator, Snes9x/bsnes/Mesen, flash carts, real hardware, APK on a phone, wheels in motion in curves, engine and music by ear, Game Gear fps again.
+
+## 1.7.3: N64 cars in GLideN64, wheels
+- GLideN64 ignores CPU framebuffer writes and makes spikes from flat (0x08) and shaded (0x0C) triangles; the textured 0x0A path is clean. `gfx_rdp.c` draws every polygon as textured triangles. Gouraud: `gfx_poly_g` with a 64-texel RGBA5551 light ramp, combiner TEXEL0 x PRIMITIVE; per-corner light (`Face.s[4]`, only in `malhas_n64.h`) computed by `gen_dados.py` (`gouraud=True`, `-DGOURAUD`). 0x0E with zero texture made wheels vanish.
+- Intro on N64 goes through `rdp_image` (texrect strips). Audio buffers 2048.
+- `modelos_limpos.py`: `BAJA_SIMPLE=1` (no door seams, handles, strips, lamp surrounds; N64 only), `BAJA_RODA="escala,fora"` (default 0.8,.04), rims recessed. PS1 build runs `gen_dados.py`, which rewrites `malhas_n64.h`: N64 must be built last (`n64/build.sh` sets BAJA_SIMPLE itself).
+- Wheel rule (`draw_mesh`, game.c): wheels 0,2 are front; `near = (i&1) ? fwd<=0 : fwd>0`; far-end wheels are hidden from behind.
+- Traps: `set -u` in build.sh (use `${N64_IPL3:-}`); a failed N64 build leaves the old zip (check the timestamp); Dreamcast needs `KOS=$HOME/kallistios/kallistios`.
+- GLideN64 repro: RMG with the plugin built at `projects/cmake/b/plugin/Release`, Xvfb :99 1280x960x24 (restart if gone). Toolchains stay downloaded/compiled/saved in the repo or Release (standing order, never ask).
+- Test status of 1.7.3: `testar_todos.sh` PASS on snes, megadrive, gamegear, n64, dreamcast, pc, core, motor, android (+ sound checks); ps1 SKIPPED (no BIOS). Not verified: N64 audio by ear in RMG, a full race view in GLideN64, PS2 CHD booting in PCSX2, real hardware.

@@ -233,6 +233,27 @@ static void poly2dk(const Point *p, int n, Color c)
     gfx_poly(b, n, c.r, c.g, c.b);
 }
 
+#ifdef GOURAUD     /* N64: car faces with per-corner light (Gouraud) through the RDP (light ramp texture) */
+void gfx_poly_g(const Point *p, int n, int r, int g, int b, const unsigned char *light);
+static void poly2dk_g(const Point *p, int n, const Face *f)
+{
+    int i, all = 0, any = 15, avg = 0;
+    for (i = 0; i < n; i++) {
+        int o = (p[i].x < 0) | ((p[i].x > SCREEN_W * K) << 1) | ((p[i].y < 0) << 2) | ((p[i].y > SCREEN_H * K) << 3);
+        avg += f->s[i]; all |= o; any &= o;
+    }
+    if (any) return;
+    if (!all) { gfx_poly_g(p, n, f->r, f->g, f->bl, f->s); return; }
+    {   /* partly off screen: clipped flat with the mean light */
+        Color col; avg /= n;
+        col.r = (unsigned char)(f->r * avg > 32640 ? 255 : f->r * avg >> 7);
+        col.g = (unsigned char)(f->g * avg > 32640 ? 255 : f->g * avg >> 7);
+        col.b = (unsigned char)(f->bl * avg > 32640 ? 255 : f->bl * avg >> 7);
+        poly2dk(p, n, col);
+    }
+}
+#endif
+
 /* Polygon in logical pixels (backdrop, dashboard). */
 static void poly2d(const Point *p, int n, Color c)
 {
@@ -873,7 +894,11 @@ static void draw_group(const Mesh *m, int g, int zmin, int span)
             Point p[4]; Color col;
             p[0] = sp[f->a]; p[1] = sp[f->b]; p[2] = sp[f->c]; p[3] = sp[f->d];
             col.r = f->r; col.g = f->g; col.b = f->bl;
+#ifdef GOURAUD
+            poly2dk_g(p, f->c == f->d ? 3 : 4, f); (void)col;
+#else
             poly2dk(p, f->c == f->d ? 3 : 4, col);
+#endif
         }
 }
 
@@ -914,7 +939,10 @@ static void draw_mesh(const Mesh *m, int slot)
        margin (hysteresis): with a single threshold the wheel popped in and out of the body on
        alternate frames whenever the camera hovered around it, which showed as flicker in turns. */
     for (i = 0; i < 4; i++) {
-        int edge = iabs(m->side[i]), out = (m->side[i] < 0 ? -side : side) - edge;
+        /* wheels 0 and 2 are the front pair. A wheel on the camera's side AND at the end nearest the camera is always in front of
+           the body; one at the far end (front wheel seen from behind) needs the camera clearly beside it, or it would show through. */
+        int near = (i & 1) ? fwd <= 0 : fwd > 0;
+        int out = (m->side[i] < 0 ? -side : side) - (near ? 0 : iabs(m->side[i]));
         wheelSeen[slot][i] = wheelSeen[slot][i] ? out > -45 : out > 45;
     }
 #define WHEEL_SEEN(w) (wheelSeen[slot][w])

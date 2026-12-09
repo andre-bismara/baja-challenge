@@ -19,5 +19,5 @@ open(p, "wb").write(d)
 print("ok", p, len(d))
 P
 mkdir -p ../../dist
-cp build/baja-hirom.sfc ../../dist/BajaChallenge-1.7.2-SNES.sfc
-bash ../../tools/zipar_rom.sh ../../dist/BajaChallenge-1.7.2-SNES.sfc
+cp build/baja-hirom.sfc ../../dist/BajaChallenge-1.7.3-SNES.sfc
+bash ../../tools/zipar_rom.sh ../../dist/BajaChallenge-1.7.3-SNES.sfc
