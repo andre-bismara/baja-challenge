@@ -79,7 +79,7 @@ static int pad(void)
 }
 
 /* ------------------------------------------------------------------ sound */
-#define AUDIO_N 736                      /* samples per frame (44100 / 60) */
+#define AUDIO_N 2048                     /* samples per buffer (46 ms): long frames must not starve the DAC */
 static int16_t abuf[2][AUDIO_N * 2] __attribute__((aligned(16)));
 static int abuf_i, trk = -1, trk_want = -1;
 static int music_vol = 8;
@@ -129,29 +129,31 @@ static void ai_feed(void)
 static int intro_want = -1;
 void gfx_intro(int frame) { intro_want = frame; }
 
-static void intro_blit(uint32_t fb)
+static uint16_t intro_img[160 * 90] __attribute__((aligned(16)));
+
+static void intro_draw(void)
 {
     static uint32_t f[1412];
     static int loaded = -1;
-    volatile uint32_t *o = (volatile uint32_t *)(0xA0000000u | (fb & 0x1FFFFFFFu));
+    volatile uint16_t *o = (volatile uint16_t *)(0xA0000000u | ((uint32_t)intro_img & 0x1FFFFFFFu));
     const uint16_t *book = (const uint16_t *)f;
     const uint8_t *k = (const uint8_t *)f + 2048;
     int x, y, i;
     if (intro_want != loaded) {
         loaded = intro_want;
         for (i = 0; i < 1412; i++) { f[i] = ROM(INTRO_ROM + loaded * 5648 + i * 4); if (!(i & 127)) ai_feed(); }
-    }
-    for (y = 0; y < 90; y += 2) {
-        for (x = 0; x < 160; x += 2) {
-            const uint16_t *c = book + *k++ * 4;
-            for (i = 0; i < 4; i++) {
-                uint32_t p = c[i], rgb = ((p & 31) << 27) | ((p >> 5 & 31) << 19) | ((p >> 10 & 31) << 11) | 255;
-                volatile uint32_t *d = o + (30 + (y + (i >> 1)) * 2) * SCREEN_W + (x + (i & 1)) * 2;
-                d[0] = d[1] = d[SCREEN_W] = d[SCREEN_W + 1] = rgb;
+        for (y = 0; y < 90; y += 2) {
+            for (x = 0; x < 160; x += 2) {
+                const uint16_t *c = book + *k++ * 4;
+                for (i = 0; i < 4; i++) {
+                    uint32_t p = c[i];
+                    o[(y + (i >> 1)) * 160 + x + (i & 1)] = (uint16_t)(((p & 31) << 11) | ((p >> 5 & 31) << 6) | ((p >> 10 & 31) << 1) | 1);
+                }
             }
+            ai_feed();
         }
-        ai_feed();
     }
+    rdp_image(intro_img);
     intro_want = -1;
 }
 
@@ -174,10 +176,7 @@ int main(void)
         rdp_begin();
         game_render();
         ai_feed();
-        {
-            uint32_t fb = rdp_end(ai_feed);  /* the RDP draws the hidden buffer; shown at the next blank */
-            if (intro_want >= 0) intro_blit(fb);
-            VI(0x04) = fb;
-        }
+        if (intro_want >= 0) intro_draw();
+        VI(0x04) = rdp_end(ai_feed);      /* the RDP draws the hidden buffer; shown at the next blank */
     }
 }

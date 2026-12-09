@@ -9,6 +9,8 @@
 
 #define DPC(o)  (*(volatile uint32_t *)(0xA4100000u + (o)))
 #define WORDS   40000
+#define SLIVER  0.3f
+static inline float fabsf(float v) { return v < 0 ? -v : v; }
 #define PHYS(p) ((uint32_t)(p) & 0x1FFFFFFFu)
 
 static uint32_t list[WORDS] __attribute__((aligned(16)));
@@ -77,12 +79,15 @@ static void triangle(const float *a, const float *b, const float *c, int texture
     y1 = quarter(a[1]) * 0.25f; y2 = quarter(b[1]) * 0.25f; y3 = quarter(c[1]) * 0.25f;
     hx = c[0] - a[0]; hy = y3 - y1; mx = b[0] - a[0]; my = y2 - y1; lx = c[0] - b[0]; ly = y3 - y2;
     area = hx * my - hy * mx;
-    if (hy <= 0 || (area > -0.5f && area < 0.5f) || !room(24)) return;
+    if (hy < 0.5f || (area > -0.5f && area < 0.5f) || !room(24)) return;
     ish = hx / hy; ism = my > 0 ? mx / my : 0; isl = ly > 0 ? lx / ly : 0;
+    /* GLideN64 rebuilds the last corner as the crossing of two edge lines (slopes cut to 1/16384): nearly parallel
+       edges (thin slivers) throw that corner far away and draw spikes, so such triangles are dropped */
+    if ((my > 0 && fabsf(ish - ism) < SLIVER) || (ly > 0 && fabsf(ish - isl) < SLIVER)) return;
     fy = (float)(quarter(y1) >> 2) - y1;
     put(((textured ? 0x0Au : 0x08u) << 24) | (area < 0 ? 1u << 23 : 0) | (quarter(y3) & 0x3FFF),
         ((uint32_t)(quarter(y2) & 0x3FFF) << 16) | (quarter(y1) & 0x3FFF));
-    put(fx(b[0]), fx(isl));
+    put(fx(ly > 0 ? b[0] + ((float)(quarter(y2) >> 2) - y2) * isl : b[0]), fx(isl));   /* flat bottom: exact x (GLideN64 crosses M with L there) */
     put(fx(a[0] + fy * ish), fx(ish));
     put(fx(a[0] + fy * ism), fx(ism));
     if (textured) {
@@ -179,4 +184,23 @@ void gfx_road(const TexT (*p)[4], int n, int track)
         q[i][0] = p[i][0]; q[i][1] = p[i][1]; q[i][2] = (p[i][2] - bu) * 8.0f; q[i][3] = (p[i][3] - bv) * 4.0f;
     }
     for (k = 2; k < n; k++) triangle(q[0], q[k - 1], q[k], 1);
+}
+
+/* Intro video frame: 160x90 RGBA5551 in RDRAM, drawn 2x at y = 30 as texture-rectangle strips (a CPU write to the
+   framebuffer is not shown by every video plugin, the RDP path is). 10 rows (3200 bytes) fit in the 4 KB TMEM. */
+void rdp_image(const void *img)
+{
+    int r;
+    if (!room(200)) return;
+    set_mode(3); loadedRoad = -1;
+    for (r = 0; r < 9; r++) {
+        int y0 = 30 + r * 20, y1 = y0 + 20;
+        put(0x3D100000u | 159, PHYS((const uint8_t *)img + r * 10 * 320));
+        put(0x28000000u, 0);                                           /* sync tile */
+        put(0x35100000u | (40 << 9), 0);                               /* tile 0: 160 texels per line */
+        put(0x26000000u, 0);                                           /* sync load */
+        put(0x34000000u, (159u << 14) | (9u << 2));
+        put(0x24000000u | (320 << 14) | (y1 << 2), (0 << 14) | (y0 << 2));
+        put(0, (512u << 16) | 512u);
+    }
 }
