@@ -387,3 +387,9 @@ Only `consoles/megadrive/{gen_assets.py,main.c}` changed; the other systems were
 - Traps: `set -u` in build.sh (use `${N64_IPL3:-}`); a failed N64 build leaves the old zip (check the timestamp); Dreamcast needs `KOS=$HOME/kallistios/kallistios`.
 - GLideN64 repro: RMG with the plugin built at `projects/cmake/b/plugin/Release`, Xvfb :99 1280x960x24 (restart if gone). Toolchains stay downloaded/compiled/saved in the repo or Release (standing order, never ask).
 - Test status of 1.7.3: `testar_todos.sh` PASS on snes, megadrive, gamegear, n64, dreamcast, pc, core, motor, android (+ sound checks); ps1 SKIPPED (no BIOS). Not verified: N64 audio by ear in RMG, a full race view in GLideN64, PS2 CHD booting in PCSX2, real hardware.
+
+## Cache check 2026-12-15
+- Updated in `tools/cache`: Playwright wheel 1.65.3 -> 1.66.0 (`linux-wheels/`), `libmysqlclient21` 8.0.46-...04.5 -> .6 (`apt-noble/`). Checksums confirmed against PyPI and archive.ubuntu.com; `SHA256SUMS-cache.txt` updated.
+- Not checkable from the scheduled session (GitHub upstream repos out of scope, github.com blocked): PSn00bSDK, GBDK-2020, psxavenc, libdragon, KallistiOS, flycast, angrylion, xdotool, GCC mipsel, sh-elf. Unchanged.
+- `instalar_testes.sh` fails here with `apt-get install ./apt-noble/*.deb` ("Pathname to install is not absolute"); `dpkg -i apt-noble/*.deb` followed by `apt-get -f install --no-download` works.
+- `testar_todos.sh`: PASS snes, megadrive, gamegear, n64, dreamcast, core, motor, pc, android; ps1 SKIPPED (no BIOS). Games not rebuilt (no toolchain changed); dist/ untouched.
