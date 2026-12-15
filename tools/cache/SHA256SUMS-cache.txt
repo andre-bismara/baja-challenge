@@ -79,7 +79,6 @@ ca362cb220134702357de184ae29e4eb2b6b71e813249e48d39d899b01e06baa  apt-noble/libk
 c31e066a9076692654dce24e407f6e6a4143ecfcc7b2413b3880e81a17c7b9f5  apt-noble/libkmlengine1t64_1.3.0-12build1_amd64.deb
 fa66459d315c8b015121cf52e6b8525f304317c4983a725ed76e0ef0b47f2a07  apt-noble/libminizip1t64_1%3a1.3.dfsg-3.1ubuntu2.3_amd64.deb
 e3b9c0fb4613d610323b46e29e2cc149883e5f834953bdcabd20794ef66a0540  apt-noble/libmupen64plus2_2.5.9+341+gf82b37bf-1build3_amd64.deb
-09962c94b36fb1f402b2ec4d2fa40c26e3bcf90b771e891c23a77f52ac348c0f  apt-noble/libmysqlclient21_8.0.46-0ubuntu0.24.04.5_amd64.deb
 cd4aa0b558575d7c63b46c865ce71695cf2a036475e706931fcc01390c4e64f9  apt-noble/libnetcdf19t64_1%3a4.9.2-5ubuntu4_amd64.deb
 95eac9d12c9fe50ed3a8a7bc32ffeb22060d41b224be1e960829baa03faa82a8  apt-noble/libodbc2_2.3.12-1ubuntu0.24.04.1_amd64.deb
 020551be53bb04bd7b87b97077432793fe7bce268eca9e4b3a4fc4a3d34345d6  apt-noble/libodbcinst2_2.3.12-1ubuntu0.24.04.1_amd64.deb
@@ -135,7 +134,6 @@ f98e8215e172f567ce80eeaed9107fb4d32b6c44f26983d9b8334658136a205a  linux-wheels/g
 2512500ee7e2fc13431dc47e9510efff2c29b9dd82714bd2c36165be2c82ef97  linux-wheels/panda3d_gltf-1.3.0-py3-none-any.whl
 cda41cb57cff035b851646956cfbdcc408bee42511dabd4f2d7bd4fbf48c57a9  linux-wheels/panda3d_simplepbr-0.13.1-py3-none-any.whl
 5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582  linux-wheels/pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
-e1615b0858acfc20ca2b81bfdb74a0792a5e614889f296300d222446a55a77bf  linux-wheels/playwright-1.65.3-py3-none-manylinux1_x86_64.whl
 299403e9ff44581cb9ba2ffeed69c7aa96a008622ad0c46cb575ca75b5b84273  linux-wheels/pyperclip-1.11.0-py3-none-any.whl
 e97d6b173856edcfa3bd282f81deb528188aff14b11ec3e195584e7641be733c  linux-wheels/screeninfo-0.8.1-py3-none-any.whl
 c4d0e559ab7ffd37e36d9a072861e12d93d57ae66564b93b87bc239f0c8b6283  linux-wheels/sswg-4.3.0-py3-none-any.whl
@@ -216,3 +214,5 @@ d2884aa952579fcc3ef1106a1d6410e30207f72476af1da0b04ccdfd8d35607e  build-wheels/z
 d069bd674d1a1a16cc91b3745c4ee5221694f29b4455c1cbe97ce988e3bba6ec  SHA256SUMS-release.txt
 83fd3fe906f900298b56650f1b0b1e9259a57ce973934a94e20a715c3d3245cb  ps2/ps2dev-toolchain.tar.xz.part00
 2dc70de56e5dc06f270fea8aee21365233932ad9c5463c2087bdfba5fffd5b91  ps2/ps2dev-toolchain.tar.xz.part01
+9e6a51a9c5cfb34301567efcb40822a46cb04d130079ca2382eb815437982caf  apt-noble/libmysqlclient21_8.0.46-0ubuntu0.24.04.6_amd64.deb
+1c761e39d5b665e38d99abf939781ea41d4d23a18c161683816c353d9726a143  linux-wheels/playwright-1.66.0-py3-none-manylinux1_x86_64.whl
