@@ -28,7 +28,11 @@
 .endmacro
 
 .zeropage
-state:  .res 2   ; 0 title, 1 platform, 2 race, 3 win
+state:  .res 2   ; 0 title, 1 platform, 2 race, 3 win, 4 boss
+bx:     .res 2
+bdir:   .res 2
+hp:     .res 2
+inv:    .res 2
 px:     .res 2
 py:     .res 2   ; 12.4 fixed
 vy:     .res 2
@@ -76,6 +80,9 @@ reset:
   cpx #$0200
   bne :-
   A8
+  A16
+  jsr spc_upload
+  A8
   POKE $2115, $80
   stz $2121
   DMA bgpal, bgpal_len, 0, $22
@@ -109,7 +116,7 @@ main:
   tax
   jsr (states,x)
   bra main
-states: .word s_title, s_platform, s_race, s_win
+states: .word s_title, s_platform, s_race, s_win, s_boss
 
 ; ---- screen loading (forced blank) ----
 blank_on:
@@ -402,7 +409,7 @@ s_race:
   lda prog
   cmp #1200
   bcc :+
-  jmp to_win
+  jmp to_boss
 : ldx #4
 @r:
   lda ry,x
@@ -472,6 +479,216 @@ s_race:
   sbc tmp
   tay
   ldx #232
+  lda #$3000
+  jmp sprite
+
+; ---- music: send the program + sample to the sound CPU ----
+spc_upload:
+  A16
+  lda #$BBAA
+: cmp $2140
+  bne :-
+  lda #$0200
+  sta $2142
+  A8
+  POKE $2141, 1
+  POKE $2140, $CC
+: cmp $2140
+  bne :-
+  ldx #0
+@l:
+  lda f:spcdata,x
+  sta $2141
+  txa
+  sta $2140
+: cmp $2140
+  bne :-
+  inx
+  cpx #spc_len
+  bne @l
+  stz $2141
+  ldy #$0200
+  sty $2142
+  txa
+  inc a
+  bne :+
+  inc a
+: sta $2140
+: cmp $2140
+  bne :-
+  A16
+  rts
+
+; ---- boss ----
+to_boss:
+  lda #4
+  sta state
+  lda #3
+  sta hp
+  jsr boss_reset
+  LOAD arena, arena_len, $40
+  rts
+boss_reset:
+  lda #16
+  sta px
+  lda #(177*16)
+  sta py
+  stz vy
+  lda #200
+  sta bx
+  lda #.loword(-1)
+  sta bdir
+  lda #60
+  sta inv
+  lda #3
+  sta hp
+  rts
+s_boss:
+  lda inv
+  beq :+
+  dec inv
+: lda pad
+  and #$0100
+  beq :+
+  lda px
+  cmp #238
+  bcs :+
+  inc px
+  inc px
+: lda pad
+  and #$0200
+  beq :+
+  lda px
+  cmp #3
+  bcc :+
+  dec px
+  dec px
+: lda new
+  and #$8080
+  beq :+
+  lda ground
+  beq :+
+  lda #.loword(-84)
+  sta vy
+: lda vy
+  clc
+  adc #4
+  bmi :+
+  cmp #64
+  bcc :+
+  lda #64
+: sta vy
+  clc
+  adc py
+  sta py
+  stz ground
+  cmp #(177*16)
+  bcc :+
+  lda #(177*16)
+  sta py
+  stz vy
+  lda #1
+  sta ground
+: lda py
+  lsr a
+  lsr a
+  lsr a
+  lsr a
+  sta tmp+2
+  ; boss walks faster after each hit
+  lda #4
+  sec
+  sbc hp
+  tax
+@walk:
+  lda bx
+  clc
+  adc bdir
+  sta bx
+  cmp #9
+  bcs :+
+  lda #1
+  sta bdir
+: lda bx
+  cmp #216
+  bcc :+
+  lda #.loword(-1)
+  sta bdir
+: dex
+  bne @walk
+  ; hero (16 wide) against boss (32 wide)
+  lda px
+  sec
+  sbc bx
+  clc
+  adc #13
+  cmp #42
+  bcs @draw
+  lda tmp+2
+  cmp #146
+  bcc @draw
+  lda inv
+  bne @draw
+  lda vy
+  bmi @die
+  beq @die
+  lda tmp+2
+  cmp #170
+  bcs @die
+  lda #.loword(-72)
+  sta vy
+  lda #45
+  sta inv
+  dec hp
+  bne @draw
+  jmp to_win
+@die:
+  jsr boss_reset
+@draw:
+  lda inv            ; blink while invulnerable
+  and #4
+  bne @hud
+  ldx bx
+  ldy #160
+  lda #$3008
+  jsr sprite
+  lda bx
+  clc
+  adc #16
+  tax
+  ldy #160
+  lda #$300A
+  jsr sprite
+  ldx bx
+  ldy #176
+  lda #$300C
+  jsr sprite
+  lda bx
+  clc
+  adc #16
+  tax
+  ldy #176
+  lda #$300E
+  jsr sprite
+@hud:
+  lda hp             ; remaining boss life
+  asl a
+  asl a
+  asl a
+  asl a
+  asl a
+  sta tmp
+: ldx tmp
+  ldy #80
+  lda #$3006
+  jsr sprite
+  lda tmp
+  sec
+  sbc #32
+  sta tmp
+  bne :-
+  ldx px
+  ldy tmp+2
   lda #$3000
   jmp sprite
 
@@ -550,10 +767,12 @@ irq:
 
 .segment "RODATA"
 .include "data.inc"
+.segment "AUDIO"
+.include "audio.inc"
 
 .segment "HEADER"
   .byte "POEIRA E PULO        "   ; 21
-  .byte $20,$00,$05,$00,$01,$00,$00
+  .byte $20,$00,$06,$00,$01,$00,$00
   .word $FFFF,$0000
 .segment "VECTORS"
   .word 0,0,irq,irq,irq,vblank,0,irq

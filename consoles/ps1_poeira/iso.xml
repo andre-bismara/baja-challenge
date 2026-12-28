@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<iso_project>
+	<track type="data">
+		<identifiers system="PLAYSTATION" application="PLAYSTATION" volume="POEIRA_E_PULO"
+			volume_set="POEIRA_E_PULO" publisher="POEIRA" data_preparer="PSN00BSDK"/>
+		<license file="${PROJECT_SOURCE_DIR}/../ps1/licenca/LICENSEA.DAT"/>
+		<directory_tree>
+			<file name="SYSTEM.CNF" type="data" source="${PROJECT_SOURCE_DIR}/system.cnf"/>
+			<file name="POEIRA.EXE" type="data" source="poeira.exe"/>
+			<dummy sectors="1024"/>
+		</directory_tree>
+	</track>
+</iso_project>

@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.21)
+project(poeira LANGUAGES C ASM VERSION 0.2 DESCRIPTION "Poeira e Pulo")
+psn00bsdk_add_executable(poeira GPREL main.c)
+psn00bsdk_add_cd_image(iso poeira iso.xml DEPENDS poeira system.cnf)
+target_compile_options(poeira PRIVATE -O3)

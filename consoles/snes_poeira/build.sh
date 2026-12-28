@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p build
-cp gen.py main.s lorom.cfg build/
+cp gen.py musica.py main.s lorom.cfg build/
 cd build
 python3 gen.py
 ca65 main.s -o main.o

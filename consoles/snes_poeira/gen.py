@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Original art and maps for 'Poeira e Pulo' (writes data.bin + data.inc)."""
-import struct
+import struct, sys
+sys.path.insert(0,'.')
+import musica
 P = lambda *c: b''.join(struct.pack('<H', (r>>3)|(g>>3)<<5|(b>>3)<<10) for r,g,b in c)
 # 1 sky/black 2 sand 3 dark sand 4 grass 5 wood 6 white 7 red 8 asphalt 9 yellow
 BGPAL = P((110,180,240),(20,20,30),(220,170,90),(160,110,60),(90,150,60),(120,80,45),(250,250,250),(200,50,40),(90,90,95),(250,210,40))+bytes(12)
@@ -23,8 +25,9 @@ bg.append(solid(8))                                                             
 bg.append([[6 if 3<=x<=4 and y<5 else 8 for x in range(8)] for y in range(8)])                             # 6 lane
 bg.append(solid(2))                                                                                        # 7 sand
 bg.append([[7 if y<4 else 6 for x in range(8)] for y in range(8)])                                         # 8 kerb
-FONT={'A':"01110 10001 10001 11111 10001 10001 10001",'B':"11110 10001 11110 10001 10001 10001 11110",'C':"01111 10000 10000 10000 10000 10000 01111",
+FONT={'F':"11111 10000 10000 11110 10000 10000 10000",'A':"01110 10001 10001 11111 10001 10001 10001",'B':"11110 10001 11110 10001 10001 10001 11110",'C':"01111 10000 10000 10000 10000 10000 01111",
 'D':"11110 10001 10001 10001 10001 10001 11110",'E':"11111 10000 11110 10000 10000 10000 11111",'G':"01111 10000 10000 10111 10001 10001 01111",
+'H':"10001 10001 10001 11111 10001 10001 10001",
 'I':"11111 00100 00100 00100 00100 00100 11111",'L':"10000 10000 10000 10000 10000 10000 11111",'M':"10001 11011 10101 10001 10001 10001 10001",
 'N':"10001 11001 10101 10011 10001 10001 10001",'O':"01110 10001 10001 10001 10001 10001 01110",'P':"11110 10001 10001 11110 10000 10000 10000",
 'R':"11110 10001 10001 11110 10100 10010 10001",'S':"01111 10000 01110 00001 00001 00001 11110",'T':"11111 00100 00100 00100 00100 00100 00100",
@@ -72,7 +75,30 @@ for i,k in enumerate(['hero','scorp','car','rock']):
         for tx in range(2):
             t=n+tx+ty*16
             ob[t*32:t*32+32]=tile([r[tx*8:tx*8+8] for r in a[ty*8:ty*8+8]])
-parts=dict(bgpal=BGPAL,obpal=OBPAL,bgt=b''.join(map(tile,bg)),obt=bytes(ob),title=scr(title),win=scr(win),level=lvb,road=scr(road),colmap=col)
+# boss: scorpion art doubled to 32x32 (tiles 8,10,12,14)
+big=[r for r in art([(r+'.'*16)[:16] for r in S['scorp']]) for _ in (0,1)]
+big=[[c for c in r for _ in (0,1)] for r in big]
+for q,(qx,qy) in enumerate([(0,0),(16,0),(0,16),(16,16)]):
+    n=8+q*2
+    for ty in range(2):
+        for tx in range(2):
+            t=n+tx+ty*16
+            ob[t*32:t*32+32]=tile([r[qx+tx*8:qx+tx*8+8] for r in big[qy+ty*8:qy+ty*8+8]])
+arena=blank(32,32); text(arena,5,"O CHEFE"); text(arena,7,"PULE NELE")
+for x in range(32):
+    arena[24][x]=1
+    for y in range(25,28): arena[y][x]=2
+# SPC700: write the DSP register table, then idle; dir at $0300, sample at $0400
+regs=[(0x6C,0x20),(0x5C,0),(0x0C,0x60),(0x1C,0x60),(0x2C,0),(0x3C,0),(0x2D,0),(0x3D,0),(0x4D,0),(0x5D,3),
+      (0,0x50),(1,0x50),(2,0),(3,4),(4,0),(5,0),(7,0x7F),(0x4C,1)]
+tb=bytes(v for r in regs for v in r)
+prog=bytes([0xCD,0, 0xF5,0x40,0x02,0xC4,0xF2,0x3D, 0xF5,0x40,0x02,0xC4,0xF3,0x3D, 0xC8,len(tb),0xD0,0xF0, 0x2F,0xFE])
+spc=prog.ljust(0x40,b'\0')+tb
+spc=spc.ljust(0x100,b'\0')+struct.pack('<HH',0x400,0x400)
+spc=spc.ljust(0x200,b'\0')+musica.brr()
+open('spc.bin','wb').write(spc)
+open('audio.inc','w').write(f'spcdata: .incbin "spc.bin"\nspc_len = {len(spc)}\n')
+parts=dict(arena=scr(arena),bgpal=BGPAL,obpal=OBPAL,bgt=b''.join(map(tile,bg)),obt=bytes(ob),title=scr(title),win=scr(win),level=lvb,road=scr(road),colmap=col)
 with open('data.inc','w') as f:
     for k,v in parts.items():
         open(k+'.bin','wb').write(v)
