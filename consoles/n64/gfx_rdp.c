@@ -8,7 +8,7 @@
 #include "n64_tex.h"
 
 #define DPC(o)  (*(volatile uint32_t *)(0xA4100000u + (o)))
-#define WORDS   40000
+#define WORDS   65536
 #define SLIVER  0.0f
 static inline float fabsf(float v) { return v < 0 ? -v : v; }
 #define PHYS(p) ((uint32_t)(p) & 0x1FFFFFFFu)
@@ -34,7 +34,9 @@ void rdp_begin(void)
 uint32_t rdp_end(void (*idle)(void))
 {
     uint32_t done = back ? RDP_FB1 : RDP_FB0;
-    put(0x29000000u, 0);                                               /* sync full */
+    /* put() stops at WORDS - 4, so the tail always has room for sync full;
+       dropping it would leave DPC PIPE_BUSY set forever in the wait below. */
+    cmd[len++] = 0x29000000u; cmd[len++] = 0;                          /* sync full */
     DPC(0x0C) = 0x15;                                                  /* RDRAM source, no freeze, no flush */
     DPC(0x00) = PHYS(list);
     DPC(0x04) = PHYS(list) + len * 4;
@@ -119,7 +121,7 @@ void gfx_rect(int x, int y, int w, int h, int r, int g, int b)
     if (y < 0) y = 0;
     if (x1 > SCREEN_W) x1 = SCREEN_W;
     if (y1 > SCREEN_H) y1 = SCREEN_H;
-    if (x >= x1 || y >= y1 || !room(8)) return;
+    if (x >= x1 || y >= y1 || !room(12)) return;
     flat(r, g, b);
     put(0x36000000u | (x1 << 14) | (y1 << 2), (x << 14) | (y << 2));
 }
@@ -160,6 +162,7 @@ void gfx_poly(const Point *p, int n, int r, int g, int b)
 {
     float q[3][4] = {{0}};
     int k;
+    if (n < 3 || !room(50)) return;
     flat(r, g, b);
     q[0][0] = p[0].x; q[0][1] = p[0].y;
     for (k = 2; k < n; k++) {
