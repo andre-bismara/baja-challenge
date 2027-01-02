@@ -35,8 +35,8 @@ c4d0e559ab7ffd37e36d9a072861e12d93d57ae66564b93b87bc239f0c8b6283  desktop/x64/ss
 481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8  desktop/x64/typing_extensions-4.16.0-py3-none-any.whl
 9202abb94824614e837d1dd8766e295cf426c3c7910ccab9f885c7436fff8e3d  desktop/x64/ursina-8.3.0-py3-none-any.whl
 ad22b887683631149fb8c7c85ecea8bb760dd482f9e18cce2b35b11319e95e51  psxavenc/psxavenc-linux.zip
-96f0facfde6d78eacad35b91b0f46fecd0b35e474c03e00e30da3fdd345f9ada  xdotool/xdotool-3.20211022.1.tar.gz
-09e8c553091649fe55eab1dfdf35176fe04ab858f233c51a580b8c39b43fecbd  xdotool/bin/xdotool
+a21b41a7a2e76830b2368847ec1b7cc304c57496ffa011c655f30e14550a47c1  xdotool/xdotool-4.20260303.1.tar.gz
+50f8fbd43e61c453105b3d7e8b8e4f6a80f8589688781f9a43eb37a602954b40  xdotool/bin/xdotool
 9a5b99defc57b465b4a3b76e7b35a2ddd2d931dcc349a6c92f76fe8b026c10c7  apt-noble/binutils-mips-linux-gnu_2.42-2ubuntu1cross5_amd64.deb
 b6f80669de5396fb47156782b74a70ae3846b8987246dd7600e380b64191d99f  apt-noble/cpp-12-mips-linux-gnu_12.4.0-2ubuntu1~24.04cross8_amd64.deb
 4b989f109a54346274f4cb8c485b09e49e5eb71eb605f3699816240d97e2707e  apt-noble/cpp-mips-linux-gnu_4%3a12.2.0-4_amd64.deb
@@ -129,11 +129,12 @@ c4d198319d6430802380214ee75bf8762f0b316e6dc642912cd621707e2cbba5  apt-noble/proj
 ea98bac78c370af5658893d6db003838e73543bec894d6d6b48047291963f213  apt-noble/proj-data_9.4.0-1build2_all.deb
 139381c20139e28e9776c4cc519c23fd019f51e8a84f6a3f1c0b708a722dfb5f  apt-noble/unixodbc-common_2.3.12-1ubuntu0.24.04.1_all.deb
 f98e8215e172f567ce80eeaed9107fb4d32b6c44f26983d9b8334658136a205a  linux-wheels/greenlet-3.5.6-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl
-824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4  linux-wheels/numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+f70aa880e06c55d07ad9b0575a524204309cbe16e19daf37c15e064e397f4e78  linux-wheels/numpy-2.6.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
 2053a596014f21d5cce0fa93eaeb723a685f3c0231a63312c453aff1733ed061  linux-wheels/panda3d-1.10.16-cp313-cp313-manylinux2014_x86_64.whl
 2512500ee7e2fc13431dc47e9510efff2c29b9dd82714bd2c36165be2c82ef97  linux-wheels/panda3d_gltf-1.3.0-py3-none-any.whl
 cda41cb57cff035b851646956cfbdcc408bee42511dabd4f2d7bd4fbf48c57a9  linux-wheels/panda3d_simplepbr-0.13.1-py3-none-any.whl
 5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582  linux-wheels/pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+e7914239af3b60589b8f6c19ee6fb04a9d65ee094d1be30e7e839f5e71440aa7  linux-wheels/playwright-1.66.1-py3-none-manylinux1_x86_64.whl
 299403e9ff44581cb9ba2ffeed69c7aa96a008622ad0c46cb575ca75b5b84273  linux-wheels/pyperclip-1.11.0-py3-none-any.whl
 e97d6b173856edcfa3bd282f81deb528188aff14b11ec3e195584e7641be733c  linux-wheels/screeninfo-0.8.1-py3-none-any.whl
 c4d0e559ab7ffd37e36d9a072861e12d93d57ae66564b93b87bc239f0c8b6283  linux-wheels/sswg-4.3.0-py3-none-any.whl
@@ -209,10 +210,9 @@ e0832959fabb211aff4ce3b8c768fd129ea4700b8a40b379a73d37f6918ebc95  apt-build/z80a
 e2110a1230da014fef69217b8bff5f9c41ef28445d8e4bece29c7ead6f8ed0b5  apt-build/zipalign_1%3a10.0.0+r36-1ubuntu2_amd64.deb
 a790e7b1ff02a11ab056d81e1e9804147dc15ea6bf52d11122eca2c1c7133fb6  build-wheels/ziglang-0.17.1-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64.whl.part00
 d2884aa952579fcc3ef1106a1d6410e30207f72476af1da0b04ccdfd8d35607e  build-wheels/ziglang-0.17.1-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64.whl.part01
-824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4  build-wheels/numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+f70aa880e06c55d07ad9b0575a524204309cbe16e19daf37c15e064e397f4e78  build-wheels/numpy-2.6.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
 5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582  build-wheels/pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
 d069bd674d1a1a16cc91b3745c4ee5221694f29b4455c1cbe97ce988e3bba6ec  SHA256SUMS-release.txt
 83fd3fe906f900298b56650f1b0b1e9259a57ce973934a94e20a715c3d3245cb  ps2/ps2dev-toolchain.tar.xz.part00
 2dc70de56e5dc06f270fea8aee21365233932ad9c5463c2087bdfba5fffd5b91  ps2/ps2dev-toolchain.tar.xz.part01
-9e6a51a9c5cfb34301567efcb40822a46cb04d130079ca2382eb815437982caf  apt-noble/libmysqlclient21_8.0.46-0ubuntu0.24.04.6_amd64.deb
-1c761e39d5b665e38d99abf939781ea41d4d23a18c161683816c353d9726a143  linux-wheels/playwright-1.66.0-py3-none-manylinux1_x86_64.whl
+9e6a51a9c5cfb34301567efcb40822a46cb04d130079ca2382eb815437982caf  tools/cache/apt-noble/libmysqlclient21_8.0.46-0ubuntu0.24.04.6_amd64.deb
