@@ -79,7 +79,6 @@ ca362cb220134702357de184ae29e4eb2b6b71e813249e48d39d899b01e06baa  apt-noble/libk
 c31e066a9076692654dce24e407f6e6a4143ecfcc7b2413b3880e81a17c7b9f5  apt-noble/libkmlengine1t64_1.3.0-12build1_amd64.deb
 fa66459d315c8b015121cf52e6b8525f304317c4983a725ed76e0ef0b47f2a07  apt-noble/libminizip1t64_1%3a1.3.dfsg-3.1ubuntu2.3_amd64.deb
 e3b9c0fb4613d610323b46e29e2cc149883e5f834953bdcabd20794ef66a0540  apt-noble/libmupen64plus2_2.5.9+341+gf82b37bf-1build3_amd64.deb
-09962c94b36fb1f402b2ec4d2fa40c26e3bcf90b771e891c23a77f52ac348c0f  apt-noble/libmysqlclient21_8.0.46-0ubuntu0.24.04.5_amd64.deb
 cd4aa0b558575d7c63b46c865ce71695cf2a036475e706931fcc01390c4e64f9  apt-noble/libnetcdf19t64_1%3a4.9.2-5ubuntu4_amd64.deb
 95eac9d12c9fe50ed3a8a7bc32ffeb22060d41b224be1e960829baa03faa82a8  apt-noble/libodbc2_2.3.12-1ubuntu0.24.04.1_amd64.deb
 020551be53bb04bd7b87b97077432793fe7bce268eca9e4b3a4fc4a3d34345d6  apt-noble/libodbcinst2_2.3.12-1ubuntu0.24.04.1_amd64.deb
@@ -216,3 +215,4 @@ f70aa880e06c55d07ad9b0575a524204309cbe16e19daf37c15e064e397f4e78  build-wheels/n
 d069bd674d1a1a16cc91b3745c4ee5221694f29b4455c1cbe97ce988e3bba6ec  SHA256SUMS-release.txt
 83fd3fe906f900298b56650f1b0b1e9259a57ce973934a94e20a715c3d3245cb  ps2/ps2dev-toolchain.tar.xz.part00
 2dc70de56e5dc06f270fea8aee21365233932ad9c5463c2087bdfba5fffd5b91  ps2/ps2dev-toolchain.tar.xz.part01
+9e6a51a9c5cfb34301567efcb40822a46cb04d130079ca2382eb815437982caf  apt-noble/libmysqlclient21_8.0.46-0ubuntu0.24.04.6_amd64.deb
